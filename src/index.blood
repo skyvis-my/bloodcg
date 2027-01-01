@@ -1,0 +1,424 @@
+namespace bloodcg.index
+
+pub struct FileRow {
+    pub path: str
+    pub size: u64
+    pub hash: [u8; 32]
+    pub dyn_mask: u32
+    pub lang: u8
+    pub flags: u8
+}
+
+pub struct SymRec {
+    pub file: u32
+    pub name: u32
+    pub parent: u32
+    pub start: u32
+    pub body: u32
+    pub end: u32
+    pub line: u32
+    pub kind: u8
+    pub flags: u8
+}
+
+pub struct Edge {
+    pub src: u32
+    pub tgt: u32
+    pub site: u32
+    pub meta: u8
+}
+
+pub struct SiteRow {
+    pub file: u32
+    pub off: u32
+    pub meta: u32
+    pub sname: u32
+}
+
+pub struct Report {
+    pub files: u64
+    pub syms: u64
+    pub edges: u64
+    pub sites: u64
+    pub names: u64
+    pub snames: u64
+    pub bytes: u64
+    pub skipped_utf8: u64
+    pub skipped_sibling: u64
+    pub generated: u64
+}
+
+pub fn file_at(v: Vec<FileRow>, i: u64) -> FileRow {
+    let o = v.get_cloned(i)
+    o.unwrap_or(FileRow { path: "", size: 0u64, hash: [0u8; 32], dyn_mask: 0u32, lang: 0u8, flags: 0u8 })
+}
+
+pub fn sym_at(v: Vec<SymRec>, i: u64) -> SymRec {
+    let o = v.get_cloned(i)
+    o.unwrap_or(SymRec { file: 0u32, name: 0u32, parent: bloodcg.model.NONE, start: 0u32, body: 0u32, end: 0u32, line: 0u32, kind: 0u8, flags: 0u8 })
+}
+
+pub fn edge_at(v: Vec<Edge>, i: u64) -> Edge {
+    let o = v.get_cloned(i)
+    o.unwrap_or(Edge { src: 0u32, tgt: 0u32, site: 0u32, meta: 0u8 })
+}
+
+pub fn site_at(v: Vec<SiteRow>, i: u64) -> SiteRow {
+    let o = v.get_cloned(i)
+    o.unwrap_or(SiteRow { file: 0u32, off: 0u32, meta: 0u32, sname: 0u32 })
+}
+
+pub fn fnv(s: str) -> u32 {
+    let h: u64 = 2166136261u64
+    let n = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        h = ((h ^ s.byte(i).to_u64()) * 16777619u64) & 4294967295u64
+        i = i + 1u64
+    }
+    h.to_u32()
+}
+
+pub fn lang_of(path: str) -> u8 {
+    if path.ends_with(".blood") { return bloodcg.model.LANG_BLOOD }
+    if path.ends_with(".ts") || path.ends_with(".mts") || path.ends_with(".cts") || path.ends_with(".tsx") {
+        return bloodcg.model.LANG_TS
+    }
+    if path.ends_with(".js") || path.ends_with(".mjs") || path.ends_with(".cjs") || path.ends_with(".jsx") {
+        return bloodcg.model.LANG_JS
+    }
+    255u8
+}
+
+pub fn lang_name_of(path: str) -> str {
+    if path.ends_with(".blood") { return "blood" }
+    if path.ends_with(".tsx") { return "tsx" }
+    if path.ends_with(".jsx") { return "jsx" }
+    if path.ends_with(".ts") || path.ends_with(".mts") || path.ends_with(".cts") { return "ts" }
+    "js"
+}
+
+pub fn strip_ext(rel: str) -> str {
+    let n = rel.len()
+    let i = n
+    while i > 0u64 {
+        i = i - 1u64
+        let c = rel.byte(i)
+        if c == 47u8 { break }
+        if c == 46u8 { return rel[0u64..i].clone() }
+    }
+    rel.clone()
+}
+
+pub fn is_excluded(rel: str) -> bool {
+    let r: str = "/"
+    r.push(rel)
+    if r.contains("/node_modules/") { return true }
+    if r.contains("/.git/") { return true }
+    if r.contains("/.hg/") { return true }
+    if r.contains("/.svn/") { return true }
+    if r.contains("/dist/") { return true }
+    if r.contains("/build/") { return true }
+    if r.contains("/out/") { return true }
+    if r.contains("/.next/") { return true }
+    if r.contains("/.turbo/") { return true }
+    if r.contains("/.cache/") { return true }
+    if r.contains("/coverage/") { return true }
+    if r.contains("/vendor/") { return true }
+    if r.contains("/third_party/") { return true }
+    false
+}
+
+pub fn is_skipped_name(rel: str) -> bool {
+    if rel.ends_with(".d.ts") { return true }
+    if rel.ends_with(".min.js") { return true }
+    if rel.ends_with(".map") { return true }
+    if rel.ends_with(".bundle.js") { return true }
+    if rel.ends_with("-bundle.js") { return true }
+    false
+}
+
+pub fn resolve_spec(base_dir: str, spec: str) -> str {
+    let stack: Vec<str> = Vec.new<str>()
+    let bp = base_dir.split("/")
+    let i: u64 = 0u64
+    while i < bp.len() {
+        let p = bp[i]
+        if p.len() > 0u64 { stack.push(p.clone()) }
+        i = i + 1u64
+    }
+    let sp = spec.split("/")
+    let j: u64 = 0u64
+    while j < sp.len() {
+        let p = sp[j]
+        if p == ".." {
+            if stack.len() > 0u64 { let _ = stack.pop() ?? "" }
+        } else if p == "." {
+            let _ = 0u64
+        } else if p.len() > 0u64 {
+            stack.push(p.clone())
+        }
+        j = j + 1u64
+    }
+    let out: str = ""
+    let k: u64 = 0u64
+    while k < stack.len() {
+        out.push("/")
+        out.push(stack[k])
+        k = k + 1u64
+    }
+    out
+}
+
+pub fn parent_dir(path: str) -> str {
+    let n = path.len()
+    let i = n
+    while i > 0u64 {
+        i = i - 1u64
+        if path.byte(i) == 47u8 {
+            if i == 0u64 { return "/" }
+            return path[0u64..i]
+        }
+    }
+    "."
+}
+
+pub fn base_name(path: str) -> str {
+    let n = path.len()
+    let i = n
+    while i > 0u64 {
+        i = i - 1u64
+        if path.byte(i) == 47u8 { return path[i + 1u64..n].clone() }
+    }
+    path.clone()
+}
+
+pub struct Manifest {
+    pub name: str
+    pub paths: Vec<str>
+}
+
+pub struct SpecParts {
+    pub name: str
+    pub sub: str
+}
+
+/// The depth-1 `name` of a package manifest and every `"./..."` path string in it.
+///
+/// Only two facts matter here: the specifier the package answers to, and the files it says
+/// it is. Harvesting literals instead of walking the `exports` shape means any condition
+/// order still yields the source entry point, and a manifest this cannot parse yields
+/// nothing rather than a wrong answer.
+pub fn manifest_scan(text: str) -> Manifest {
+    let m = Manifest { name: "", paths: Vec.new<str>() }
+    let n: u64 = text.len()
+    let i: u64 = 0u64
+    let depth: u64 = 0u64
+    while i < n {
+        let c = text.byte(i)
+        if c != 34u8 {
+            if c == 123u8 || c == 91u8 { depth = depth + 1u64 }
+            if c == 125u8 || c == 93u8 {
+                if depth > 0u64 { depth = depth - 1u64 }
+            }
+            i = i + 1u64
+        } else {
+            let s: u64 = i + 1u64
+            if s >= n { return m }
+            let j: u64 = s
+            while j < n {
+                let d = text.byte(j)
+                if d == 92u8 { j = j + 2u64 } else if d == 34u8 { break } else { j = j + 1u64 }
+            }
+            let e: u64 = if j > n { n } else { j }
+            let lit = text[s..e]
+            let k: u64 = e + 1u64
+            while k < n {
+                let w = text.byte(k)
+                if w != 32u8 && w != 9u8 && w != 10u8 && w != 13u8 { break }
+                k = k + 1u64
+            }
+            let is_key: bool = k < n && text.byte(k) == 58u8
+            if is_key && depth == 1u64 && lit == "name" {
+                let q: u64 = k + 1u64
+                while q < n && text.byte(q) != 34u8 { q = q + 1u64 }
+                if q + 1u64 < n {
+                    let r: u64 = q + 1u64
+                    while r < n {
+                        let d2 = text.byte(r)
+                        if d2 == 92u8 { r = r + 2u64 } else if d2 == 34u8 { break } else { r = r + 1u64 }
+                    }
+                    let e2: u64 = if r > n { n } else { r }
+                    m.name = text[q + 1u64..e2].clone()
+                }
+            }
+            if !is_key && (lit.starts_with("./") || lit.starts_with("../")) {
+                m.paths.push(lit.clone())
+            }
+            i = e + 1u64
+        }
+    }
+    m
+}
+
+/// Split a bare specifier into the package it names and the subpath after it.
+pub fn spec_parts(spec: str) -> SpecParts {
+    let n = spec.len()
+    let want: u64 = if spec.starts_with("@") { 2u64 } else { 1u64 }
+    let i: u64 = 0u64
+    let seen: u64 = 0u64
+    while i < n {
+        if spec.byte(i) == 47u8 {
+            seen = seen + 1u64
+            if seen == want {
+                if i + 1u64 >= n { return SpecParts { name: spec[0u64..i].clone(), sub: "" } }
+                return SpecParts { name: spec[0u64..i].clone(), sub: spec[i + 1u64..n].clone() }
+            }
+        }
+        i = i + 1u64
+    }
+    SpecParts { name: spec.clone(), sub: "" }
+}
+
+/// Whether a manifest path can be the target of a specifier's subpath.
+///
+/// A package root matches an entry point, which is any `index.*` the manifest names; a
+/// subpath matches a path that mentions it. Both are loose on purpose: a candidate only
+/// counts when it lands on a file the index actually holds.
+pub fn manifest_path_matches(p: str, sub: str) -> bool {
+    if sub.len() == 0u64 { return base_name(p).starts_with("index.") }
+    let needle: str = "/"
+    needle.push(sub)
+    p.contains(needle) || p.ends_with(sub)
+}
+
+pub struct AliasRule {
+    pub dir: str
+    pub base: str
+    pub key: str
+    pub targets: Vec<str>
+}
+
+pub struct TsConfig {
+    pub aliases: Vec<AliasRule>
+}
+
+/// The `paths` aliases a tsconfig declares, each already resolved against its own file.
+///
+/// `compilerOptions.paths` is how a large share of real TypeScript code spells an import,
+/// so a specifier that is neither relative nor a package name is not noise -- it is a
+/// third shape this has to answer. Only the alias table is read: `extends` is not
+/// followed, so a config that inherits its aliases contributes nothing rather than a
+/// guess. Comments are skipped because tsconfig permits them and a quoted brace inside
+/// one would otherwise unbalance the depth count.
+pub fn tsconfig_scan(text: str, dir: str) -> TsConfig {
+    let c = TsConfig { aliases: Vec.new<AliasRule>() }
+    let n: u64 = text.len()
+    let i: u64 = 0u64
+    let depth: u64 = 0u64
+    let paths_depth: u64 = 0u64
+    let in_paths: bool = false
+    let want_base: bool = false
+    let base_url: str = ""
+    let cur_key: str = ""
+    let cur_targets: Vec<str> = Vec.new<str>()
+    while i < n {
+        let b = text.byte(i)
+        if b == 47u8 {
+            if i + 1u64 < n && text.byte(i + 1u64) == 47u8 {
+                while i < n && text.byte(i) != 10u8 { i = i + 1u64 }
+            } else if i + 1u64 < n && text.byte(i + 1u64) == 42u8 {
+                i = i + 2u64
+                while i + 1u64 < n && !(text.byte(i) == 42u8 && text.byte(i + 1u64) == 47u8) { i = i + 1u64 }
+                i = i + 2u64
+            } else {
+                i = i + 1u64
+            }
+        } else if b == 123u8 || b == 91u8 {
+            depth = depth + 1u64
+            i = i + 1u64
+        } else if b == 125u8 || b == 93u8 {
+            if depth > 0u64 { depth = depth - 1u64 }
+            if in_paths && depth < paths_depth {
+                if cur_key.len() > 0u64 {
+                    c.aliases.push(AliasRule { dir: dir.clone(), base: base_url.clone(), key: cur_key.clone(), targets: cur_targets.clone() })
+                }
+                cur_key = ""
+                cur_targets = Vec.new<str>()
+                in_paths = false
+            }
+            i = i + 1u64
+        } else if b != 34u8 {
+            i = i + 1u64
+        } else {
+            let s: u64 = i + 1u64
+            let j: u64 = s
+            while j < n {
+                let d = text.byte(j)
+                if d == 92u8 { j = j + 2u64 } else if d == 34u8 { break } else { j = j + 1u64 }
+            }
+            let e: u64 = if j > n { n } else { j }
+            let lit = text[s..e]
+            let k: u64 = e + 1u64
+            while k < n {
+                let w = text.byte(k)
+                if w != 32u8 && w != 9u8 && w != 10u8 && w != 13u8 { break }
+                k = k + 1u64
+            }
+            let is_key: bool = k < n && text.byte(k) == 58u8
+            if is_key {
+                if lit == "paths" {
+                    in_paths = true
+                    paths_depth = depth + 1u64
+                    cur_key = ""
+                    cur_targets = Vec.new<str>()
+                } else if in_paths && depth == paths_depth {
+                    if cur_key.len() > 0u64 {
+                        c.aliases.push(AliasRule { dir: dir.clone(), base: base_url.clone(), key: cur_key.clone(), targets: cur_targets.clone() })
+                    }
+                    cur_key = lit.clone()
+                    cur_targets = Vec.new<str>()
+                } else if lit == "baseUrl" {
+                    want_base = true
+                }
+            } else {
+                if want_base {
+                    base_url = lit.clone()
+                    want_base = false
+                } else if in_paths && depth == paths_depth + 1u64 {
+                    cur_targets.push(lit.clone())
+                }
+            }
+            i = e + 1u64
+        }
+    }
+    if in_paths && cur_key.len() > 0u64 {
+        c.aliases.push(AliasRule { dir: dir.clone(), base: base_url.clone(), key: cur_key.clone(), targets: cur_targets.clone() })
+    }
+    c
+}
+
+/// The text a `*` in an alias key stands for, or none when the key does not match.
+pub fn alias_mid(key: str, spec: str) -> std.Option<str> {
+    let n = key.len()
+    let star: u64 = n
+    let i: u64 = 0u64
+    while i < n {
+        if key.byte(i) == 42u8 {
+            star = i
+            break
+        }
+        i = i + 1u64
+    }
+    if star == n {
+        if spec == key { return .Some("") }
+        return .None
+    }
+    let pre = key[0u64..star]
+    let suf = key[star + 1u64..n]
+    if !spec.starts_with(pre) { return .None }
+    if !spec.ends_with(suf) { return .None }
+    let sn = spec.len()
+    if sn < pre.len() + suf.len() { return .None }
+    .Some(spec[pre.len()..sn - suf.len()].clone())
+}

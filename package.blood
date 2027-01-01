@@ -1,0 +1,7 @@
+Package {
+    name: "bloodcg"
+    version: "0.1.0"
+    src: "src"
+    entry: "bloodcg.main"
+    deps: [Dep { name: "syntax", source: .Blood }, Dep { name: "walk", source: .Blood, caps: [.Env, .Fs], allow_ffi: true }, Dep { name: "mcp", source: .Blood }, Dep { name: "mcp.stdio", source: .Blood, caps: [.Stdio] }]
+}

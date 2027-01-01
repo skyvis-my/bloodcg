@@ -1,0 +1,1338 @@
+namespace bloodcg.query
+
+priv const NAME_ECHO_MAX: u64 = 64u64
+priv const KINDS_ECHO_MAX: u64 = 32u64
+priv const UNRESOLVED_SHOWN_MAX: u64 = 8u64
+priv const TAIL_MIN_BYTES: u64 = 256u64
+priv const TAIL_MAX_LINES: u64 = 7u64
+priv const FOCUS_MAX_BYTES: u64 = 256u64
+// Past this many files a row spells its path inline instead. The row loop prices the legend
+// against the response cap as it grows, so the legend cannot eat the budget it exists to save.
+priv const LEGEND_MAX_FILES: u64 = 24u64
+// Below this many conforming rows the `row_prefix=` line costs more than it saves.
+priv const PREFIX_MIN_ROWS: u32 = 2u32
+// A stated shape costs an envelope line on every page of the answer, so past the dominant
+// one it has to cover a real share of the rows: at one line per page, a shape holding under
+// 1/32 of the answer loses more on the pages it misses than it saves on the pages it hits.
+priv const DICT_MAX_SHAPES: u64 = 4u64
+priv const DICT_SHARE_DEN: u64 = 32u64
+
+pub struct Opts {
+    pub op: str
+    pub name: str
+    pub limit: u64
+    pub budget_tokens: u64
+    pub cursor: str
+    pub kinds: str
+    pub brief: bool
+}
+
+pub struct Cursor {
+    pub ok: bool
+    pub a: u32
+    pub b: u32
+}
+
+// Every field of a response envelope. The row loop only ever fills these in, so
+// `envelope` and `max_page` stay in lockstep: `max_page` must dominate every field
+// a real page can carry, because its rendered length is the body reserve.
+pub struct Page {
+    pub total: u64
+    pub returned: u64
+    pub page_rows: u64
+    pub remaining: u64
+    pub truncated: bool
+    pub has_cursor: bool
+    pub blocked: bool
+    pub cur_a: u64
+    pub cur_b: u64
+    pub touched: u64
+    pub stale: u64
+    pub other_kinds: u64
+    pub cand_total: u64
+    pub unresolved: u64
+    pub unresolved_shown: u64
+    pub body_rows: u64
+}
+
+// What a legend lookup produced: the text a row should carry, and what stating that file in
+// the legend cost. `cost` is zero when the file was already named or had to stay inline.
+pub struct LegendHit {
+    pub text: str
+    pub cost: u64
+}
+
+// A rendered row plus what it added to the legend, so the caller can keep the whole response
+// inside its cap without knowing the legend before the rows exist.
+pub struct RowOut {
+    pub text: str
+    pub cost: u64
+}
+
+// Returns bloodcg.model.NONE when the text is not a plain decimal u32.
+pub fn parse_u32(s: str) -> u32 {
+    if s.len() == 0u64 { return bloodcg.model.NONE }
+    let v: u64 = 0u64
+    let i: u64 = 0u64
+    let n = s.len()
+    while i < n {
+        let c = s.byte(i)
+        if c < 48u8 || c > 57u8 { return bloodcg.model.NONE }
+        v = v * 10u64 + (c - 48u8).to_u64()
+        if v > 4294967294u64 { return bloodcg.model.NONE }
+        i = i + 1u64
+    }
+    v.to_u32()
+}
+
+pub fn parse_cursor(c: str) -> Cursor {
+    let parts = c.split(":")
+    if parts.len() != 2u64 { return Cursor { ok: false, a: 0u32, b: 0u32 } }
+    let a = parse_u32(parts[0])
+    let b = parse_u32(parts[1])
+    if a == bloodcg.model.NONE || b == bloodcg.model.NONE { return Cursor { ok: false, a: 0u32, b: 0u32 } }
+    Cursor { ok: true, a: a, b: b }
+}
+
+fn clip(s: str, max: u64) -> str {
+    if s.len() <= max { return s.clone() }
+    let cut = s.floor_char_boundary(max)
+    let out: str = ""
+    out.push(s[0..cut])
+    out.push("...(+")
+    std.text.push_u64(mut out, s.len() - cut)
+    out.push("B)")
+    out
+}
+
+fn count_lines(s: str) -> u64 {
+    let n: u64 = 0u64
+    let i: u64 = 0u64
+    while i < s.len() {
+        if s.byte(i) == 10u8 { n = n + 1u64 }
+        i = i + 1u64
+    }
+    n
+}
+
+fn kind_wanted(padded: str, k: u8) -> bool {
+    if padded == ",all," { return true }
+    let tag: str = ","
+    tag.push(bloodcg.model.edge_tag(k))
+    tag.push(",")
+    padded.contains(tag)
+}
+
+fn vcontains(v: Vec<u32>, x: u32) -> bool {
+    let i: u64 = 0u64
+    while i < v.len() {
+        if v[i] == x { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+pub fn out_of_scope(name: str) -> bool {
+    if name.ends_with(".sql") || name.ends_with(".json") || name.ends_with(".yaml") || name.ends_with(".yml") { return true }
+    if name.ends_with(".md") || name.ends_with(".toml") || name.ends_with(".txt") || name.ends_with(".css") { return true }
+    if name.ends_with(".html") || name.ends_with(".py") || name.ends_with(".rs") || name.ends_with(".go") { return true }
+    false
+}
+
+fn node_file(s: bloodcg.store.Store, node: u32) -> u32 {
+    if node.to_u64() < s.n_files.to_u64() { return node }
+    let r = bloodcg.store.sym_row(s, node.to_u64() - s.n_files.to_u64())
+    r.file
+}
+
+fn node_name(s: bloodcg.store.Store, node: u32) -> str {
+    if node.to_u64() < s.n_files.to_u64() { return bloodcg.store.file_path(s, node.to_u64()) }
+    let r = bloodcg.store.sym_row(s, node.to_u64() - s.n_files.to_u64())
+    bloodcg.store.name_str(s, r.name.to_u64())
+}
+
+fn node_loc(s: bloodcg.store.Store, node: u32) -> str {
+    if node.to_u64() < s.n_files.to_u64() { return bloodcg.store.file_path(s, node.to_u64()) }
+    let r = bloodcg.store.sym_row(s, node.to_u64() - s.n_files.to_u64())
+    let out: str = ""
+    out.push(bloodcg.store.file_path(s, r.file.to_u64()))
+    out.push(":")
+    std.text.push_u64(mut out, r.start.to_u64())
+    out.push("..")
+    std.text.push_u64(mut out, r.end.to_u64())
+    out
+}
+
+fn legend_find(ids: Vec<u32>, fi: u32) -> u64 {
+    let i: u64 = 0u64
+    while i < ids.len() {
+        if ids[i] == fi { return i }
+        i = i + 1u64
+    }
+    ids.len()
+}
+
+// The longest `/`-terminated prefix every file in `files` starts with. The envelope states it
+// once as `d=`, so a 24-entry legend of sibling files stops repeating the same directory bytes
+// 24 times. Empty when one entry cannot pay for the line: two files sharing N bytes save
+// 2N-(N+4), so N has to clear 4.
+fn dir_prefix(s: bloodcg.store.Store, files: std.Set<u32>) -> str {
+    if files.len() < 2u64 { return "" }
+    let items = files.items_view()
+    let pre = bloodcg.store.file_path(s, items[0].to_u64())
+    let i: u64 = 1u64
+    while i < items.len() {
+        let p = bloodcg.store.file_path(s, items[i].to_u64())
+        let lim = if pre.len() < p.len() { pre.len() } else { p.len() }
+        let n: u64 = 0u64
+        while n < lim && pre.byte(n) == p.byte(n) { n = n + 1u64 }
+        let cut = pre.floor_char_boundary(n)
+        if cut < pre.len() {
+            let shorter: str = pre[0..cut].clone()
+            pre = shorter
+        }
+        if pre.len() == 0u64 { return "" }
+        i = i + 1u64
+    }
+    let j = pre.len()
+    while j > 0u64 {
+        j = j - 1u64
+        if pre.byte(j) == 47u8 {
+            if j + 1u64 < 5u64 { return "" }
+            return pre[0..j + 1u64].clone()
+        }
+    }
+    ""
+}
+
+// What a legend entry spells out: the path minus the part the envelope already stated.
+fn legend_path(s: bloodcg.store.Store, pre: str, fi: u32) -> str {
+    let full = bloodcg.store.file_path(s, fi.to_u64())
+    if pre.len() > 0u64 && full.starts_with(pre) { return full[pre.len()..full.len()].clone() }
+    full
+}
+
+// A row carries `f<N>` once the response has named that file, and the path itself until then
+// or once the legend is full. Naming it costs a legend line, so the row loop is told what it
+// just spent and can keep the whole response inside the cap.
+fn legend_ref(s: bloodcg.store.Store, pre: str, mut ids: Vec<u32>, fi: u32) -> LegendHit {
+    let at = legend_find(ids, fi)
+    if at < ids.len() {
+        let hit: str = "f"
+        std.text.push_u64(mut hit, at)
+        return LegendHit { text: hit, cost: 0u64 }
+    }
+    let p = legend_path(s, pre, fi)
+    if ids.len() >= LEGEND_MAX_FILES { return LegendHit { text: p, cost: 0u64 } }
+    ids.push(fi)
+    let id: str = "f"
+    std.text.push_u64(mut id, ids.len() - 1u64)
+    LegendHit { text: id, cost: p.len() + 8u64 }
+}
+
+// A row the cap rejected must leave no legend entry behind: the cap is priced against the
+// legend the emitted rows named, so an entry for a dropped row would push the response over it.
+fn legend_rollback(move ids: Vec<u32>, keep: u64) -> Vec<u32> {
+    if ids.len() <= keep { return ids }
+    let out: Vec<u32> = Vec.new<u32>()
+    let i: u64 = 0u64
+    while i < keep {
+        out.push(ids[i])
+        i = i + 1u64
+    }
+    out
+}
+
+// The constant fields of an edge row, packed so a response can count the shapes it can emit
+// and state each worth-stating one once instead of repeating it on every row.
+fn edge_key(meta: u8, site_meta: u32, dir: u8) -> u64 {
+    let k = bloodcg.model.meta_kind(meta).to_u64()
+    let t = bloodcg.model.site_tier(site_meta).to_u64()
+    let v = bloodcg.model.meta_via(meta).to_u64()
+    (k << 16u64) | (t << 8u64) | (v << 2u64) | dir.to_u64()
+}
+
+// Which stated shape a row conforms to, or `dict.len()` when it conforms to none. Slot 0 is
+// the dominant shape, whose rows omit the prefix outright; the rest carry a `p<N>` tag.
+fn shape_slot(dict: Vec<u64>, key: u64) -> u64 {
+    let i: u64 = 0u64
+    while i < dict.len() {
+        if dict[i] == key { return i }
+        i = i + 1u64
+    }
+    dict.len()
+}
+
+fn vhas(v: Vec<u64>, x: u64) -> bool {
+    let i: u64 = 0u64
+    while i < v.len() {
+        if v[i] == x { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+fn edge_prefix(key: u64) -> str {
+    let k = ((key >> 16u64) & 255u64).to_u8()
+    let t = ((key >> 8u64) & 255u64).to_u8()
+    let v = ((key >> 2u64) & 255u64).to_u8()
+    let d = (key & 3u64).to_u8()
+    let p: str = ""
+    p.push("edge ")
+    p.push(bloodcg.model.edge_tag(k))
+    p.push(" tier=")
+    p.push(bloodcg.model.tier_tag(t))
+    p.push(" via=")
+    p.push(bloodcg.model.via_tag(v))
+    if d == 1u8 { p.push(" dir=in") }
+    if d == 2u8 { p.push(" dir=out") }
+    p
+}
+
+// `dir` is 0 for a full row, 1 when the target is the response focus (an incoming edge,
+// so `to=` would repeat it) and 2 when the source is (an outgoing edge, so `from=` would).
+// The focus is stated once in the envelope as `focus=`, so repeating it on every row of a
+// 1300-row callers answer is pure cost. An outgoing row keeps the call-site offset as
+// `at=`, which is an offset into the focus file the envelope already named. `dict` holds
+// the shapes the envelope stated, so a row leaves its prefix out or tags it `p<N>`.
+fn edge_row(s: bloodcg.store.Store, src: u32, tgt: u32, site: u32, meta: u8, dir: u8, dict: Vec<u64>, pre: str, mut ids: Vec<u32>) -> RowOut {
+    let sr = bloodcg.store.site_row(s, site.to_u64())
+    let cost: u64 = 0u64
+    let row: str = ""
+    let sep: str = ""
+    let key = edge_key(meta, sr.meta, dir)
+    let slot = shape_slot(dict, key)
+    if slot >= dict.len() {
+        row.push(edge_prefix(key))
+        row.push(" ")
+    } else if slot == 0u64 {
+        // the envelope's `row_prefix=` line already stated this shape
+    } else {
+        row.push("p")
+        std.text.push_u64(mut row, slot + 1u64)
+        row.push(" ")
+    }
+    if dir == 2u8 {
+        row.push(sep)
+        row.push("at=")
+        std.text.push_u64(mut row, sr.off.to_u64())
+        sep = " "
+    } else {
+        row.push(sep)
+        row.push("from=")
+        if src.to_u64() >= s.n_files.to_u64() {
+            row.push(node_name(s, src))
+            row.push("@")
+        }
+        let h = legend_ref(s, pre, mut ids, sr.file)
+        cost = cost + h.cost
+        row.push(h.text)
+        row.push(":")
+        std.text.push_u64(mut row, sr.off.to_u64())
+        sep = " "
+    }
+    if dir != 1u8 {
+        row.push(sep)
+        row.push("to=")
+        if tgt.to_u64() < s.n_files.to_u64() {
+            let h2 = legend_ref(s, pre, mut ids, tgt)
+            cost = cost + h2.cost
+            row.push(h2.text)
+        } else {
+            let tr = bloodcg.store.sym_row(s, tgt.to_u64() - s.n_files.to_u64())
+            row.push(node_name(s, tgt))
+            row.push("@")
+            let h2 = legend_ref(s, pre, mut ids, tr.file)
+            cost = cost + h2.cost
+            row.push(h2.text)
+            row.push(":")
+            std.text.push_u64(mut row, tr.start.to_u64())
+            row.push("..")
+            std.text.push_u64(mut row, tr.end.to_u64())
+        }
+    }
+    row.push("\n")
+    RowOut { text: row, cost: cost }
+}
+
+fn site_row_line(s: bloodcg.store.Store, site: u32, pre: str, mut ids: Vec<u32>) -> RowOut {
+    let sr = bloodcg.store.site_row(s, site.to_u64())
+    let row: str = ""
+    row.push("site ")
+    row.push(bloodcg.model.edge_tag(bloodcg.model.site_kind(sr.meta)))
+    row.push(" tier=")
+    row.push(bloodcg.model.tier_tag(bloodcg.model.site_tier(sr.meta)))
+    row.push(" via=")
+    row.push(bloodcg.model.via_tag(bloodcg.model.site_via(sr.meta)))
+    let cand = bloodcg.model.site_cand(sr.meta)
+    if bloodcg.model.site_tier(sr.meta) == bloodcg.model.T_AMBIGUOUS {
+        row.push(" ambiguous: ")
+        if cand == 255u8 {
+            row.push(">16 candidates")
+        } else {
+            std.text.push_u64(mut row, cand.to_u64())
+            row.push(" candidates")
+        }
+    }
+    row.push(" @")
+    let h = legend_ref(s, pre, mut ids, sr.file)
+    row.push(h.text)
+    row.push(":")
+    std.text.push_u64(mut row, sr.off.to_u64())
+    let enc = bloodcg.store.enclosing_sym(s, sr.file, sr.off)
+    if enc != bloodcg.model.NONE {
+        let er = bloodcg.store.sym_row(s, enc.to_u64())
+        row.push(" in=")
+        row.push(bloodcg.store.name_str(s, er.name.to_u64()))
+    }
+    row.push("\n")
+    RowOut { text: row, cost: h.cost }
+}
+
+fn sym_line(s: bloodcg.store.Store, si: u64, pre: str, mut ids: Vec<u32>) -> RowOut {
+    let r = bloodcg.store.sym_row(s, si)
+    let row: str = ""
+    row.push("sym ")
+    row.push(bloodcg.model.kind_word(r.kind))
+    row.push(" ")
+    row.push(bloodcg.store.name_str(s, r.name.to_u64()))
+    row.push("  ")
+    let h = legend_ref(s, pre, mut ids, r.file)
+    row.push(h.text)
+    row.push(":")
+    std.text.push_u64(mut row, r.start.to_u64())
+    row.push("..")
+    std.text.push_u64(mut row, r.end.to_u64())
+    row.push(" body@")
+    std.text.push_u64(mut row, r.body.to_u64())
+    row.push(" line=")
+    std.text.push_u64(mut row, r.line.to_u64())
+    if (r.flags & bloodcg.model.SF_EXPORTED) != 0u8 { row.push(" exported") }
+    if (r.flags & bloodcg.model.SF_GENERATED) != 0u8 { row.push(" generated") }
+    if (r.flags & bloodcg.model.SF_ASYNC) != 0u8 { row.push(" async") }
+    if (r.flags & bloodcg.model.SF_STATIC) != 0u8 { row.push(" static") }
+    row.push("\n")
+    RowOut { text: row, cost: h.cost }
+}
+
+fn file_fresh(s: bloodcg.store.Store, fi: u32) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let f = bloodcg.store.file_row(s, fi.to_u64())
+    let p = bloodcg.store.file_path(s, fi.to_u64())
+    let bytes = std.sys.Fs.read(p)?
+    if bytes.len() != f.size { return false }
+    let h = std.hash.blake3(bytes.view_of())
+    let i: u64 = 0u64
+    while i < 16u64 {
+        if h[i] != f.hash[i] { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+fn resolve_targets(s: bloodcg.store.Store, name: str) -> Vec<u32> {
+    let out: Vec<u32> = Vec.new<u32>()
+    let sids = bloodcg.store.find_snames(s, name)
+    let i: u64 = 0u64
+    while i < sids.len() {
+        let syms = bloodcg.store.syms_of_sname(s, sids[i])
+        let j: u64 = 0u64
+        while j < syms.len() {
+            let node = (s.n_files.to_u64() + syms[j].to_u64()).to_u32()
+            if !vcontains(out, node) { out.push(node) }
+            j = j + 1u64
+        }
+        i = i + 1u64
+    }
+    if bloodcg.model.has_dot(name) {
+        let nids = bloodcg.store.find_names(s, name)
+        let k: u64 = 0u64
+        while k < nids.len() {
+            let syms2 = bloodcg.store.syms_of_name(s, nids[k])
+            let m: u64 = 0u64
+            while m < syms2.len() {
+                let node2 = (s.n_files.to_u64() + syms2[m].to_u64()).to_u32()
+                if !vcontains(out, node2) { out.push(node2) }
+                m = m + 1u64
+            }
+            k = k + 1u64
+        }
+        // A name written relative to its namespace (`ActiveFrontier.advance`) still resolves
+        // against the stored fully-qualified name (`graph.ActiveFrontier.advance`).
+        let tail: str = "."
+        tail.push(name)
+        let ns = s.n_syms.to_u64()
+        let i2: u64 = 0u64
+        while i2 < ns {
+            if bloodcg.store.name_ends_with(s, bloodcg.store.sym_name(s, i2).to_u64(), tail) {
+                let node3 = (s.n_files.to_u64() + i2).to_u32()
+                if !vcontains(out, node3) { out.push(node3) }
+            }
+            i2 = i2 + 1u64
+        }
+    }
+    out.sort()
+    out
+}
+
+// `brief` drops only lines whose content cannot change between two queries against the
+// same index: the provenance note, the position encoding, the index counts, the debug
+// counters and the scope note. Every conditional signal stays, so a brief response still
+// announces truncation, staleness, ambiguity, unresolved sites and other-kind edges. The
+// provenance note is not lost, it moves to the one place an agent reads it once: the MCP
+// tool description.
+fn envelope(s: bloodcg.store.Store, op: str, name: str, kinds: str, p: Page, brief: bool, focus: str, dict: Vec<u64>, pre: str, ids: Vec<u32>) -> str {
+    let out: str = ""
+    out.push("bloodcg ")
+    out.push(op)
+    out.push(" ")
+    out.push(name)
+    out.push("\n")
+    if focus.len() > 0u64 {
+        out.push("focus=")
+        out.push(focus)
+        if !brief { out.push(" (dir=in: from= calls it; dir=out: it calls to=, at= is the call site)") }
+        out.push("\n")
+    }
+    if !brief {
+        out.push("note: edges are lexer-derived and name/FQN-matched; NOT compiler-verified\n")
+        out.push("position_encoding: byte_offset (offsets into the exact hashed bytes)\n")
+        out.push("index: ")
+        std.text.push_u64(mut out, s.n_files.to_u64())
+        out.push(" files / ")
+        std.text.push_u64(mut out, s.n_syms.to_u64())
+        out.push(" symbols / ")
+        std.text.push_u64(mut out, s.n_edges.to_u64())
+        out.push(" edges\n")
+    }
+    out.push("edge_kinds=")
+    out.push(kinds)
+    out.push("\n")
+    out.push("total=")
+    std.text.push_u64(mut out, p.total)
+    out.push(" returned=")
+    std.text.push_u64(mut out, p.returned)
+    out.push(" truncated=")
+    if p.truncated { out.push("true") } else { out.push("false") }
+    out.push(" remaining=")
+    std.text.push_u64(mut out, p.remaining)
+    if p.has_cursor {
+        out.push(" cursor=")
+        std.text.push_u64(mut out, p.cur_a)
+        out.push(":")
+        std.text.push_u64(mut out, p.cur_b)
+    }
+    out.push("\n")
+    if !brief {
+        out.push("page_rows=")
+        std.text.push_u64(mut out, p.page_rows)
+        out.push(" body_rows=")
+        std.text.push_u64(mut out, p.body_rows)
+        out.push("\n")
+        out.push("files_touched=")
+        std.text.push_u64(mut out, p.touched)
+        out.push(" rehashed=")
+        std.text.push_u64(mut out, p.touched)
+        out.push(" stale=")
+        if p.stale > 0u64 { out.push("true") } else { out.push("false") }
+        out.push(" stale_files=")
+        std.text.push_u64(mut out, p.stale)
+        out.push("\n")
+        out.push("scope: files added after indexing are invisible; re-run bloodcg index\n")
+    }
+    if p.blocked {
+        out.push("budget_too_small: next row exceeds this budget; raise --budget\n")
+    }
+    if p.stale > 0u64 {
+        out.push("warning: some files changed since indexing; pointers only, no stored text is served\n")
+    }
+    if p.other_kinds > 0u64 {
+        out.push("edges_of_other_kinds=")
+        std.text.push_u64(mut out, p.other_kinds)
+        out.push(" (not shown; pass kinds=all to include them)\n")
+    }
+    if p.cand_total > bloodcg.model.MAX_CANDIDATES {
+        out.push("ambiguous: ")
+        std.text.push_u64(mut out, p.cand_total)
+        out.push(" candidates for this name; only resolved edges are materialised, none are guessed\n")
+    }
+    // `total` and `returned` count result rows; the unresolved-site rows below are supplementary
+    // and cap-limited. Without this line a reader of a --brief page sees more rows than `returned`.
+    if p.unresolved_shown > 0u64 {
+        out.push("returned_counts=result_rows\n")
+    }
+    if p.unresolved > 0u64 {
+        out.push("unresolved_sites=")
+        std.text.push_u64(mut out, p.unresolved)
+        out.push(" shown=")
+        std.text.push_u64(mut out, p.unresolved_shown)
+        out.push("\n")
+    }
+    let di: u64 = 0u64
+    while di < dict.len() {
+        if di == 0u64 {
+            out.push("row_prefix=")
+            out.push(edge_prefix(dict[0]))
+            out.push("  (omitted by identical rows)\n")
+        } else {
+            out.push("row_prefix")
+            std.text.push_u64(mut out, di + 1u64)
+            out.push("=")
+            out.push(edge_prefix(dict[di]))
+            out.push("  (row carries p")
+            std.text.push_u64(mut out, di + 1u64)
+            out.push(")\n")
+        }
+        di = di + 1u64
+    }
+    if pre.len() > 0u64 {
+        out.push("d=")
+        out.push(pre)
+        out.push("\n")
+    }
+    let li: u64 = 0u64
+    while li < ids.len() {
+        out.push("f")
+        std.text.push_u64(mut out, li)
+        out.push("=")
+        out.push(legend_path(s, pre, ids[li]))
+        out.push("\n")
+        li = li + 1u64
+    }
+    out.push("---\n")
+    out
+}
+
+// Every field at the widest value this page can carry, with every line that can
+// still switch on switched on. `total`, `other_kinds`, `cand_total` and `unresolved`
+// are already known when the row loop starts, so they are passed in exactly; the rest
+// are bounded by the index. Rendering this gives a byte count no real page exceeds.
+fn max_page(total: u64, other_kinds: u64, cand_total: u64, unresolved: u64, page_rows_max: u64, touched_max: u64, cur_a_max: u64, cur_b_max: u64, blocked: bool) -> Page {
+    let shown = if unresolved < UNRESOLVED_SHOWN_MAX { unresolved } else { UNRESOLVED_SHOWN_MAX }
+    Page {
+        total: total,
+        returned: total,
+        page_rows: page_rows_max,
+        remaining: total,
+        truncated: true,
+        has_cursor: true,
+        blocked: blocked,
+        cur_a: cur_a_max,
+        cur_b: cur_b_max,
+        touched: touched_max,
+        stale: touched_max,
+        other_kinds: other_kinds,
+        cand_total: cand_total,
+        unresolved: unresolved,
+        unresolved_shown: shown,
+        body_rows: page_rows_max + shown + TAIL_MAX_LINES,
+    }
+}
+
+fn cap_for(budget_tokens: u64, bound: u64) -> u64 {
+    let cap: u64 = bloodcg.model.MAX_RESPONSE_BYTES
+    let want = budget_tokens * 4u64
+    if want < cap { cap = want }
+    if cap < bound { cap = bound }
+    cap
+}
+
+pub struct Echo {
+    pub op: str
+    pub name: str
+    pub kinds: str
+    pub brief: bool
+}
+
+fn refusal(s: bloodcg.store.Store, e: Echo, prose: str) -> str {
+    let p = Page {
+        total: 0u64,
+        returned: 0u64,
+        page_rows: 0u64,
+        remaining: 0u64,
+        truncated: false,
+        has_cursor: false,
+        blocked: false,
+        cur_a: 0u64,
+        cur_b: 0u64,
+        touched: 0u64,
+        stale: 0u64,
+        other_kinds: 0u64,
+        cand_total: 0u64,
+        unresolved: 0u64,
+        unresolved_shown: 0u64,
+        body_rows: count_lines(prose),
+    }
+    let out = envelope(s, e.op, e.name, e.kinds, p, e.brief, "", Vec.new<u64>(), "", Vec.new<u32>())
+    out.push(prose)
+    out
+}
+
+pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
+    let name_echo = clip(o.name, NAME_ECHO_MAX)
+    let kinds_echo = clip(o.kinds, KINDS_ECHO_MAX)
+    let limit = if o.limit < 1u64 { 1u64 } else { o.limit }
+
+    if o.cursor.len() > 0u64 {
+        let probe = parse_cursor(o.cursor)
+        if !probe.ok {
+            let bad: str = ""
+            bad.push("invalid cursor ")
+            bad.push(clip(o.cursor, KINDS_ECHO_MAX))
+            bad.push("; expected A:B with two unsigned integers\n")
+            return refusal(s, Echo { op: o.op.clone(), name: name_echo, kinds: kinds_echo, brief: o.brief }, bad)
+        }
+    }
+
+    if bloodcg.query.out_of_scope(o.name) {
+        let g: str = ""
+        g.push(name_echo)
+        g.push(" is not an indexed file type; bloodcg indexes .ts .tsx .mts .cts .js .jsx .mjs .cjs .blood\n")
+        let ext: str = ""
+        let ei = o.name.len()
+        while ei > 0u64 {
+            ei = ei - 1u64
+            if o.name.byte(ei) == 46u8 {
+                ext.push("*")
+                ext.push(o.name[ei..o.name.len()])
+                break
+            }
+        }
+        if ext.len() == 0u64 { ext.push("*") }
+        g.push("use: grep -rn --include=")
+        g.push(clip(ext, KINDS_ECHO_MAX))
+        g.push(" .   (or rg)\n")
+        return refusal(s, Echo { op: o.op.clone(), name: name_echo, kinds: kinds_echo, brief: o.brief }, g)
+    }
+
+    let targets = resolve_targets(s, o.name)
+    if targets.len() == 0u64 {
+        let nf: str = ""
+        nf.push("not found: ")
+        nf.push(name_echo)
+        nf.push("\n")
+        nf.push("index has ")
+        std.text.push_u64(mut nf, s.n_syms.to_u64())
+        nf.push(" symbols in ")
+        std.text.push_u64(mut nf, s.n_files.to_u64())
+        nf.push(" files; nothing declares that name\n")
+        nf.push("try: bloodcg find <exact-simple-name>  |  grep -rn '")
+        nf.push(name_echo)
+        nf.push("' .\n")
+        return refusal(s, Echo { op: o.op.clone(), name: name_echo, kinds: kinds_echo, brief: o.brief }, nf)
+    }
+
+    let padded: str = ","
+    padded.push(o.kinds)
+    padded.push(",")
+
+    let is_find: bool = o.op == "find" || o.op == "def"
+    let want_rev: bool = o.op == "callers" || o.op == "context"
+    let want_fwd: bool = o.op == "callees" || o.op == "context"
+
+    let pc = parse_cursor(o.cursor)
+    let start_a: u64 = 0u64
+    let start_b: u64 = 0u64
+    if pc.ok {
+        start_a = pc.a.to_u64()
+        start_b = pc.b.to_u64()
+    }
+
+    let unresolved: u64 = 0u64
+    let shown_sites: Vec<u32> = Vec.new<u32>()
+    let cand_total: u64 = 0u64
+    let sids = bloodcg.store.find_snames(s, o.name)
+    let ci2: u64 = 0u64
+    while ci2 < sids.len() {
+        cand_total = cand_total + (bloodcg.store.sbn_off(s, sids[ci2].to_u64() + 1u64).to_u64() - bloodcg.store.sbn_off(s, sids[ci2].to_u64()).to_u64())
+        ci2 = ci2 + 1u64
+    }
+    let si2: u64 = 0u64
+    while si2 < sids.len() {
+        let sa = bloodcg.store.site_off(s, sids[si2].to_u64()).to_u64()
+        let sb = bloodcg.store.site_off(s, sids[si2].to_u64() + 1u64).to_u64()
+        let q = sa
+        while q < sb {
+            let site = bloodcg.store.site_idx(s, q)
+            let sr = bloodcg.store.site_row(s, site.to_u64())
+            if bloodcg.model.site_tier(sr.meta) != bloodcg.model.T_RESOLVED {
+                unresolved = unresolved + 1u64
+                if shown_sites.len() < UNRESOLVED_SHOWN_MAX { shown_sites.push(site) }
+            }
+            q = q + 1u64
+        }
+        si2 = si2 + 1u64
+    }
+
+    // Count the rows the query can yield, and how many of them sit before the cursor.
+    // An edge target's slots are flattened rev-then-fwd so the cursor is a single
+    // strictly increasing position.
+    let total: u64 = 0u64
+    let before: u64 = 0u64
+    let other_kinds: u64 = 0u64
+    let max_slots: u64 = 0u64
+    if is_find {
+        total = targets.len()
+        if start_a < total { before = start_a } else { before = total }
+    } else {
+        let i: u64 = 0u64
+        while i < targets.len() {
+            let node = targets[i]
+            let a = bloodcg.store.rev_off(s, node.to_u64()).to_u64()
+            let b = bloodcg.store.rev_off(s, node.to_u64() + 1u64).to_u64()
+            let fa = bloodcg.store.fwd_off(s, node.to_u64()).to_u64()
+            let fb = bloodcg.store.fwd_off(s, node.to_u64() + 1u64).to_u64()
+            let nb: u64 = if want_rev { b - a } else { 0u64 }
+            let nf: u64 = if want_fwd { fb - fa } else { 0u64 }
+            if nb + nf > max_slots { max_slots = nb + nf }
+            let cut: u64 = 0u64
+            if i < start_a {
+                cut = nb + nf
+            } else if i == start_a {
+                cut = start_b
+            }
+            let k: u64 = 0u64
+            while k < nb {
+                if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.rev_meta(s, a + k))) {
+                    total = total + 1u64
+                    if k < cut { before = before + 1u64 }
+                } else {
+                    other_kinds = other_kinds + 1u64
+                }
+                k = k + 1u64
+            }
+            let k2: u64 = 0u64
+            while k2 < nf {
+                if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.fwd_meta(s, fa + k2))) {
+                    // A self-edge already sits in this node's rev list. Counting it here as
+                    // well would make total exceed the rows the query can actually deliver.
+                    if !(want_rev && (bloodcg.store.fwd_tgt(s, fa + k2) == node)) {
+                        total = total + 1u64
+                        if nb + k2 < cut { before = before + 1u64 }
+                    }
+                } else {
+                    other_kinds = other_kinds + 1u64
+                }
+                k2 = k2 + 1u64
+            }
+            i = i + 1u64
+        }
+    }
+
+    // The `budget_too_small` line can only appear while no row has been emitted, so it is
+    // reserved until the first row lands and dropped from the reserve after that.
+    let row_cap = if limit < total { limit } else { total }
+
+    // A single focus symbol can be named once in the envelope instead of on every row.
+    // Skipped when the name resolves to several symbols (the focus would change mid-answer),
+    // when there are no rows to save on, or when the focus would not fit a bounded line.
+    let focus: str = ""
+    let dedup: bool = false
+    if targets.len() == 1u64 && !is_find && total > 0u64 {
+        let fl = node_loc(s, targets[0])
+        if targets[0].to_u64() >= s.n_files.to_u64() {
+            fl = node_name(s, targets[0]).clone()
+            fl.push("@")
+            fl.push(node_loc(s, targets[0]))
+        }
+        if fl.len() <= FOCUS_MAX_BYTES {
+            focus = fl
+            dedup = true
+        }
+    }
+
+    // Every file this answer can name, so the envelope can state their shared directory once
+    // and the legend entries under it carry only the remainder.
+    let named: std.Set<u32> = std.Set.new<u32>()
+    let ti0: u64 = 0u64
+    while ti0 < targets.len() {
+        named.insert(node_file(s, targets[ti0]))
+        ti0 = ti0 + 1u64
+    }
+    let ui0: u64 = 0u64
+    while ui0 < shown_sites.len() {
+        named.insert(bloodcg.store.site_row(s, shown_sites[ui0].to_u64()).file)
+        ui0 = ui0 + 1u64
+    }
+
+    // The prefix most rows of this answer share. Counting the shapes costs one pass over the
+    // edges the query can yield and saves repeating the prefix on every row it then renders.
+    let dict: Vec<u64> = Vec.new<u64>()
+    if !is_find && total > 0u64 {
+        let shapes: std.Map<u64, u32> = std.Map.new<u64, u32>()
+        let si3: u64 = 0u64
+        while si3 < targets.len() {
+            let nd = targets[si3]
+            let ra = bloodcg.store.rev_off(s, nd.to_u64()).to_u64()
+            let rb = bloodcg.store.rev_off(s, nd.to_u64() + 1u64).to_u64()
+            let fa2 = bloodcg.store.fwd_off(s, nd.to_u64()).to_u64()
+            let fb2 = bloodcg.store.fwd_off(s, nd.to_u64() + 1u64).to_u64()
+            if want_rev {
+                let k3: u64 = 0u64
+                while k3 < rb - ra {
+                    let m3 = bloodcg.store.rev_meta(s, ra + k3)
+                    if kind_wanted(padded, bloodcg.model.meta_kind(m3)) {
+                        let st3 = bloodcg.store.rev_site(s, ra + k3)
+                        let sr3 = bloodcg.store.site_row(s, st3.to_u64())
+                        named.insert(sr3.file)
+                        let key3 = edge_key(m3, sr3.meta, if dedup { 1u8 } else { 0u8 })
+                        let c3 = shapes.lookup(key3)
+                        let v3: u32 = c3.unwrap_or(0u32) + 1u32
+                        shapes.insert(move key3, move v3)
+                    }
+                    k3 = k3 + 1u64
+                }
+            }
+            if want_fwd {
+                let k4: u64 = 0u64
+                while k4 < fb2 - fa2 {
+                    let m4 = bloodcg.store.fwd_meta(s, fa2 + k4)
+                    if kind_wanted(padded, bloodcg.model.meta_kind(m4)) && !(want_rev && (bloodcg.store.fwd_tgt(s, fa2 + k4) == nd)) {
+                        let st4 = bloodcg.store.fwd_site(s, fa2 + k4)
+                        let sr4 = bloodcg.store.site_row(s, st4.to_u64())
+                        named.insert(sr4.file)
+                        named.insert(node_file(s, bloodcg.store.fwd_tgt(s, fa2 + k4)))
+                        let key4 = edge_key(m4, sr4.meta, if dedup { 2u8 } else { 0u8 })
+                        let c4 = shapes.lookup(key4)
+                        let v4: u32 = c4.unwrap_or(0u32) + 1u32
+                        shapes.insert(move key4, move v4)
+                    }
+                    k4 = k4 + 1u64
+                }
+            }
+            si3 = si3 + 1u64
+        }
+        let keys = shapes.keys_view()
+        let share = if total / DICT_SHARE_DEN > PREFIX_MIN_ROWS.to_u64() { total / DICT_SHARE_DEN } else { PREFIX_MIN_ROWS.to_u64() }
+        let taken: u64 = 0u64
+        while taken < DICT_MAX_SHAPES {
+            let best: u32 = 0u32
+            let pick: u64 = 0u64
+            let ki: u64 = 0u64
+            while ki < keys.len() {
+                let kk = keys[ki]
+                if !vhas(dict, kk) {
+                    let ck = shapes.lookup(kk)
+                    let cnt: u32 = ck.unwrap_or(0u32)
+                    if cnt > best {
+                        best = cnt
+                        pick = kk
+                    }
+                }
+                ki = ki + 1u64
+            }
+            if best.to_u64() < share { break }
+            dict.push(pick)
+            taken = taken + 1u64
+        }
+    }
+
+    let pre: str = if is_find || total > 0u64 || shown_sites.len() > 0u64 { dir_prefix(s, named) } else { "" }
+
+    // The reserve prices the envelope with the row prefix but without the legend, which is
+    // not known until the rows exist. The row loop prices the legend against `room` as it
+    // grows, so the response still lands inside the cap.
+    let bound_hi = envelope(s, o.op, name_echo, kinds_echo, max_page(total, other_kinds, cand_total, unresolved, row_cap, row_cap + UNRESOLVED_SHOWN_MAX, targets.len(), max_slots, true), o.brief, focus, dict, pre, Vec.new<u32>()).len()
+    let bound_lo = envelope(s, o.op, name_echo, kinds_echo, max_page(total, other_kinds, cand_total, unresolved, row_cap, row_cap + UNRESOLVED_SHOWN_MAX, targets.len(), max_slots, false), o.brief, focus, dict, pre, Vec.new<u32>()).len()
+    let room = cap_for(o.budget_tokens, bound_hi) - bound_hi
+    let room_lo = cap_for(o.budget_tokens, bound_lo) - bound_lo
+
+    let body: str = ""
+    let ids: Vec<u32> = Vec.new<u32>()
+    let lg_bytes: u64 = 0u64
+    let touched: Vec<u32> = Vec.new<u32>()
+    let rows: u64 = 0u64
+    let truncated: bool = false
+    let has_cursor: bool = false
+    let blocked: bool = false
+    let cur_a: u64 = 0u64
+    let cur_b: u64 = 0u64
+    let stop: bool = false
+
+    if is_find {
+        let i: u64 = start_a
+        while i < targets.len() {
+            if stop { break }
+            let node = targets[i]
+            let snap_n = ids.len()
+            let snap_b = lg_bytes
+            let ro = sym_line(s, node.to_u64() - s.n_files.to_u64(), pre, mut ids)
+            if rows >= limit || body.len() + snap_b + ro.cost + ro.text.len() > room {
+                ids = legend_rollback(move ids, snap_n)
+                truncated = true
+                if rows == 0u64 {
+                    blocked = true
+                } else {
+                    has_cursor = true
+                    cur_a = i
+                    cur_b = 0u64
+                }
+                stop = true
+            } else {
+                lg_bytes = snap_b + ro.cost
+                body.push(ro.text)
+                rows = rows + 1u64
+                room = room_lo
+                let fi = node_file(s, node)
+                if !vcontains(touched, fi) { touched.push(fi) }
+            }
+            i = i + 1u64
+        }
+    } else {
+        let i: u64 = start_a
+        while i < targets.len() {
+            if stop { break }
+            let node = targets[i]
+            let a = bloodcg.store.rev_off(s, node.to_u64()).to_u64()
+            let b = bloodcg.store.rev_off(s, node.to_u64() + 1u64).to_u64()
+            let fa = bloodcg.store.fwd_off(s, node.to_u64()).to_u64()
+            let fb = bloodcg.store.fwd_off(s, node.to_u64() + 1u64).to_u64()
+            let nb: u64 = if want_rev { b - a } else { 0u64 }
+            let nf: u64 = if want_fwd { fb - fa } else { 0u64 }
+            let skip: u64 = 0u64
+            if i == start_a { skip = start_b }
+            if skip < nb {
+                let k: u64 = skip
+                while k < nb {
+                    if stop { break }
+                    if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.rev_meta(s, a + k))) {
+                        let src = bloodcg.store.rev_tgt(s, a + k)
+                        let site = bloodcg.store.rev_site(s, a + k)
+                        let meta = bloodcg.store.rev_meta(s, a + k)
+                        let snap_n = ids.len()
+                        let snap_b = lg_bytes
+                        let ro = edge_row(s, src, node, site, meta, if dedup { 1u8 } else { 0u8 }, dict, pre, mut ids)
+                        if rows >= limit || body.len() + snap_b + ro.cost + ro.text.len() > room {
+                            ids = legend_rollback(move ids, snap_n)
+                            truncated = true
+                            if rows == 0u64 {
+                                blocked = true
+                            } else {
+                                has_cursor = true
+                                cur_a = i
+                                cur_b = k
+                            }
+                            stop = true
+                        } else {
+                            lg_bytes = snap_b + ro.cost
+                            body.push(ro.text)
+                            rows = rows + 1u64
+                            room = room_lo
+                            let fi = node_file(s, src)
+                            if !vcontains(touched, fi) { touched.push(fi) }
+                            let fi2 = node_file(s, node)
+                            if !vcontains(touched, fi2) { touched.push(fi2) }
+                        }
+                    }
+                    k = k + 1u64
+                }
+            }
+            if skip < nb + nf {
+                let k2: u64 = 0u64
+                if skip > nb { k2 = skip - nb }
+                while k2 < nf {
+                    if stop { break }
+                    if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.fwd_meta(s, fa + k2))) && !(want_rev && (bloodcg.store.fwd_tgt(s, fa + k2) == node)) {
+                        let tgt = bloodcg.store.fwd_tgt(s, fa + k2)
+                        let site2 = bloodcg.store.fwd_site(s, fa + k2)
+                        let meta2 = bloodcg.store.fwd_meta(s, fa + k2)
+                        let snap_n2 = ids.len()
+                        let snap_b2 = lg_bytes
+                        let ro2 = edge_row(s, node, tgt, site2, meta2, if dedup { 2u8 } else { 0u8 }, dict, pre, mut ids)
+                        if rows >= limit || body.len() + snap_b2 + ro2.cost + ro2.text.len() > room {
+                            ids = legend_rollback(move ids, snap_n2)
+                            truncated = true
+                            if rows == 0u64 {
+                                blocked = true
+                            } else {
+                                has_cursor = true
+                                cur_a = i
+                                cur_b = nb + k2
+                            }
+                            stop = true
+                        } else {
+                            lg_bytes = snap_b2 + ro2.cost
+                            body.push(ro2.text)
+                            rows = rows + 1u64
+                            room = room_lo
+                            let fi3 = node_file(s, tgt)
+                            if !vcontains(touched, fi3) { touched.push(fi3) }
+                            let fi4 = node_file(s, node)
+                            if !vcontains(touched, fi4) { touched.push(fi4) }
+                        }
+                    }
+                    k2 = k2 + 1u64
+                }
+            }
+            i = i + 1u64
+        }
+    }
+
+    let unresolved_shown: u64 = 0u64
+    let ui: u64 = 0u64
+    while ui < shown_sites.len() {
+        let snap_n3 = ids.len()
+        let snap_b3 = lg_bytes
+        let ro3 = site_row_line(s, shown_sites[ui], pre, mut ids)
+        if body.len() + snap_b3 + ro3.cost + ro3.text.len() > room {
+            ids = legend_rollback(move ids, snap_n3)
+            break
+        }
+        lg_bytes = snap_b3 + ro3.cost
+        body.push(ro3.text)
+        unresolved_shown = unresolved_shown + 1u64
+        let sr3 = bloodcg.store.site_row(s, shown_sites[ui].to_u64())
+        if !vcontains(touched, sr3.file) { touched.push(sr3.file) }
+        ui = ui + 1u64
+    }
+
+    let stale: u64 = 0u64
+    let ti: u64 = 0u64
+    while ti < touched.len() {
+        let fresh = try { file_fresh(s, touched[ti])? } catch { std.sys.IoError { .. } => false }
+        if !fresh { stale = stale + 1u64 }
+        ti = ti + 1u64
+    }
+
+    if rows == 0u64 && unresolved == 0u64 {
+        let tail_room = if room > TAIL_MIN_BYTES { room } else { TAIL_MIN_BYTES }
+        body.push("(no rows) this is NOT proof of unreferenced-ness: dynamic dispatch, reflection and out-of-index callers are invisible to a lexer\n")
+        let dyn_files: u64 = 0u64
+        let dyn_shown: u64 = 0u64
+        let df: u64 = 0u64
+        let dfn = s.n_files.to_u64()
+        while df < dfn {
+            let fr = bloodcg.store.file_row(s, df)
+            if fr.dyn_mask != 0u32 {
+                dyn_files = dyn_files + 1u64
+                if dyn_shown < 5u64 {
+                    let line: str = ""
+                    line.push("  dynamic: ")
+                    line.push(bloodcg.store.file_path(s, df))
+                    line.push(" [")
+                    line.push(bloodcg.model.dyn_tags(fr.dyn_mask))
+                    line.push("]\n")
+                    if body.len() + line.len() + 96u64 > tail_room { break }
+                    body.push(line)
+                    dyn_shown = dyn_shown + 1u64
+                }
+            }
+            df = df + 1u64
+        }
+        let sum: str = ""
+        sum.push("files_with_dynamic_features=")
+        std.text.push_u64(mut sum, dyn_files)
+        sum.push(" of ")
+        std.text.push_u64(mut sum, dfn)
+        sum.push("; a lexer cannot resolve these call sites\n")
+        body.push(sum)
+    }
+
+    let p = Page {
+        total: total,
+        returned: before + rows,
+        page_rows: rows,
+        remaining: total - (before + rows),
+        truncated: truncated,
+        has_cursor: has_cursor,
+        blocked: blocked,
+        cur_a: cur_a,
+        cur_b: cur_b,
+        touched: touched.len(),
+        stale: stale,
+        other_kinds: other_kinds,
+        cand_total: cand_total,
+        unresolved: unresolved,
+        unresolved_shown: unresolved_shown,
+        body_rows: count_lines(body),
+    }
+    let out = envelope(s, o.op, name_echo, kinds_echo, p, o.brief, focus, dict, pre, ids)
+    out.push(body)
+    out
+}
+
+fn sect(mut out: str, label: str, bytes: u64) {
+    out.push("  ")
+    out.push(label)
+    out.push(" ")
+    std.text.push_u64(mut out, bytes)
+    out.push("\n")
+}
+
+pub fn names(s: bloodcg.store.Store, prefix: str, limit: u64, budget_tokens: u64, cursor: str, brief: bool) -> str {
+    let prefix_echo: str = if prefix.len() == 0u64 { "-" } else { clip(prefix, NAME_ECHO_MAX) }
+    let lim = if limit < 1u64 { 1u64 } else { limit }
+
+    if cursor.len() > 0u64 {
+        let probe = parse_cursor(cursor)
+        if !probe.ok || probe.b != 0u32 {
+            let bad: str = ""
+            bad.push("invalid cursor ")
+            bad.push(clip(cursor, KINDS_ECHO_MAX))
+            bad.push("; expected A:0\n")
+            return refusal(s, Echo { op: "names", name: prefix_echo, kinds: "-", brief: brief }, bad)
+        }
+    }
+    let pc = parse_cursor(cursor)
+    let start: u64 = 0u64
+    if pc.ok { start = pc.a.to_u64() }
+
+    let n = s.n_names.to_u64()
+    let total: u64 = 0u64
+    let before: u64 = 0u64
+    let i: u64 = 0u64
+    while i < n {
+        if prefix.len() == 0u64 || bloodcg.store.name_starts_with(s, i, prefix) {
+            total = total + 1u64
+            if i < start { before = before + 1u64 }
+        }
+        i = i + 1u64
+    }
+
+    let row_cap = if lim < total { lim } else { total }
+    let bound_hi = envelope(s, "names", prefix_echo, "-", max_page(total, 0u64, 0u64, 0u64, row_cap, 0u64, n, 0u64, true), brief, "", Vec.new<u64>(), "", Vec.new<u32>()).len()
+    let bound_lo = envelope(s, "names", prefix_echo, "-", max_page(total, 0u64, 0u64, 0u64, row_cap, 0u64, n, 0u64, false), brief, "", Vec.new<u64>(), "", Vec.new<u32>()).len()
+    let room = cap_for(budget_tokens, bound_hi) - bound_hi
+    let room_lo = cap_for(budget_tokens, bound_lo) - bound_lo
+
+    let body: str = ""
+    let rows: u64 = 0u64
+    let truncated: bool = false
+    let has_cursor: bool = false
+    let blocked: bool = false
+    let cur: u64 = 0u64
+    let j: u64 = start
+    while j < n {
+        if prefix.len() == 0u64 || bloodcg.store.name_starts_with(s, j, prefix) {
+            let nm = bloodcg.store.name_str(s, j)
+            if rows >= lim || body.len() + nm.len() + 1u64 > room {
+                truncated = true
+                if rows == 0u64 {
+                    blocked = true
+                } else {
+                    has_cursor = true
+                    cur = j
+                }
+                break
+            }
+            body.push(nm)
+            body.push("\n")
+            rows = rows + 1u64
+            room = room_lo
+        }
+        j = j + 1u64
+    }
+
+    let p = Page {
+        total: total,
+        returned: before + rows,
+        page_rows: rows,
+        remaining: total - (before + rows),
+        truncated: truncated,
+        has_cursor: has_cursor,
+        blocked: blocked,
+        cur_a: cur,
+        cur_b: 0u64,
+        touched: 0u64,
+        stale: 0u64,
+        other_kinds: 0u64,
+        cand_total: 0u64,
+        unresolved: 0u64,
+        unresolved_shown: 0u64,
+        body_rows: count_lines(body),
+    }
+    let out = envelope(s, "names", prefix_echo, "-", p, brief, "", Vec.new<u64>(), "", Vec.new<u32>())
+    out.push(body)
+    out
+}
+
+pub fn stats(s: bloodcg.store.Store, selfcheck: bool) -> str {
+    let out: str = ""
+    out.push("bloodcg stats\n")
+    out.push("note: edges are lexer-derived and name/FQN-matched; NOT compiler-verified\n")
+    out.push("scope: files added after indexing are invisible; re-run bloodcg index\n")
+    out.push("index_bytes=")
+    std.text.push_u64(mut out, s.len)
+    out.push("\n")
+    out.push("files=")
+    std.text.push_u64(mut out, s.n_files.to_u64())
+    out.push(" symbols=")
+    std.text.push_u64(mut out, s.n_syms.to_u64())
+    out.push(" edges=")
+    std.text.push_u64(mut out, s.n_edges.to_u64())
+    out.push(" sites=")
+    std.text.push_u64(mut out, s.n_sites.to_u64())
+    out.push(" names=")
+    std.text.push_u64(mut out, s.n_names.to_u64())
+    out.push(" snames=")
+    std.text.push_u64(mut out, s.n_snames.to_u64())
+    out.push("\n")
+    out.push("bytes_per_symbol=")
+    if s.n_syms > 0u32 {
+        std.text.push_u64(mut out, s.len / s.n_syms.to_u64())
+    } else {
+        out.push("n/a")
+    }
+    out.push(" bytes_per_edge=")
+    if s.n_edges > 0u32 {
+        std.text.push_u64(mut out, s.len / s.n_edges.to_u64())
+    } else {
+        out.push("n/a")
+    }
+    out.push(" bytes_per_site=")
+    if s.n_sites > 0u32 {
+        std.text.push_u64(mut out, s.len / s.n_sites.to_u64())
+    } else {
+        out.push("n/a")
+    }
+    out.push("\n")
+    out.push("sections (bytes):\n")
+    sect(mut out, "header", bloodcg.model.HEADER_BYTES)
+    sect(mut out, "files", s.off_paths - s.off_files)
+    sect(mut out, "paths", s.off_names - s.off_paths)
+    sect(mut out, "names", s.off_name_off - s.off_names)
+    sect(mut out, "name_off", s.off_name_hash - s.off_name_off)
+    sect(mut out, "name_hash", s.off_snames - s.off_name_hash)
+    sect(mut out, "snames", s.off_sname_off - s.off_snames)
+    sect(mut out, "sname_off", s.off_sname_hash - s.off_sname_off)
+    sect(mut out, "sname_hash", s.off_syms - s.off_sname_hash)
+    sect(mut out, "syms", s.off_sym_sname - s.off_syms)
+    sect(mut out, "sym_sname", s.off_file_symoff - s.off_sym_sname)
+    sect(mut out, "file_symoff", s.off_sbn_off - s.off_file_symoff)
+    sect(mut out, "sbn_off", s.off_sbn_sym - s.off_sbn_off)
+    sect(mut out, "sbn_sym", s.off_fwd_off - s.off_sbn_sym)
+    sect(mut out, "fwd_off", s.off_fwd_tgt - s.off_fwd_off)
+    sect(mut out, "fwd_tgt", s.off_fwd_site - s.off_fwd_tgt)
+    sect(mut out, "fwd_site", s.off_fwd_meta - s.off_fwd_site)
+    sect(mut out, "fwd_meta", s.off_rev_off - s.off_fwd_meta)
+    sect(mut out, "rev_off", s.off_rev_tgt - s.off_rev_off)
+    sect(mut out, "rev_tgt", s.off_rev_site - s.off_rev_tgt)
+    sect(mut out, "rev_site", s.off_rev_meta - s.off_rev_site)
+    sect(mut out, "rev_meta", s.off_sites - s.off_rev_meta)
+    sect(mut out, "sites", s.off_site_off - s.off_sites)
+    sect(mut out, "site_off", s.off_site_idx - s.off_site_off)
+    sect(mut out, "site_idx", s.image_len - bloodcg.model.FOOTER_BYTES - s.off_site_idx)
+    sect(mut out, "footer", bloodcg.model.FOOTER_BYTES)
+    if selfcheck {
+        let short_all: u64 = 0u64
+        let short_fn: u64 = 0u64
+        let fn_total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < s.n_syms.to_u64() {
+            let r = bloodcg.store.sym_row(s, i)
+            if r.end >= r.body && (r.end - r.body) < 32u32 {
+                short_all = short_all + 1u64
+                if r.kind == bloodcg.model.K_FUNCTION || r.kind == bloodcg.model.K_METHOD { short_fn = short_fn + 1u64 }
+            }
+            if r.kind == bloodcg.model.K_FUNCTION || r.kind == bloodcg.model.K_METHOD { fn_total = fn_total + 1u64 }
+            i = i + 1u64
+        }
+        out.push("selfcheck: body_span_lt32=")
+        std.text.push_u64(mut out, short_all)
+        out.push(" fn_or_method_body_span_lt32=")
+        std.text.push_u64(mut out, short_fn)
+        out.push(" of ")
+        std.text.push_u64(mut out, fn_total)
+        out.push(" (a fn/method body under 32 bytes usually means the recorded body is a needs/fails/where clause)\n")
+    }
+    out
+}

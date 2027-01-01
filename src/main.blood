@@ -1,0 +1,186 @@
+namespace bloodcg
+
+fn usage() -> str {
+    let u: str = ""
+    u.push("usage:\n")
+    u.push("  bloodcg index <DIR> [OUT]        build the index (default OUT = .bloodcg/index.bin)\n")
+    u.push("  bloodcg find <NAME> [flags]      name lookup\n")
+    u.push("  bloodcg def <NAME> [flags]       same as find\n")
+    u.push("  bloodcg callers <NAME> [flags]   incoming edges\n")
+    u.push("  bloodcg callees <NAME> [flags]   outgoing edges\n")
+    u.push("  bloodcg context <NAME> [flags]   incoming and outgoing edges\n")
+    u.push("  bloodcg refs <NAME> [flags]      callers or callees, chosen by --direction\n")
+    u.push("  bloodcg names [flags]            enumerate indexed declaration names\n")
+    u.push("  bloodcg stats [flags]            counts and on-disk sizes\n")
+    u.push("  bloodcg mcp [flags]              stdio MCP server exposing bloodcg_query\n")
+    u.push("flags:\n")
+    u.push("  --index PATH     index file (default .bloodcg/index.bin)\n")
+    u.push("  --direction D    refs only: callers (default) or callees\n")
+    u.push("  --limit N        max result rows per page (default 50)\n")
+    u.push("  --prefix P       names only: only names starting with P\n")
+    u.push("  --budget N       token budget; response capped at min(4096, 4*N) bytes,\n")
+    u.push("                   or at the mandatory envelope when that is larger\n")
+    u.push("  --cursor A:B     resume a truncated response\n")
+    u.push("  --kinds K        edge kinds: calls (default), all, or a comma list\n")
+    u.push("  --brief          drop constant preamble and debug counters; keeps every\n")
+    u.push("                   truncation, staleness and ambiguity signal\n")
+    u.push("  --verify-full    verify the whole-image BLAKE3 footer before answering\n")
+    u.push("  --selfcheck      stats only: also count symbols whose recorded body span is under 32 bytes\n")
+    u
+}
+
+pub fn main() fails { std.sys.IoError, std.os.Errno, mcp.Error } {
+    provide { std.sys.Host } {
+        let a = std.os.args()
+        if a.len() < 1u64 {
+            std.sys.Stdio.write_out(usage())?
+            return
+        }
+        let cmd = a[0]
+        let idx: str = ".bloodcg/index.bin"
+        let direction: str = "callers"
+        let limit: u64 = 50u64
+        let budget: u64 = 1000u64
+        let cursor: str = ""
+        let kinds: str = "calls"
+        let prefix: str = ""
+        let verify_full: bool = false
+        let selfcheck: bool = false
+        let brief: bool = false
+        let pos: Vec<str> = Vec.new<str>()
+        let i: u64 = 1u64
+        while i < a.len() {
+            let t = a[i]
+            if t == "--index" && i + 1u64 < a.len() {
+                idx = a[i + 1u64].clone()
+                i = i + 1u64
+            } else if t == "--direction" && i + 1u64 < a.len() {
+                direction = a[i + 1u64].clone()
+                i = i + 1u64
+            } else if t == "--limit" && i + 1u64 < a.len() {
+                let v = bloodcg.query.parse_u32(a[i + 1u64])
+                if v != bloodcg.model.NONE { limit = v.to_u64() }
+                i = i + 1u64
+            } else if t == "--budget" && i + 1u64 < a.len() {
+                let v = bloodcg.query.parse_u32(a[i + 1u64])
+                if v != bloodcg.model.NONE { budget = v.to_u64() }
+                i = i + 1u64
+            } else if t == "--cursor" && i + 1u64 < a.len() {
+                cursor = a[i + 1u64].clone()
+                i = i + 1u64
+            } else if t == "--kinds" && i + 1u64 < a.len() {
+                kinds = a[i + 1u64].clone()
+                i = i + 1u64
+            } else if t == "--prefix" && i + 1u64 < a.len() {
+                prefix = a[i + 1u64].clone()
+                i = i + 1u64
+            } else if t == "--verify-full" {
+                verify_full = true
+            } else if t == "--selfcheck" {
+                selfcheck = true
+            } else if t == "--brief" {
+                brief = true
+            } else {
+                pos.push(t.clone())
+            }
+            i = i + 1u64
+        }
+
+        if cmd == "index" {
+            if pos.len() < 1u64 {
+                std.sys.Stdio.write_out(usage())?
+                return
+            }
+            let root = pos[0].clone()
+            let outp: str = idx.clone()
+            if pos.len() > 1u64 { outp = pos[1].clone() }
+            let t0 = std.time.wall_ns()
+            let rep = bloodcg.build.build(root, outp)?
+            let t1 = std.time.wall_ns()
+            let sb: str = ""
+            sb.push("files=")
+            std.text.push_u64(mut sb, rep.files)
+            sb.push(" syms=")
+            std.text.push_u64(mut sb, rep.syms)
+            sb.push(" edges=")
+            std.text.push_u64(mut sb, rep.edges)
+            sb.push(" sites=")
+            std.text.push_u64(mut sb, rep.sites)
+            sb.push(" names=")
+            std.text.push_u64(mut sb, rep.names)
+            sb.push(" snames=")
+            std.text.push_u64(mut sb, rep.snames)
+            sb.push(" bytes=")
+            std.text.push_u64(mut sb, rep.bytes)
+            sb.push(" generated=")
+            std.text.push_u64(mut sb, rep.generated)
+            sb.push(" skipped_utf8=")
+            std.text.push_u64(mut sb, rep.skipped_utf8)
+            sb.push(" skipped_sibling=")
+            std.text.push_u64(mut sb, rep.skipped_sibling)
+            sb.push(" build_ms=")
+            std.text.push_u64(mut sb, ((t1 - t0) / 1000000i64).to_u64())
+            sb.push("\n")
+            std.sys.Stdio.write_out(sb)?
+            return
+        }
+
+        if cmd == "mcp" {
+            bloodcg.mcp.serve(idx)?
+            return
+        }
+
+        let s = bloodcg.store.open(idx)?
+        let msg: str = ""
+        let ok: bool = true
+        if !s.ok {
+            msg.push("no usable index at ")
+            msg.push(idx)
+            msg.push("; run: bloodcg index <DIR>\n")
+            ok = false
+        }
+        if ok && verify_full && !bloodcg.store.verify_footer(s) {
+            msg.push("index footer seal mismatch; refusing to answer\n")
+            ok = false
+        }
+        if ok && cmd == "stats" {
+            msg.push(bloodcg.query.stats(s, selfcheck))
+            ok = false
+        }
+        if ok && cmd == "names" {
+            msg.push(bloodcg.query.names(s, prefix, limit, budget, cursor, brief))
+            ok = false
+        }
+        let op: str = cmd.clone()
+        if ok && cmd == "refs" {
+            if direction != "callers" && direction != "callees" {
+                msg.push("--direction must be callers or callees\n")
+                ok = false
+            } else {
+                op = direction.clone()
+            }
+        }
+        if ok && op != "find" && op != "def" && op != "callers" && op != "callees" && op != "context" {
+            msg.push(usage())
+            ok = false
+        }
+        if ok && pos.len() < 1u64 {
+            msg.push(usage())
+            ok = false
+        }
+        if ok {
+            let o = bloodcg.query.Opts {
+                op: op.clone(),
+                name: pos[0].clone(),
+                limit: limit,
+                budget_tokens: budget,
+                cursor: cursor.clone(),
+                kinds: kinds.clone(),
+                brief: brief,
+            }
+            msg.push(bloodcg.query.run(s, o))
+        }
+        bloodcg.store.close(move s)?
+        std.sys.Stdio.write_out(msg)?
+    }
+}

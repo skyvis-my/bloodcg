@@ -1,0 +1,1514 @@
+namespace bloodcg.extract
+
+pub struct Sym {
+    pub name: str
+    pub parent: u32
+    pub start: u32
+    pub body_start: u32
+    pub end: u32
+    pub line: u32
+    pub kind: u8
+    pub flags: u8
+    pub ns: u32
+}
+
+pub struct Site {
+    pub name: str
+    pub sname: str
+    pub off: u32
+    pub kind: u8
+    pub flags: u8
+    pub sym: u32
+    pub ns: u32
+}
+
+pub struct Imp {
+    pub local: str
+    pub source: str
+    pub reexport: bool
+    pub off: u32
+}
+
+pub struct Out {
+    pub syms: Vec<Sym>
+    pub sites: Vec<Site>
+    pub imps: Vec<Imp>
+    pub dyn_mask: u32
+    pub generated: bool
+    pub bom: bool
+    pub leaked: bool
+    /// Distinct namespace strings this file declares, index 0 being the empty one. A Blood
+    /// file may reopen its namespace any number of times, so a symbol carries the index of
+    /// the namespace in effect where it was written rather than one namespace per file.
+    pub nss: Vec<str>
+}
+
+pub const D_FUNCTION: u8 = 0u8
+pub const D_CLASS: u8 = 1u8
+pub const D_INTERFACE: u8 = 2u8
+pub const D_ENUM: u8 = 3u8
+pub const D_STRUCT: u8 = 4u8
+pub const D_TRAIT: u8 = 5u8
+pub const D_IMPL: u8 = 6u8
+pub const D_TYPE: u8 = 7u8
+pub const D_CONST: u8 = 8u8
+pub const D_LET: u8 = 9u8
+pub const D_NAMESPACE: u8 = 10u8
+pub const D_TEST: u8 = 11u8
+pub const D_PROP: u8 = 12u8
+pub const D_SERVICE: u8 = 13u8
+pub const D_LAYER: u8 = 14u8
+pub const D_BUNDLE: u8 = 15u8
+pub const D_NONE: u8 = 255u8
+
+pub const M_NONE: u8 = 0u8
+pub const M_EXPORTED: u8 = 1u8
+pub const M_ASYNC: u8 = 2u8
+pub const M_STATIC: u8 = 4u8
+pub const M_BARE: u8 = 128u8
+
+pub fn xsym_at(v: Vec<Sym>, i: u64) -> Sym {
+    let o = v.get_cloned(i)
+    o.unwrap_or(Sym { name: "", parent: bloodcg.model.NONE, start: 0u32, body_start: 0u32, end: 0u32, line: 0u32, kind: 0u8, flags: 0u8, ns: 0u32 })
+}
+
+pub fn xsite_at(v: Vec<Site>, i: u64) -> Site {
+    let o = v.get_cloned(i)
+    o.unwrap_or(Site { name: "", sname: "", off: 0u32, kind: 0u8, flags: 0u8, sym: bloodcg.model.NONE, ns: 0u32 })
+}
+
+pub fn ximp_at(v: Vec<Imp>, i: u64) -> Imp {
+    let o = v.get_cloned(i)
+    o.unwrap_or(Imp { local: "", source: "", reexport: false, off: 0u32 })
+}
+
+pub fn is_ident_byte(b: u8) -> bool {
+    if b >= 97u8 && b <= 122u8 { return true }
+    if b >= 65u8 && b <= 90u8 { return true }
+    if b >= 48u8 && b <= 57u8 { return true }
+    if b == 95u8 { return true }
+    if b == 36u8 { return true }
+    false
+}
+
+pub fn word_start(line: str, at: u64) -> u64 {
+    let s = at
+    while s > 0u64 && is_ident_byte(line.byte(s - 1u64)) { s = s - 1u64 }
+    s
+}
+
+pub fn chain_start(line: str, at: u64) -> u64 {
+    let s = word_start(line, at)
+    while s > 0u64 && line.byte(s - 1u64) == 46u8 {
+        let p = word_start(line, s - 1u64)
+        if p == s - 1u64 { break }
+        s = p
+    }
+    s
+}
+
+pub fn prev_byte(line: str, at: u64) -> u8 {
+    let p = at
+    while p > 0u64 {
+        let c = line.byte(p - 1u64)
+        if c == 32u8 || c == 9u8 { p = p - 1u64 } else { return c }
+    }
+    0u8
+}
+
+pub fn prev_word(line: str, at: u64) -> str {
+    let p = at
+    while p > 0u64 {
+        let c = line.byte(p - 1u64)
+        if c == 32u8 || c == 9u8 { p = p - 1u64 } else { break }
+    }
+    if p == 0u64 { return "" }
+    let e = p
+    let q = word_start(line, p)
+    if q == e { return "" }
+    line[q..e]
+}
+
+pub fn next_byte(line: str, at: u64) -> u8 {
+    let n = line.len()
+    let p = at
+    while p < n {
+        let c = line.byte(p)
+        if c == 32u8 || c == 9u8 { p = p + 1u64 } else { return c }
+    }
+    0u8
+}
+
+/// True when the next significant token on this line is an identifier, allowing a generator `*`.
+/// A `fn` / `function` keyword with a name after it is a declaration; one that runs straight into
+/// `(` or `<` is an anonymous function value and must not arm a symbol.
+pub fn named_after(spans: Vec<syntax.Span>, line: str, i: u64) -> bool {
+    let k: u64 = i + 1u64
+    while k < spans.len() {
+        let sp = spans[k]
+        let t: str = line[sp.start..sp.end]
+        if sp.tone is .Space || sp.tone is .Plain || sp.tone is .Comment {
+            k = k + 1u64
+            continue
+        }
+        if t == "*" {
+            k = k + 1u64
+            continue
+        }
+        return t.len() > 0u64 && is_ident_byte(t.byte(0u64))
+    }
+    false
+}
+
+/// How an `import` word arms the import state machine: `0` when it opens no import statement at
+/// all, `1` for a clause (`import { a } from "m"`) and `2` for a bare side-effect import whose
+/// module string is the next token. A dynamic `import("m")`, `import.meta`, a member `x.import`
+/// and an object key `import:` all return `0`, because arming on them would swallow every token
+/// that follows and never reach a module string.
+pub fn import_arms(spans: Vec<syntax.Span>, line: str, i: u64) -> u8 {
+    let here = spans[i]
+    if prev_byte(line, here.start) == 46u8 { return 0u8 }
+    let k: u64 = i + 1u64
+    while k < spans.len() {
+        let sp = spans[k]
+        let t: str = line[sp.start..sp.end]
+        if sp.tone is .Space || sp.tone is .Plain || sp.tone is .Comment {
+            k = k + 1u64
+            continue
+        }
+        if t.len() == 0u64 { return 1u8 }
+        let c = t.byte(0u64)
+        if c == 40u8 || c == 46u8 || c == 58u8 || c == 44u8 || c == 59u8 || c == 61u8 { return 0u8 }
+        if c == 34u8 || c == 39u8 || c == 96u8 { return 2u8 }
+        return 1u8
+    }
+    1u8
+}
+
+/// True when `line[end..]` opens a type-argument list that closes and is followed by `(`, which
+/// makes the word ending at `end` a generic call head (`f<T>(x)`). The `<` must touch the name:
+/// `a < b` is a comparison, and the scan gives up on anything a type-argument list cannot hold.
+pub fn generic_call_head(line: str, end: u64) -> bool {
+    let n = line.len()
+    if end >= n || line.byte(end) != 60u8 { return false }
+    let i: u64 = end + 1u64
+    let depth: u64 = 1u64
+    while i < n {
+        if i - end > 160u64 { return false }
+        let c = line.byte(i)
+        if c == 59u8 || c == 123u8 || c == 125u8 { return false }
+        // `=>` inside a type argument is a function type, not the list closing.
+        if c == 61u8 {
+            if i + 1u64 < n && line.byte(i + 1u64) == 62u8 {
+                i = i + 2u64
+                continue
+            }
+            return false
+        }
+        if c == 60u8 { depth = depth + 1u64 }
+        if c == 62u8 {
+            depth = depth - 1u64
+            if depth == 0u64 {
+                let j = i + 1u64
+                while j < n && (line.byte(j) == 32u8 || line.byte(j) == 9u8) { j = j + 1u64 }
+                return j < n && line.byte(j) == 40u8
+            }
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+/// `pkg/syntax` emits a whole template literal as one `StringLit` span, so the calls inside its
+/// `${..}` holes are invisible to the token loop. Re-lex each hole's contents and return those
+/// spans with line-relative offsets. Only a token that opens with a backtick is a template, so a
+/// plain quoted string that happens to contain `${` stays inert.
+pub fn tpl_hole_spans(tok: str, base: u64, lang_name: str) -> Vec<syntax.Span> {
+    let out: Vec<syntax.Span> = Vec.new<syntax.Span>()
+    let n = tok.len()
+    let i: u64 = 0u64
+    while i + 1u64 < n {
+        if tok.byte(i) != 36u8 || tok.byte(i + 1u64) != 123u8 {
+            i = i + 1u64
+            continue
+        }
+        let open = i + 2u64
+        let j = hole_end(tok, open)
+        if j == 0u64 { break }
+        if j > open {
+            let inner: str = tok[open..j]
+            let sub: Vec<syntax.Span> = Vec.new<syntax.Span>()
+            let lx = syntax.start(lang_name)
+            syntax.lex_line(mut lx, inner, mut sub)
+            let k: u64 = 0u64
+            while k < sub.len() {
+                let s = sub[k]
+                out.push(syntax.Span { start: base + open + s.start, end: base + open + s.end, tone: s.tone })
+                k = k + 1u64
+            }
+        }
+        i = j + 1u64
+    }
+    out
+}
+
+/// Offset of the `}` closing a template hole that opens at `from`, or 0 when the hole never
+/// closes on this line. Quoted runs are skipped so a `}` inside a string does not end the hole.
+fn hole_end(tok: str, from: u64) -> u64 {
+    let n = tok.len()
+    let i = from
+    let depth: u64 = 1u64
+    while i < n {
+        let c = tok.byte(i)
+        if c == 34u8 || c == 39u8 || c == 96u8 {
+            let q = c
+            i = i + 1u64
+            while i < n {
+                if tok.byte(i) == 92u8 { i = i + 2u64; continue }
+                if tok.byte(i) == q { break }
+                i = i + 1u64
+            }
+            i = i + 1u64
+            continue
+        }
+        if c == 123u8 { depth = depth + 1u64 }
+        if c == 125u8 {
+            depth = depth - 1u64
+            if depth == 0u64 { return i }
+        }
+        i = i + 1u64
+    }
+    0u64
+}
+
+pub fn decl_of(t: str, lang: u8) -> u8 {
+    let n = t.len()
+    if n < 2u64 || n > 9u64 { return D_NONE }
+    // Blood declares with fn/struct/enum/trait/impl/type/const/let/namespace, and its service
+    // surface with service/layer/bundle. JS/TS declares with
+    // function/class/interface/enum/type/const/let/var/namespace/module. Reading one language's
+    // keywords in the other swallows identifiers such as `fn var(..)`, a binding named `function`,
+    // a method named `class`, and a JS loop variable named `fn`.
+    let js: bool = lang != bloodcg.model.LANG_BLOOD
+    let b = t.byte(0u64)
+    if b == 102u8 {
+        if t == "fn" && !js { return D_FUNCTION }
+        if t == "function" && js { return D_FUNCTION }
+        return D_NONE
+    }
+    if b == 99u8 {
+        if t == "const" { return D_CONST }
+        if t == "class" && js { return D_CLASS }
+        return D_NONE
+    }
+    if b == 105u8 {
+        if t == "impl" && !js { return D_IMPL }
+        if t == "interface" && js { return D_INTERFACE }
+        return D_NONE
+    }
+    if b == 101u8 {
+        if t == "enum" { return D_ENUM }
+        return D_NONE
+    }
+    if b == 115u8 {
+        if t == "struct" && !js { return D_STRUCT }
+        if t == "service" && !js { return D_SERVICE }
+        return D_NONE
+    }
+    if b == 116u8 {
+        if t == "trait" && !js { return D_TRAIT }
+        if t == "type" { return D_TYPE }
+        return D_NONE
+    }
+    if b == 108u8 {
+        if t == "let" { return D_LET }
+        if t == "layer" && !js { return D_LAYER }
+        return D_NONE
+    }
+    if b == 98u8 {
+        if t == "bundle" && !js { return D_BUNDLE }
+        return D_NONE
+    }
+    if b == 118u8 {
+        if t == "var" && js { return D_LET }
+        return D_NONE
+    }
+    if b == 110u8 {
+        if t == "namespace" { return D_NAMESPACE }
+        return D_NONE
+    }
+    if b == 109u8 {
+        if t == "module" && js { return D_NAMESPACE }
+        return D_NONE
+    }
+    D_NONE
+}
+
+pub fn decl_is_fn(d: u8) -> bool { d == D_FUNCTION }
+
+/// A test block scopes its contents exactly like a function body, but it has no parameter
+/// list, so the brace gate must not wait for one: `decl_is_fn` stays false for it.
+pub fn decl_is_body(d: u8) -> bool { d == D_FUNCTION || d == D_TEST || d == D_PROP }
+
+pub fn decl_is_container(d: u8) -> bool {
+    d == D_CLASS || d == D_INTERFACE || d == D_ENUM || d == D_STRUCT || d == D_TRAIT || d == D_IMPL || d == D_SERVICE || d == D_LAYER
+}
+
+/// A kind whose body is a brace-delimited block, so `body@` is expected to be a `{`. A value
+/// binding has an initialiser instead, and a type alias may have neither.
+pub fn decl_has_block_body(d: u8) -> bool {
+    decl_is_body(d) || decl_is_container(d) || d == D_BUNDLE
+}
+
+/// A body offset has to sit strictly inside `[start, end)`. For a declaration whose value is
+/// written on the same line that is the `=` opening the initialiser; a declaration with no
+/// initialiser falls back to the last byte of its own range.
+pub fn binding_body(start: u32, end: u32, saw_eq: bool, eq_at: u32) -> u32 {
+    if saw_eq && eq_at > start && eq_at < end { return eq_at }
+    if end > start { return end - 1u32 }
+    start
+}
+
+pub fn decl_to_kind(d: u8, in_container: bool) -> u8 {
+    if d == D_FUNCTION {
+        if in_container { return bloodcg.model.K_METHOD }
+        return bloodcg.model.K_FUNCTION
+    }
+    if d == D_CLASS { return bloodcg.model.K_CLASS }
+    if d == D_INTERFACE { return bloodcg.model.K_INTERFACE }
+    if d == D_ENUM { return bloodcg.model.K_ENUM }
+    if d == D_STRUCT { return bloodcg.model.K_STRUCT }
+    if d == D_TRAIT { return bloodcg.model.K_TRAIT }
+    if d == D_IMPL { return bloodcg.model.K_IMPL }
+    if d == D_TYPE { return bloodcg.model.K_TYPE }
+    if d == D_CONST { return bloodcg.model.K_CONST }
+    if d == D_LET { return bloodcg.model.K_LET }
+    if d == D_TEST { return bloodcg.model.K_TEST }
+    if d == D_PROP { return bloodcg.model.K_PROP }
+    if d == D_SERVICE { return bloodcg.model.K_SERVICE }
+    if d == D_LAYER { return bloodcg.model.K_LAYER }
+    if d == D_BUNDLE { return bloodcg.model.K_BUNDLE }
+    bloodcg.model.K_FUNCTION
+}
+
+pub fn mod_of(t: str, lang: u8) -> u8 {
+    let n = t.len()
+    if n < 3u64 || n > 9u64 { return M_NONE }
+    let b = t.byte(0u64)
+    if b == 112u8 {
+        if t == "pub" { return M_EXPORTED }
+        if t == "priv" { return M_BARE }
+        return M_NONE
+    }
+    // Blood has no modifier keywords beyond pub/priv. The rest of this table is JS/TS-only, and
+    // applying it to Blood swallows declaration names such as `get`, `default` and `declare`.
+    if lang == bloodcg.model.LANG_BLOOD { return M_NONE }
+    if b == 101u8 {
+        if t == "export" { return M_EXPORTED }
+        return M_NONE
+    }
+    if b == 97u8 {
+        if t == "async" { return M_ASYNC }
+        if t == "abstract" { return M_BARE }
+        return M_NONE
+    }
+    if b == 115u8 {
+        if t == "static" { return M_STATIC }
+        return M_NONE
+    }
+    if b == 100u8 {
+        if t == "default" { return M_BARE }
+        if t == "declare" { return M_BARE }
+        return M_NONE
+    }
+    if b == 114u8 {
+        if t == "readonly" { return M_BARE }
+        return M_NONE
+    }
+    if b == 111u8 {
+        if t == "override" { return M_BARE }
+        return M_NONE
+    }
+    if b == 103u8 {
+        if t == "get" { return M_BARE }
+        return M_NONE
+    }
+    if b == 115u8 {
+        if t == "set" { return M_BARE }
+        return M_NONE
+    }
+    M_NONE
+}
+
+/// Blood clause keywords that follow a signature's return type. `needs`, `fails`, `ensures` and
+/// `from` open a brace group that is not the declaration body, and `requires` and `where` carry a
+/// bare expression whose `<` and `>` are comparisons rather than generic brackets.
+pub fn is_clause_word(t: str) -> bool {
+    t == "needs" || t == "fails" || t == "where" || t == "requires" || t == "ensures" || t == "from"
+}
+
+/// A signature can continue on the next line: a `->` on a line of its own, a return type broken
+/// across lines, a trailing comma in a parameter list. So the token that follows a complete
+/// signature is a declaration boundary only when it cannot continue one. No declaration keyword
+/// starts with any of these, so a real boundary is never held open.
+pub fn is_continuation(t: str) -> bool {
+    if t.len() == 0u64 { return false }
+    let c = t.byte(0u64)
+    c == 40u8 || c == 91u8 || c == 46u8 || c == 44u8 || c == 63u8 || c == 58u8 || c == 61u8 || c == 43u8 || c == 45u8 || c == 42u8 || c == 47u8 || c == 37u8 || c == 124u8 || c == 38u8 || c == 94u8 || c == 33u8 || c == 60u8 || c == 62u8
+}
+
+pub fn is_generated(text: str) -> bool {
+    let want: u64 = if text.len() < 4096u64 { text.len() } else { 4096u64 }
+    let cut: u64 = text.floor_char_boundary(want)
+    let head: str = text[0u64..cut]
+    if head.contains("@generated") { return true }
+    if head.contains("Code generated") && head.contains("DO NOT EDIT") { return true }
+    false
+}
+
+pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
+    let out = Out {
+        syms: Vec.new<Sym>(),
+        sites: Vec.new<Site>(),
+        imps: Vec.new<Imp>(),
+        dyn_mask: 0u32,
+        generated: is_generated(text),
+        bom: false,
+        leaked: false,
+        nss: Vec.new<str>(),
+    }
+    out.nss.push("")
+    if text.len() >= 3u64 && text.byte(0u64) == 239u8 && text.byte(1u64) == 187u8 && text.byte(2u64) == 191u8 {
+        out.bom = true
+    }
+
+    let lexer: syntax.Lexer = syntax.start(lang_name)
+    let spans: Vec<syntax.Span> = Vec.with_capacity<syntax.Span>(4096)
+
+    let fr_sym: Vec<u32> = Vec.new<u32>()
+    let fr_prev: Vec<u32> = Vec.new<u32>()
+    let fr_prevcont: Vec<bool> = Vec.new<bool>()
+    let fr_iscont: Vec<bool> = Vec.new<bool>()
+    let fr_isfn: Vec<bool> = Vec.new<bool>()
+    let fr_keep: Vec<bool> = Vec.new<bool>()
+    let fr_isbody: Vec<bool> = Vec.new<bool>()
+
+    let enc_sym: u32 = bloodcg.model.NONE
+    let enc_cont: bool = false
+    let fn_depth: u32 = 0u32
+    let body_depth: u32 = 0u32
+    let depth: u32 = 0u32
+    let paren: u32 = 0u32
+    // Parens opened inside the pending declaration's own signature. `paren` counts every `(` in the
+    // file, so an enclosing call or IIFE keeps it above zero for a whole callback body and no
+    // declaration inside one could arm. The signature needs its own depth.
+    let sig_paren: u32 = 0u32
+    // Parens opened anywhere in the declaration before its `=`: the parameter list, the return
+    // type and any clause expression. An initialiser's parens are excluded, so `const f = (() => {`
+    // still lets the arrow body open, while `requires .. (if c { 512 } else { 448 }) {` keeps the
+    // clause's own braces from being taken for the body.
+    let expr_paren: u32 = 0u32
+    let bracket: u32 = 0u32
+    let angle: u32 = 0u32
+    let rt_active: bool = false
+    let rt_first: bool = false
+    let after_clause: bool = false
+    let clause_expr: bool = false
+    let pd_idx: u32 = bloodcg.model.NONE
+    let pd_await_body: bool = false
+    let pd_sig_end: u32 = 0u32
+
+    let pd_on: bool = false
+    let pd_kind: u8 = D_NONE
+    let pd_name: str = ""
+    let pd_start: u32 = 0u32
+    let pd_line: u32 = 0u32
+    let pd_flags: u8 = 0u8
+    let pd_done: bool = false
+    let pd_dot: bool = false
+    let pd_seen_paren: bool = false
+    let pd_paren_done: bool = false
+    let pd_saw_eq: bool = false
+    let pd_eq_at: u32 = 0u32
+    let ns_skip: bool = false
+    let ns_take: bool = false
+    let ns_buf: str = ""
+    let cur_ns: u32 = 0u32
+
+    let mod_on: bool = false
+    let mod_flags: u8 = 0u8
+    let mod_off: u32 = 0u32
+    let mod_line: u32 = 0u32
+
+    let im_on: bool = false
+    let im_req: bool = false
+    let im_off: u32 = 0u32
+    let im_reexport: bool = false
+    let im_await: bool = false
+    let im_alias: bool = false
+    let im_lines: u32 = 0u32
+    let im_names: Vec<str> = Vec.new<str>()
+    let im_offs: Vec<u32> = Vec.new<u32>()
+
+    let tst_on: bool = false
+    let tst_off: u32 = 0u32
+    let tst_line: u32 = 0u32
+    let tst_kind: u8 = D_TEST
+
+    let type_ctx: bool = false
+    let prev_sig: u8 = 0u8
+    let deco: bool = false
+    let deco_skip: bool = false
+
+    let view: [u8] = text
+    let total: u64 = text.len()
+    let pos: u64 = 0u64
+    let line_no: u32 = 0u32
+    let line_sig: bool = false
+    let line_sig_end: u64 = 0u64
+
+    while pos < total {
+        let nl: u64 = std.bytes.find_byte(view, pos, total, 10u8)
+        let stop: u64 = if nl >= total { total } else { nl }
+        let line: str = text[pos..stop]
+        line_no = line_no + 1u32
+        let line_first: bool = true
+        line_sig = false
+        syntax.lex_line(mut lexer, line, mut spans)
+        let n: u64 = spans.len()
+        let i: u64 = 0u64
+        if im_on {
+            im_lines = im_lines + 1u32
+            if im_lines > 24u32 {
+                im_on = false
+                im_await = false
+                im_alias = false
+                im_req = false
+                im_names.clear()
+                im_offs.clear()
+            }
+        }
+        while i < n {
+            let sp = spans[i]
+            let tok: str = line[sp.start..sp.end]
+            let abs: u64 = pos + sp.start
+            let tone = sp.tone
+            let handled: bool = false
+            let armed_tok: bool = false
+            if !(tone is .Space) && !(tone is .Comment) && tok.len() > 0u64 {
+                line_sig = true
+                line_sig_end = abs + tok.len()
+            }
+
+            if pd_await_body && !(tone is .Space) && !(tone is .Plain) && !(tone is .Comment) && tok.len() > 0u64 {
+                // A clause or return-type brace closed and no body brace followed it, so the
+                // declaration has no body (a trait/service method signature, for example).
+                if !tok.contains("{") && !(lang == bloodcg.model.LANG_BLOOD && is_clause_word(tok)) && !is_continuation(tok) {
+                    if pd_idx != bloodcg.model.NONE {
+                        out.syms[pd_idx.to_u64()].end = pd_sig_end
+                        out.syms[pd_idx.to_u64()].body_start = pd_sig_end
+                    } else if pd_name.len() > 0u64 {
+                        out.syms.push(Sym {
+                            name: pd_name.clone(),
+                            parent: enc_sym,
+                            start: pd_start,
+                            body_start: pd_sig_end,
+                            end: pd_sig_end,
+                            line: pd_line,
+                            kind: decl_to_kind(pd_kind, enc_cont),
+                            flags: pd_flags,
+                            ns: cur_ns,
+                        })
+                    }
+                    pd_on = false
+                    pd_idx = bloodcg.model.NONE
+                    bracket = 0u32
+                    angle = 0u32
+                    rt_active = false
+                    rt_first = false
+                }
+                pd_await_body = false
+            }
+
+            if im_on && im_req && !(tone is .Space) && !(tone is .Plain) && !(tone is .Comment) && !(tone is .StringLit) && tok.len() > 0u64 && !tok.contains("(") {
+                // require(...) without a module string is an ordinary call, not a CommonJS import.
+                im_on = false
+                im_await = false
+                im_alias = false
+                im_req = false
+                im_names.clear()
+                im_offs.clear()
+            }
+
+            if ns_skip {
+                handled = true
+                if ns_take && tok.len() > 0u64 && is_ident_byte(tok.byte(0u64)) {
+                    if ns_buf.len() > 0u64 { ns_buf.push(".") }
+                    ns_buf.push(tok)
+                }
+            }
+
+            // A Blood test block is `test "<name>" { .. }` and a property block is
+            // `prop "<name>" [(args)] { .. }`. Both are named units of code like a function, so
+            // they have to be indexed: without them every call site inside those blocks of a
+            // real package attributes to the file instead of to a symbol. The name is a string
+            // literal, so this cannot go through `decl_of`, and the keyword only counts when a
+            // string literal follows it.
+            let tst_word: bool = tok.len() > 0u64 && is_ident_byte(tok.byte(0u64))
+            if tst_on && !(tone is .Space) && !(tone is .Plain) && !(tone is .Comment) && tok.len() > 0u64 {
+                if tone is .StringLit {
+                    let tn = tok.len()
+                    pd_on = true
+                    pd_kind = tst_kind
+                    clause_expr = false
+                    pd_name = ""
+                    if tn >= 2u64 && (tok.byte(0u64) == 34u8 || tok.byte(0u64) == 39u8 || tok.byte(0u64) == 96u8) {
+                        pd_name.push(tok[1u64..tn - 1u64])
+                    } else {
+                        pd_name.push(tok)
+                    }
+                    pd_done = true
+                    pd_dot = false
+                    pd_seen_paren = false
+                    pd_paren_done = false
+                    pd_saw_eq = false
+                    sig_paren = 0u32
+                    expr_paren = 0u32
+                    pd_eq_at = 0u32
+                    pd_idx = bloodcg.model.NONE
+                    pd_start = tst_off
+                    pd_line = tst_line
+                    pd_flags = 0u8
+                    bracket = 0u32
+                    angle = 0u32
+                    rt_active = false
+                    rt_first = false
+                    handled = true
+                }
+                tst_on = false
+            } else if !handled && tst_word && (tok == "test" || tok == "prop") && lang == bloodcg.model.LANG_BLOOD && !pd_on && !mod_on && paren == 0u32 && bracket == 0u32 && fn_depth == 0u32 && (prev_sig == 0u8 || prev_sig == 125u8 || line_first) {
+                tst_on = true
+                tst_off = abs.to_u32()
+                tst_line = line_no
+                tst_kind = if tok == "prop" { D_PROP } else { D_TEST }
+                handled = true
+            }
+
+            if !handled && (tone is .Space || tone is .Plain || tone is .Comment || tone is .Number) {
+                handled = true
+            }
+
+            // The import scanner must never claim a token that carries a brace. While it is armed it
+            // marks every token handled, so a `require(...)` whose argument token also holds the `{`
+            // of a block left the frame stack one frame short: the next `}` then closed the
+            // enclosing declaration and recorded its end inside the call. String literals stay with
+            // the scanner, which needs them as the module source and which must not have the braces
+            // inside them counted.
+            let im_brace: bool = !(tone is .StringLit) && (tok.contains("{") || tok.contains("}"))
+            if !handled && im_on && !im_brace {
+                handled = true
+                if tone is .StringLit {
+                    if im_await {
+                        let src: str = ""
+                        let tn = tok.len()
+                        if tn >= 2u64 && (tok.byte(0u64) == 34u8 || tok.byte(0u64) == 39u8 || tok.byte(0u64) == 96u8) {
+                            src.push(tok[1u64..tn - 1u64])
+                        } else {
+                            src.push(tok)
+                        }
+                        if im_names.len() == 0u64 {
+                            out.imps.push(Imp { local: "", source: src.clone(), reexport: im_reexport, off: im_off })
+                        } else {
+                            let j: u64 = 0u64
+                            while j < im_names.len() {
+                                let nm = im_names[j]
+                                let noff = im_offs.get_cloned(j).unwrap_or(im_off)
+                                out.imps.push(Imp { local: nm.clone(), source: src.clone(), reexport: im_reexport, off: noff })
+                                j = j + 1u64
+                            }
+                        }
+                        im_on = false
+                        im_await = false
+                        im_alias = false
+                        im_req = false
+                        im_names.clear()
+                        im_offs.clear()
+                    }
+                } else if is_ident_byte(tok.byte(0u64)) {
+                    if tok == "from" {
+                        im_await = true
+                    } else if tok == "as" {
+                        im_alias = true
+                    } else if tok == "type" || tok == "default" || tok == "import" || tok == "export" {
+                        let _ = 0u64
+                    } else if im_alias {
+                        if im_names.len() > 0u64 { let _ = im_names.pop() ?? "" }
+                        im_names.push(tok.clone())
+                        im_alias = false
+                    } else {
+                        im_names.push(tok.clone())
+                        im_offs.push(abs.to_u32())
+                    }
+                } else if tok.contains(";") && paren == 0u32 && bracket == 0u32 {
+                    // A `;` ends the statement, so an import whose module string never arrived
+                    // must not keep swallowing the tokens after it.
+                    im_on = false
+                    im_await = false
+                    im_alias = false
+                    im_req = false
+                    im_names.clear()
+                    im_offs.clear()
+                }
+            }
+
+            if !handled && tone is .StringLit {
+                handled = true
+                // A template literal's `${..}` holes are code, so splice their tokens in right
+                // after the literal; the loop then walks them in source order.
+                if lang != bloodcg.model.LANG_BLOOD && tok.len() > 0u64 && tok.byte(0u64) == 96u8 {
+                    let holes = tpl_hole_spans(tok, sp.start, lang_name)
+                    if holes.len() > 0u64 {
+                        let merged: Vec<syntax.Span> = Vec.with_capacity<syntax.Span>(spans.len() + holes.len())
+                        let a: u64 = 0u64
+                        while a <= i {
+                            merged.push(spans[a])
+                            a = a + 1u64
+                        }
+                        let b: u64 = 0u64
+                        while b < holes.len() {
+                            merged.push(holes[b])
+                            b = b + 1u64
+                        }
+                        let c: u64 = i + 1u64
+                        while c < spans.len() {
+                            merged.push(spans[c])
+                            c = c + 1u64
+                        }
+                        spans = merged
+                        n = spans.len()
+                    }
+                }
+            }
+
+            let is_word: bool = tok.len() > 0u64 && is_ident_byte(tok.byte(0u64))
+
+            // `impl<K: Eq, V> SlotKey<K> for CacheSlot<K, V>` puts a generic parameter list on the
+            // declaration keyword itself, before the name. While that list is open the words in it
+            // are parameters, not the name, so they must not arm anything or become the name.
+            let in_gen: bool = pd_on && angle > 0u32 && pd_name.len() == 0u64 && !pd_seen_paren
+            if in_gen && is_word { handled = true }
+
+            // `constructor` is a reserved word, so the lexer tones it as a keyword and the member
+            // rule below never sees it. At member depth inside a container it is the class
+            // constructor, and a member may follow any complete statement, not only `{`, `}`, `;`
+            // or `,`. A `.` before it is a member access, not a declaration.
+            let ctor: bool = lang != bloodcg.model.LANG_BLOOD && tok == "constructor"
+            if !handled && is_word && !pd_on && enc_cont && paren == 0u32 && bracket == 0u32 && fn_depth == 0u32 && (tone is .Function || ctor) {
+                if !deco_skip && (mod_on || deco || prev_sig == 123u8 || prev_sig == 125u8 || prev_sig == 59u8 || prev_sig == 44u8 || (ctor && prev_sig != 46u8)) {
+                    handled = true
+                    pd_on = true
+                    pd_kind = D_FUNCTION
+                    clause_expr = false
+                    pd_name = tok.clone()
+                    pd_done = true
+                    pd_dot = false
+                    pd_seen_paren = false
+                    pd_paren_done = false
+                    pd_saw_eq = false
+                    sig_paren = 0u32
+                    expr_paren = 0u32
+                    pd_eq_at = 0u32
+                    pd_idx = bloodcg.model.NONE
+                    bracket = 0u32
+                    angle = 0u32
+                    rt_active = false
+                    rt_first = false
+                    if mod_on {
+                        pd_start = mod_off
+                        pd_line = mod_line
+                        pd_flags = mod_flags
+                    } else {
+                        pd_start = abs.to_u32()
+                        pd_line = line_no
+                        pd_flags = 0u8
+                    }
+                    mod_on = false
+                    mod_flags = 0u8
+                    deco = false
+                }
+            }
+
+            // While a declaration name is still being accumulated after a `.`, the next word is a
+            // component of that name, never an import/export/declaration keyword.
+            let in_name: bool = pd_on && !pd_done && pd_dot
+            if !handled && is_word && !in_name {
+                if tok == "import" {
+                    handled = true
+                    let ik = import_arms(spans, line, i)
+                    if ik != 0u8 && paren == 0u32 && bracket == 0u32 {
+                        im_on = true
+                        im_req = false
+                        im_off = abs.to_u32()
+                        im_reexport = false
+                        im_await = ik == 2u8
+                        im_alias = false
+                        im_lines = 0u32
+                        im_names.clear()
+                        im_offs.clear()
+                    }
+                } else if tok == "export" {
+                    let reexp: bool = false
+                    if line.contains(" from ") {
+                        let pi: u64 = i + 1u64
+                        while pi < n {
+                            let nx = spans[pi]
+                            let nt = nx.tone
+                            if !(nt is .Space) && !(nt is .Plain) {
+                                let ntxt: str = line[nx.start..nx.end]
+                                if ntxt.len() > 0u64 {
+                                    let c0 = ntxt.byte(0u64)
+                                    if c0 == 123u8 || c0 == 42u8 { reexp = true }
+                                }
+                                break
+                            }
+                            pi = pi + 1u64
+                        }
+                    }
+                    handled = true
+                    if reexp {
+                        im_on = true
+                        im_req = false
+                        im_off = abs.to_u32()
+                        im_reexport = true
+                        im_await = false
+                        im_alias = false
+                        im_lines = 0u32
+                        im_names.clear()
+                        im_offs.clear()
+                    } else {
+                        mod_on = true
+                        mod_flags = mod_flags | M_EXPORTED
+                        mod_off = abs.to_u32()
+                        mod_line = line_no
+                    }
+                } else if tok == "require" && tone is .Function && lang != bloodcg.model.LANG_BLOOD && !(pd_on && pd_name == "") {
+                    handled = true
+                    im_on = true
+                    im_req = true
+                    im_off = abs.to_u32()
+                    im_reexport = false
+                    im_await = true
+                    im_alias = false
+                    im_lines = 0u32
+                    im_names.clear()
+                    im_offs.clear()
+                } else {
+                    let dk = decl_of(tok, lang)
+                    // A declaration keyword only starts a declaration at a statement boundary.
+                    // After a type or expression introducer it is a function type or a bound, as
+                    // in `let widen: fn([u16; 64]) -> [i32; 64] = ..` or `CFn<fn(u64) -> u64>`. A
+                    // container keyword is exempt: `x = class { .. }` is an anonymous class.
+                    let type_pos: bool = !mod_on && !decl_is_container(dk) && (prev_sig == 58u8 || prev_sig == 60u8 || prev_sig == 44u8 || prev_sig == 61u8 || prev_sig == 40u8 || prev_sig == 91u8 || (prev_sig == 62u8 && angle > 0u32) || prev_sig == 46u8)
+                    // A `fn` / `function` inside a body is a nested declaration, but only when a
+                    // name follows it: `function () {}` in expression position is a value.
+                    let nested_fn: bool = fn_depth > 0u32 && dk == D_FUNCTION && named_after(spans, line, i)
+                    // A declaration keyword in name position is the name, not a new declaration:
+                    // `pub fn layer(..)` and `pub struct std.sys.type.Foo` are both legal, and
+                    // re-arming here dropped the declaration that owned the name.
+                    let naming: bool = pd_on && !pd_done && (pd_name.len() == 0u64 || pd_dot)
+                    let dk_arm: bool = dk != D_NONE && !type_pos && !naming && !(pd_on && expr_paren > 0u32) && bracket == 0u32 && (fn_depth == 0u32 || nested_fn)
+                    // A binding inside a function body or any plain block is function-local, not a
+                    // declaration-level symbol, so it must not be indexed. A block scopes `const`,
+                    // `let` and `var` alike, so all three are dropped here: indexing one of them and
+                    // dropping the others made the choice depend on which keyword a file happened to
+                    // use, and on whether the enclosing block sat inside a call's argument list.
+                    if dk_arm && body_depth > 0u32 && (dk == D_LET || dk == D_CONST) {
+                        dk_arm = false
+                        handled = true
+                    }
+                    if dk_arm {
+                        handled = true
+                        // A signature that never got a body (`fn f(x: u64)` inside a service or
+                        // trait block) is still pending when the next declaration starts, so it
+                        // has to be closed here or the next declaration overwrites it. A `fn` in
+                        // return-type position is not a new declaration, so `rt_active` holds it.
+                        if pd_on && !rt_active && (pd_paren_done || !decl_is_fn(pd_kind)) {
+                            if pd_idx != bloodcg.model.NONE {
+                                out.syms[pd_idx.to_u64()].end = abs.to_u32()
+                                out.syms[pd_idx.to_u64()].body_start = abs.to_u32()
+                            } else if pd_name.len() > 0u64 {
+                                out.syms.push(Sym {
+                                    name: pd_name.clone(),
+                                    parent: enc_sym,
+                                    start: pd_start,
+                                    body_start: abs.to_u32(),
+                                    end: abs.to_u32(),
+                                    line: pd_line,
+                                    kind: decl_to_kind(pd_kind, enc_cont),
+                                    flags: pd_flags,
+                                    ns: cur_ns,
+                                })
+                            }
+                            pd_await_body = false
+                        }
+                        if dk == D_NAMESPACE {
+                            pd_on = false
+                            pd_idx = bloodcg.model.NONE
+                            bracket = 0u32
+                            angle = 0u32
+                            rt_active = false
+                            rt_first = false
+                            mod_on = false
+                            ns_skip = true
+                            ns_take = lang == bloodcg.model.LANG_BLOOD
+                            ns_buf = ""
+                        } else {
+                            pd_on = true
+                            pd_kind = dk
+                            clause_expr = false
+                            pd_name = ""
+                            pd_done = false
+                            pd_dot = false
+                            pd_seen_paren = false
+                            pd_paren_done = false
+                            pd_saw_eq = false
+                            sig_paren = 0u32
+                            expr_paren = 0u32
+                            pd_eq_at = 0u32
+                            pd_idx = bloodcg.model.NONE
+                            bracket = 0u32
+                            angle = 0u32
+                            rt_active = false
+                            rt_first = false
+                            if mod_on {
+                                pd_start = mod_off
+                                pd_line = mod_line
+                                pd_flags = mod_flags
+                            } else {
+                                pd_start = abs.to_u32()
+                                pd_line = line_no
+                                pd_flags = 0u8
+                            }
+                            mod_on = false
+                            mod_flags = 0u8
+                            deco = false
+                            deco_skip = false
+                        }
+                    } else {
+                        let mf = mod_of(tok, lang)
+                        // While a declaration name is still being accumulated the next word is part
+                        // of that name, never a modifier.
+                        if mf != M_NONE && paren == 0u32 && bracket == 0u32 && fn_depth == 0u32 && !(pd_on && !pd_done) {
+                            handled = true
+                            if !mod_on {
+                                mod_on = true
+                                mod_off = abs.to_u32()
+                                mod_line = line_no
+                                mod_flags = 0u8
+                            }
+                            if mf != M_BARE { mod_flags = mod_flags | mf }
+                        } else {
+                            mod_on = false
+                            mod_flags = 0u8
+                        }
+                    }
+                }
+            }
+
+            if !handled && is_word && pd_on && !pd_done {
+                // `class extends Base {` has no name of its own; the clause word is not one.
+                let clause: bool = tok == "extends" || tok == "implements" || tok == "satisfies"
+                if clause {
+                    handled = true
+                } else if pd_name == "" {
+                    pd_name = tok.clone()
+                    handled = true
+                } else if pd_dot {
+                    pd_name.push(".")
+                    pd_name.push(tok)
+                    pd_dot = false
+                    handled = true
+                } else {
+                    pd_done = true
+                }
+            }
+
+            if !handled && is_word {
+                if tok == "extends" || tok == "implements" || tok == "satisfies" || tok == "as" {
+                    type_ctx = true
+                }
+                if tone is .Constant {
+                    handled = true
+                }
+                // A keyword in member position is a member name (`Options.default`), not a keyword.
+                if tone is .Keyword && chain_start(line, sp.start) == sp.start {
+                    handled = true
+                }
+            }
+
+            if !handled && is_word {
+                let cs = chain_start(line, sp.start)
+                let member: bool = cs < sp.start
+                let pb = prev_byte(line, cs)
+                let pw = prev_word(line, cs)
+                let is_call: bool = tone is .Function || (lang != bloodcg.model.LANG_JS && generic_call_head(line, sp.end))
+                let sflags: u8 = 0u8
+                if member {
+                    if lang == bloodcg.model.LANG_BLOOD { sflags = sflags | bloodcg.model.XF_FQN } else { sflags = sflags | bloodcg.model.XF_MEMBER }
+                }
+                if pw == "new" { sflags = sflags | bloodcg.model.XF_NEW }
+                if pb == 93u8 { sflags = sflags | bloodcg.model.XF_COMPUTED_RECV }
+                if pb == 64u8 { handled = true }
+                let nb = next_byte(line, sp.end)
+                if nb == 46u8 { handled = true }
+                if !is_call && nb == 58u8 { handled = true }
+                if pw == "new" && tok == "Function" { out.dyn_mask = out.dyn_mask | bloodcg.model.DYN_NEW_FUNCTION }
+                if tok == "eval" && is_call { out.dyn_mask = out.dyn_mask | bloodcg.model.DYN_EVAL }
+                if member && (tok == "call" || tok == "apply" || tok == "bind") {
+                    out.dyn_mask = out.dyn_mask | bloodcg.model.DYN_CALL_APPLY_BIND
+                }
+                if tok == "Proxy" { out.dyn_mask = out.dyn_mask | bloodcg.model.DYN_PROXY }
+                if member && tok == "prototype" { out.dyn_mask = out.dyn_mask | bloodcg.model.DYN_PROTOTYPE }
+                if pb == 93u8 && is_call { out.dyn_mask = out.dyn_mask | bloodcg.model.DYN_COMPUTED_MEMBER }
+
+                if want_sites && !handled {
+                    let skind: u8 = bloodcg.model.E_VALUE_REF
+                    if is_call {
+                        skind = bloodcg.model.E_CALLS
+                    } else if lang != bloodcg.model.LANG_JS {
+                        if type_ctx || pb == 58u8 || pb == 60u8 || pb == 124u8 || pb == 38u8 {
+                            skind = bloodcg.model.E_TYPE_REF
+                        }
+                    }
+                    if member && tok == "apply" && pw == "Reflect" { out.dyn_mask = out.dyn_mask | bloodcg.model.DYN_REFLECT_APPLY }
+                    let full: str = line[cs..sp.end]
+                    out.sites.push(Site {
+                        name: full.clone(),
+                        sname: tok.clone(),
+                        off: (pos + cs).to_u32(),
+                        kind: skind,
+                        flags: sflags,
+                        sym: enc_sym,
+                        ns: cur_ns,
+                    })
+                    handled = true
+                }
+            }
+
+            if !handled && !is_word {
+                let k: u64 = 0u64
+                let tn = tok.len()
+                // A brace that opens before any name was captured is not a declaration body: it is a
+                // destructuring pattern (`const { a, b } = f()`) or an anonymous expression body
+                // (`x = class { .. }`). Neither is a nameable symbol.
+                let unnamed: bool = pd_on && pd_idx == bloodcg.model.NONE && pd_name.len() == 0u64
+                let prev_cont: bool = enc_cont
+                while k < tn {
+                    let c = tok.byte(k)
+                    let at: u64 = abs + k
+                    if c == 123u8 {
+                        if pd_on && !unnamed && expr_paren == 0u32 && bracket == 0u32 && angle == 0u32 && !after_clause && !rt_first && (pd_paren_done || !decl_is_fn(pd_kind)) {
+                            let idx: u32 = pd_idx
+                            if idx == bloodcg.model.NONE {
+                                idx = out.syms.len().to_u32()
+                                out.syms.push(Sym {
+                                    name: pd_name.clone(),
+                                    parent: enc_sym,
+                                    start: pd_start,
+                                    body_start: at.to_u32(),
+                                    end: at.to_u32(),
+                                    line: pd_line,
+                                    kind: decl_to_kind(pd_kind, enc_cont),
+                                    flags: pd_flags,
+                                    ns: cur_ns,
+                                })
+                            } else {
+                                out.syms[idx.to_u64()].body_start = at.to_u32()
+                                out.syms[idx.to_u64()].end = at.to_u32()
+                            }
+                            // A binding initialiser (`const f = { .. }`) scopes its own locals even
+                            // though it is not a function body.
+                            let scoped: bool = decl_is_body(pd_kind) || pd_kind == D_CONST || pd_kind == D_LET
+                            fr_sym.push(idx)
+                            fr_prev.push(enc_sym)
+                            fr_prevcont.push(enc_cont)
+                            fr_iscont.push(decl_is_container(pd_kind))
+                            fr_isfn.push(decl_is_body(pd_kind))
+                            fr_keep.push(false)
+                            fr_isbody.push(scoped)
+                            enc_sym = idx
+                            enc_cont = decl_is_container(pd_kind)
+                            if decl_is_body(pd_kind) { fn_depth = fn_depth + 1u32 }
+                            if scoped { body_depth = body_depth + 1u32 }
+                            pd_on = false
+                            pd_idx = bloodcg.model.NONE
+                            pd_await_body = false
+                            bracket = 0u32
+                            angle = 0u32
+                            rt_active = false
+                        } else if pd_on && !unnamed {
+                            // A brace inside the signature: a needs/fails/where clause, a
+                            // destructured or defaulted parameter, or a return-type object.
+                            // Open the symbol here so the clause is attributed to the
+                            // declaration, but leave the body brace to the real one.
+                            let sidx: u32 = pd_idx
+                            if sidx == bloodcg.model.NONE {
+                                sidx = out.syms.len().to_u32()
+                                out.syms.push(Sym {
+                                    name: pd_name.clone(),
+                                    parent: enc_sym,
+                                    start: pd_start,
+                                    body_start: at.to_u32(),
+                                    end: at.to_u32(),
+                                    line: pd_line,
+                                    kind: decl_to_kind(pd_kind, enc_cont),
+                                    flags: pd_flags,
+                                    ns: cur_ns,
+                                })
+                                pd_idx = sidx
+                            }
+                            fr_sym.push(sidx)
+                            fr_prev.push(enc_sym)
+                            fr_prevcont.push(enc_cont)
+                            fr_iscont.push(decl_is_container(pd_kind))
+                            fr_isfn.push(decl_is_body(pd_kind))
+                            fr_keep.push(true)
+                            fr_isbody.push(true)
+                            enc_sym = sidx
+                            enc_cont = decl_is_container(pd_kind)
+                            if decl_is_body(pd_kind) { fn_depth = fn_depth + 1u32 }
+                            body_depth = body_depth + 1u32
+                        } else {
+                            if unnamed {
+                                // An anonymous class or interface expression has no symbol of its
+                                // own, but its members still belong to a container.
+                                enc_cont = decl_is_container(pd_kind)
+                                pd_on = false
+                                pd_idx = bloodcg.model.NONE
+                                pd_await_body = false
+                                bracket = 0u32
+                                angle = 0u32
+                                rt_active = false
+                            }
+                            fr_sym.push(bloodcg.model.NONE)
+                            fr_prev.push(enc_sym)
+                            fr_prevcont.push(prev_cont)
+                            fr_iscont.push(false)
+                            fr_isfn.push(false)
+                            fr_keep.push(false)
+                            fr_isbody.push(true)
+                            body_depth = body_depth + 1u32
+                        }
+                        depth = depth + 1u32
+                        type_ctx = false
+                        mod_on = false
+                        mod_flags = 0u8
+                        deco = false
+                        deco_skip = false
+                    } else if c == 125u8 {
+                        deco = false
+                        deco_skip = false
+                        if depth > 0u32 {
+                            depth = depth - 1u32
+                            let fl = fr_sym.len()
+                            if fl > 0u64 {
+                                let sidx = fr_sym[fl - 1u64]
+                                let was_fn = fr_isfn[fl - 1u64]
+                                let was_body = fr_isbody[fl - 1u64]
+                                let keep_open = fr_keep[fl - 1u64]
+                                enc_sym = fr_prev[fl - 1u64]
+                                enc_cont = fr_prevcont[fl - 1u64]
+                                let _ = fr_sym.pop() ?? 0u32
+                                let _ = fr_prev.pop() ?? 0u32
+                                let _ = fr_prevcont.pop() ?? false
+                                let _ = fr_iscont.pop() ?? false
+                                let _ = fr_isfn.pop() ?? false
+                                let _ = fr_keep.pop() ?? false
+                                let _ = fr_isbody.pop() ?? false
+                                if was_fn && fn_depth > 0u32 { fn_depth = fn_depth - 1u32 }
+                                if was_body && body_depth > 0u32 { body_depth = body_depth - 1u32 }
+                                if sidx != bloodcg.model.NONE && !keep_open {
+                                    out.syms[sidx.to_u64()].end = (at + 1u64).to_u32()
+                                }
+                                if keep_open && pd_on && sidx == pd_idx && paren == 0u32 && bracket == 0u32 && angle == 0u32 {
+                                    pd_await_body = true
+                                    pd_sig_end = (at + 1u64).to_u32()
+                                }
+                                if pd_on && pd_paren_done && decl_is_fn(pd_kind) && !(pd_idx != bloodcg.model.NONE && sidx == pd_idx) {
+                                    // The enclosing block closed while a signature was still pending,
+                                    // so this declaration has no body and must not leak into the next block.
+                                    if pd_idx != bloodcg.model.NONE {
+                                        out.syms[pd_idx.to_u64()].end = (at + 1u64).to_u32()
+                                        out.syms[pd_idx.to_u64()].body_start = (at + 1u64).to_u32()
+                                    } else if pd_name.len() > 0u64 {
+                                        out.syms.push(Sym {
+                                            name: pd_name.clone(),
+                                            parent: enc_sym,
+                                            start: pd_start,
+                                            body_start: (at + 1u64).to_u32(),
+                                            end: (at + 1u64).to_u32(),
+                                            line: pd_line,
+                                            kind: decl_to_kind(pd_kind, enc_cont),
+                                            flags: pd_flags,
+                                            ns: cur_ns,
+                                        })
+                                    }
+                                    pd_on = false
+                                    pd_idx = bloodcg.model.NONE
+                                    pd_await_body = false
+                                    bracket = 0u32
+                                    angle = 0u32
+                                    rt_active = false
+                                    rt_first = false
+                                }
+                            }
+                        }
+                        type_ctx = false
+                    } else if c == 91u8 {
+                        if pd_on { bracket = bracket + 1u32 }
+                    } else if c == 93u8 {
+                        if pd_on && bracket > 0u32 { bracket = bracket - 1u32 }
+                        if next_byte(line, at + 1u64) == 40u8 {
+                            out.dyn_mask = out.dyn_mask | bloodcg.model.DYN_COMPUTED_MEMBER
+                        }
+                    } else if c == 44u8 {
+                        mod_on = false
+                        mod_flags = 0u8
+                    } else if c == 40u8 {
+                        if pd_on && !pd_done && !in_gen { pd_done = true }
+                        // The parameter list opens on the first `(` before any `=`, and every `(` up
+                        // to its closing paren deepens it. A paren after the list has closed, or one
+                        // that belongs to an initialiser, is an expression and is not counted.
+                        if pd_on && !pd_seen_paren && !in_gen && !pd_saw_eq {
+                            pd_seen_paren = true
+                            sig_paren = sig_paren + 1u32
+                        } else if pd_on && pd_seen_paren && !pd_paren_done {
+                            sig_paren = sig_paren + 1u32
+                        }
+                        if pd_on && !pd_saw_eq { expr_paren = expr_paren + 1u32 }
+                        paren = paren + 1u32
+                        mod_on = false
+                        mod_flags = 0u8
+                    } else if c == 41u8 {
+                        if sig_paren > 0u32 {
+                            sig_paren = sig_paren - 1u32
+                            if sig_paren == 0u32 && pd_on && pd_seen_paren { pd_paren_done = true }
+                        }
+                        if expr_paren > 0u32 { expr_paren = expr_paren - 1u32 }
+                        if paren > 0u32 { paren = paren - 1u32 }
+                    } else if c == 59u8 {
+                        if pd_on && !in_gen && paren == 0u32 && bracket == 0u32 {
+                            // A `;` ends the declaration. A Blood service member
+                            // (`fn query(cap: Cap) -> CapState;`) has no body, and neither does
+                            // an FFI binding (`fn getenv(name: str) -> Option<str> = "getenv";`),
+                            // whose `=` opens an initialiser rather than a block. For a kind that
+                            // would otherwise carry a brace body the offset therefore collapses
+                            // onto the end: `body == end` is how a body-less declaration is
+                            // recorded, and it keeps `body@` a `{` for every block kind.
+                            let bstart: u32 = if pd_saw_eq && !decl_has_block_body(pd_kind) { pd_eq_at } else { at.to_u32() }
+                            if pd_idx != bloodcg.model.NONE {
+                                out.syms[pd_idx.to_u64()].body_start = bstart
+                                out.syms[pd_idx.to_u64()].end = at.to_u32()
+                            } else if pd_name.len() > 0u64 {
+                                out.syms.push(Sym {
+                                    name: pd_name.clone(),
+                                    parent: enc_sym,
+                                    start: pd_start,
+                                    body_start: bstart,
+                                    end: at.to_u32(),
+                                    line: pd_line,
+                                    kind: decl_to_kind(pd_kind, enc_cont),
+                                    flags: pd_flags,
+                                    ns: cur_ns,
+                                })
+                            }
+                            pd_on = false
+                            pd_idx = bloodcg.model.NONE
+                            pd_await_body = false
+                            bracket = 0u32
+                            angle = 0u32
+                            rt_active = false
+                        }
+                        mod_on = false
+                        type_ctx = false
+                        deco = false
+                        deco_skip = false
+                    } else if c == 46u8 {
+                        if pd_on && !pd_done && !in_gen { pd_dot = true }
+                    } else if c == 45u8 {
+                        if k + 1u64 < tn && tok.byte(k + 1u64) == 62u8 {
+                            type_ctx = true
+                            if pd_on && pd_paren_done && decl_is_fn(pd_kind) && paren == 0u32 && bracket == 0u32 {
+                                rt_active = true
+                                rt_first = true
+                                armed_tok = true
+                            }
+                            k = k + 1u64
+                        }
+                    } else if c == 61u8 {
+                        // `=` binds a value only when it stands alone. A clause expression is full
+                        // of `==`, `!=`, `<=`, `>=` and `=>`, and reading one of those as an
+                        // initialiser made the rest of the signature look like a value binding.
+                        let pbx: u8 = if at > 0u64 { text.byte(at - 1u64) } else { 0u8 }
+                        let nbx: u8 = if k + 1u64 < tn { tok.byte(k + 1u64) } else { 0u8 }
+                        let assign: bool = pbx != 61u8 && pbx != 33u8 && pbx != 60u8 && pbx != 62u8 && pbx != 43u8 && pbx != 45u8 && pbx != 42u8 && pbx != 47u8 && pbx != 37u8 && pbx != 38u8 && pbx != 124u8 && pbx != 94u8 && nbx != 61u8 && nbx != 62u8
+                        if pd_on && !in_gen && assign {
+                            if !pd_done { pd_done = true }
+                            if !pd_saw_eq { pd_eq_at = at.to_u32() }
+                            pd_saw_eq = true
+                        }
+                        type_ctx = false
+                        if nbx == 62u8 { k = k + 1u64 }
+                    } else if c == 58u8 {
+                        if pd_on && !pd_done && !in_gen { pd_done = true }
+                        if pd_on && pd_paren_done && decl_is_fn(pd_kind) && paren == 0u32 && bracket == 0u32 {
+                            rt_active = true
+                            rt_first = true
+                            armed_tok = true
+                        }
+                    } else if c == 60u8 {
+                        // A `<` before the name opens the declaration's own generic parameter list
+                        // (`impl<K: Eq, V> ..`), and a `<` inside that list (`Stage<Tape>`) deepens
+                        // it. After the name it only closes the name (`struct Foo<T>`). A `<=`
+                        // comparison and anything inside a `requires`/`where`/`ensures` clause is
+                        // an operator, never a bracket.
+                        let lead: bool = pd_on && pd_name.len() == 0u64 && !pd_seen_paren
+                        if pd_on && !pd_done && !lead { pd_done = true }
+                        let cmp: bool = k + 1u64 < tn && tok.byte(k + 1u64) == 61u8
+                        if pd_on && !clause_expr && !cmp && paren == 0u32 && bracket == 0u32 && (rt_active || lead) { angle = angle + 1u32 }
+                    } else if c == 62u8 {
+                        if pd_on && !clause_expr && angle > 0u32 && paren == 0u32 && bracket == 0u32 && at > 0u64 && text.byte(at - 1u64) != 45u8 && text.byte(at - 1u64) != 61u8 {
+                            angle = angle - 1u32
+                        }
+                    } else if c == 64u8 {
+                        // `@dec()` on its own line precedes a decorated member or declaration, so
+                        // the `)` that follows it must still be a valid member boundary.
+                        if chain_start(line, at - pos) == at - pos {
+                            deco = true
+                            deco_skip = true
+                        }
+                    }
+                    k = k + 1u64
+                }
+                handled = true
+            }
+
+            if !handled && is_word && !want_sites {
+                handled = true
+            }
+
+            if !(tone is .Space) && !(tone is .Plain) && !(tone is .Comment) && tok.len() > 0u64 {
+                prev_sig = tok.byte(tok.len() - 1u64)
+                line_first = false
+                let clause_tok: bool = is_word && lang == bloodcg.model.LANG_BLOOD && is_clause_word(tok)
+                after_clause = clause_tok
+                if clause_tok && pd_on { clause_expr = true }
+                if !armed_tok { rt_first = false }
+                if is_word { deco_skip = false }
+            }
+
+            i = i + 1u64
+        }
+
+        // A namespace statement replaces the namespace in effect for everything after it, so
+        // the line is complete before the string is interned and made current.
+        if ns_skip && ns_take {
+            let at: u32 = bloodcg.model.NONE
+            let nk: u64 = 0u64
+            while nk < out.nss.len() {
+                if out.nss[nk] == ns_buf { at = nk.to_u32() }
+                nk = nk + 1u64
+            }
+            if at == bloodcg.model.NONE {
+                out.nss.push(ns_buf.clone())
+                at = (out.nss.len() - 1u64).to_u32()
+            }
+            cur_ns = at
+        }
+
+        // A value binding ends with its line. A container, a test block and a property block all
+        // open a body brace that may sit on a later line, and a signature whose parameter list is
+        // still open is not finished either, so those are left pending for the brace gate.
+        if pd_on && !decl_is_fn(pd_kind) && !decl_is_container(pd_kind) && pd_kind != D_TEST && pd_kind != D_PROP && paren == 0u32 && bracket == 0u32 {
+            if pd_idx != bloodcg.model.NONE {
+                out.syms[pd_idx.to_u64()].end = stop.to_u32()
+            } else if pd_name.len() > 0u64 {
+                out.syms.push(Sym {
+                    name: pd_name.clone(),
+                    parent: enc_sym,
+                    start: pd_start,
+                    body_start: binding_body(pd_start, stop.to_u32(), pd_saw_eq, pd_eq_at),
+                    end: stop.to_u32(),
+                    line: pd_line,
+                    kind: decl_to_kind(pd_kind, enc_cont),
+                    flags: pd_flags,
+                    ns: cur_ns,
+                })
+            }
+            pd_on = false
+            pd_idx = bloodcg.model.NONE
+            pd_await_body = false
+            bracket = 0u32
+            angle = 0u32
+            rt_active = false
+        }
+
+        // A function signature that is complete at the end of its line but has no body brace is a
+        // trait or service method signature, an intrinsic binding, or an overload declaration.
+        // Nothing else closes it: the brace gate needs a `{` and the value-binding rule above
+        // excludes functions, so it stayed pending and the next declaration overwrote it. Arm the
+        // body-less closer instead, and let the next significant token decide whether the
+        // signature really ended here or continues on the following line.
+        if pd_on && decl_is_fn(pd_kind) && pd_paren_done && pd_name.len() > 0u64 && pd_idx == bloodcg.model.NONE && paren == 0u32 && bracket == 0u32 && angle == 0u32 && !pd_await_body && !(rt_active && rt_first) && line_sig && line_sig_end > pd_start.to_u64() {
+            pd_await_body = true
+            pd_sig_end = line_sig_end.to_u32()
+        }
+
+        ns_skip = false
+        ns_take = false
+        spans.clear()
+        pos = stop + 1u64
+    }
+
+    // A body-less signature at the very end of the file has no following declaration and no
+    // enclosing brace to close it, so close it here.
+    if pd_on && pd_await_body {
+        if pd_idx != bloodcg.model.NONE {
+            out.syms[pd_idx.to_u64()].end = pd_sig_end
+            out.syms[pd_idx.to_u64()].body_start = pd_sig_end
+        } else if pd_name.len() > 0u64 {
+            out.syms.push(Sym {
+                name: pd_name.clone(),
+                parent: enc_sym,
+                start: pd_start,
+                body_start: pd_sig_end,
+                end: pd_sig_end,
+                line: pd_line,
+                kind: decl_to_kind(pd_kind, enc_cont),
+                flags: pd_flags,
+                ns: cur_ns,
+            })
+        }
+    } else if pd_on && !rt_active && (pd_paren_done || !decl_is_fn(pd_kind)) {
+        if pd_idx != bloodcg.model.NONE {
+            out.syms[pd_idx.to_u64()].end = total.to_u32()
+            out.syms[pd_idx.to_u64()].body_start = total.to_u32()
+        } else if pd_name.len() > 0u64 {
+            out.syms.push(Sym {
+                name: pd_name.clone(),
+                parent: enc_sym,
+                start: pd_start,
+                body_start: total.to_u32(),
+                end: total.to_u32(),
+                line: pd_line,
+                kind: decl_to_kind(pd_kind, enc_cont),
+                flags: pd_flags,
+                ns: cur_ns,
+            })
+        }
+    }
+
+    let st = syntax.Lexer.state(lexer)
+    if !(st is .Normal) { out.leaked = true }
+    out
+}

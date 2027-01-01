@@ -1,0 +1,1212 @@
+namespace bloodcg.build
+
+const WBUF_CAP: u64 = 1048576u64
+const SPILL_CAP: u64 = 1048576u64
+const READ_CAP: u64 = 65536u64
+const REC_BYTES: u64 = 16u64
+
+fn wflush(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3) -> bool needs { std.sys.Fs } {
+    let ok: bool = true
+    if buf.len() > 0u64 {
+        let v = buf.view_of()
+        let good: bool = try { std.sys.Fs.write_all(fd, v)?; true } catch { std.sys.IoError { .. } => false }
+        if !good {
+            ok = false
+        } else {
+            std.hash.Blake3.update(mut h, v)
+            buf.clear()
+        }
+    }
+    ok
+}
+
+fn wmaybe(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3) -> bool needs { std.sys.Fs } {
+    if buf.len() < WBUF_CAP { return true }
+    wflush(fd, mut buf, mut h)
+}
+
+fn spill_flush(fd: std.os.Fd, mut buf: std.bytes.Bytes) -> bool needs { std.sys.Fs } {
+    let ok: bool = true
+    if buf.len() > 0u64 {
+        let v = buf.view_of()
+        let good: bool = try { std.sys.Fs.write_all(fd, v)?; true } catch { std.sys.IoError { .. } => false }
+        if !good { ok = false }
+        buf.clear()
+    }
+    ok
+}
+
+fn spill_read(fd: std.os.Fd, at: u64, len: u64, mut into: std.bytes.Bytes) -> bool needs { std.sys.Fs } {
+    into.clear()
+    try { std.sys.Fs.read_at(fd, at, len, mut into)?; true } catch { std.sys.IoError { .. } => false }
+}
+
+fn drop_quiet(path: str) needs { std.sys.Fs } {
+    let _ = try { std.sys.Fs.remove(path)?; true } catch { std.sys.IoError { .. } => false }
+}
+
+/// The indexed file a module specifier lands on, or NONE when no candidate is in the index.
+fn probe_ext(path_id: std.Map<str, u32>, base: str, exts: Vec<str>) -> u32 {
+    let k: u64 = 0u64
+    while k < exts.len() {
+        let probe: str = base.clone()
+        probe.push(exts[k])
+        let found = path_id.lookup(probe)
+        if found.is_some() { return found.unwrap_or(0u32) }
+        k = k + 1u64
+    }
+    bloodcg.model.NONE
+}
+
+/// The file that declares `sid` when `start` is reached through an import, following
+/// re-exports. A barrel declares nothing, so the walk is what turns `import { pointFrom }
+/// from "@excalidraw/math"` into the module that actually defines it.
+///
+/// Two different declarations reachable through one barrel is a real ambiguity, and the
+/// answer is NONE rather than a coin toss. The result is memoised because every import in
+/// a package asks about the same handful of barrels.
+///
+/// Several declarations of one name inside one file is not that ambiguity: TypeScript
+/// overload signatures, interface merging and namespace merging all repeat a name in the
+/// file that owns it, and the file is still the only answer.
+fn resolve_decl(start: u32, sid: u32, fl_cnt: std.Map<u64, u32>, re_named: std.Map<u64, u32>, re_star: std.Map<u32, Vec<u32>>, mut cache: std.Map<u64, u32>) -> u32 {
+    let ckey: u64 = (start.to_u64() << 32u64) | sid.to_u64()
+    let hit = cache.lookup(ckey)
+    if hit.is_some() { return hit.unwrap_or(0u32) }
+
+    let seen: std.Set<u64> = std.Set.new<u64>()
+    let queue: Vec<u32> = Vec.new<u32>()
+    queue.push(start)
+    let qi: u64 = 0u64
+    let found: u32 = bloodcg.model.NONE
+    let ambig: bool = false
+    while qi < queue.len() {
+        let f = queue[qi]
+        qi = qi + 1u64
+        let key: u64 = (f.to_u64() << 32u64) | sid.to_u64()
+        if seen.contains(key) {
+            let _ = 0u64
+        } else {
+            let k2 = key
+            seen.insert(move k2)
+            let c = fl_cnt.lookup(key)
+            let cv: u32 = c.unwrap_or(0u32)
+            if cv >= 1u32 {
+                if found == bloodcg.model.NONE { found = f } else { ambig = true }
+            } else {
+                let t = re_named.lookup(key)
+                if t.is_some() { queue.push(t.unwrap_or(0u32)) }
+                let stars = re_star.lookup(f)
+                if stars.is_some() {
+                    let sv = stars.unwrap_or(Vec.new<u32>())
+                    let k3: u64 = 0u64
+                    while k3 < sv.len() {
+                        queue.push(sv[k3])
+                        k3 = k3 + 1u64
+                    }
+                }
+            }
+        }
+    }
+    let out: u32 = if ambig { bloodcg.model.NONE } else { found }
+    let ck2 = ckey
+    cache.insert(move ck2, move out)
+    out
+}
+
+/// Blood has no import statements, so a declaration written relative to its file's `namespace`
+/// is only addressable by its fully-qualified name. Names already written qualified are left alone.
+fn qualify(ns: str, name: str) -> str {
+    if ns.len() == 0u64 { return name.clone() }
+    if name == ns { return name.clone() }
+    let pfx: str = ns.clone()
+    pfx.push(".")
+    if name.starts_with(pfx) { return name.clone() }
+    let out: str = ns.clone()
+    out.push(".")
+    out.push(name)
+    out
+}
+
+/// True when a file's head carries a marker that only a compiler emits. The list is deliberately
+/// narrow: `"use strict"`, banner comments and license headers are hand-written far too often to
+/// be evidence of anything, and a false positive here silently drops real code.
+fn looks_compiled(text: str) -> bool {
+    let want: u64 = if text.len() < 4096u64 { text.len() } else { 4096u64 }
+    let head: str = text[0u64..text.floor_char_boundary(want)]
+    head.contains("__esModule") || head.contains("sourceMappingURL=") || head.contains("__awaiter") || head.contains("__importDefault") || head.contains("__importStar") || head.contains("__createBinding") || head.contains("__spreadArray") || head.contains("_interopRequireDefault") || head.contains("_interopRequireWildcard") || head.contains("__webpack_require__")
+}
+
+/// Whether the file at `path` is build output rather than a hand-written module.
+fn is_compiled_output(path: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let bytes = std.sys.Fs.read(path)?
+    let txt: std.Option<str> = try { .Some(std.text.from_utf8(bytes)?) } catch { std.Malformed { .. } => .None }
+    if txt.is_none() { return false }
+    looks_compiled(txt.unwrap_or(""))
+}
+
+pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.Fs } fails { std.sys.IoError } {
+    let rep = bloodcg.index.Report {
+        files: 0u64,
+        syms: 0u64,
+        edges: 0u64,
+        sites: 0u64,
+        names: 0u64,
+        snames: 0u64,
+        bytes: 0u64,
+        skipped_utf8: 0u64,
+        skipped_sibling: 0u64,
+        generated: 0u64,
+    }
+
+    let paths: Vec<str> = Vec.new<str>()
+    let stems: Vec<str> = Vec.new<str>()
+    let ts_stems: std.Set<str> = std.Set.new<str>()
+    let pkg_dir: std.Map<str, str> = std.Map.new<str, str>()
+    let pkg_paths: std.Map<str, Vec<str>> = std.Map.new<str, Vec<str>>()
+    let alias_rules: Vec<bloodcg.index.AliasRule> = Vec.new<bloodcg.index.AliasRule>()
+    let opts = walk.Options.from_strs([root.clone()])
+    opts.gitignore = walk.GitIgnorePolicy.Always
+    opts.one_file_system = true
+    let w = walk.Walk.new(move opts)
+    while w.next() is .Some(e) {
+        if e.kind is .File {
+            let rel = e.rel.to_str_lossy()
+            let p = e.path.to_str_lossy()
+            if (rel == "package.json" || rel.ends_with("/package.json")) && !bloodcg.index.is_excluded(rel) {
+                let mbytes = std.sys.Fs.read(p)?
+                let mtxt: std.Option<str> = try { .Some(std.text.from_utf8(mbytes)?) } catch { std.Malformed { .. } => .None }
+                if mtxt.is_some() {
+                    let mf = bloodcg.index.manifest_scan(mtxt.unwrap_or(""))
+                    if mf.name.len() > 0u64 {
+                        let dir = bloodcg.index.parent_dir(p).clone()
+                        pkg_dir.insert(mf.name.clone(), dir)
+                        pkg_paths.insert(mf.name.clone(), mf.paths)
+                    }
+                }
+            }
+            let cbn = bloodcg.index.base_name(rel.clone())
+            if (cbn.starts_with("tsconfig") || cbn.starts_with("jsconfig")) && cbn.ends_with(".json") && !bloodcg.index.is_excluded(rel) {
+                let cbytes = std.sys.Fs.read(p)?
+                let ctxt: std.Option<str> = try { .Some(std.text.from_utf8(cbytes)?) } catch { std.Malformed { .. } => .None }
+                if ctxt.is_some() {
+                    let tc = bloodcg.index.tsconfig_scan(ctxt.unwrap_or(""), bloodcg.index.parent_dir(p).clone())
+                    let ti: u64 = 0u64
+                    while ti < tc.aliases.len() {
+                        let ar = tc.aliases.get_cloned(ti).unwrap_or(bloodcg.index.AliasRule { dir: "", base: "", key: "", targets: Vec.new<str>() })
+                        alias_rules.push(move ar)
+                        ti = ti + 1u64
+                    }
+                }
+            }
+            let lg = bloodcg.index.lang_of(p)
+            if lg != 255u8 && !bloodcg.index.is_excluded(rel) && !bloodcg.index.is_skipped_name(rel) {
+                let stem = bloodcg.index.strip_ext(rel)
+                if lg != bloodcg.model.LANG_JS {
+                    let sc = stem.clone()
+                    ts_stems.insert(move sc)
+                }
+                paths.push(p.clone())
+                stems.push(stem)
+            }
+        }
+    }
+
+    // A `.js` next to a same-stem `.ts` is often that source's compiled output, and indexing both
+    // would double every symbol. It is not always: a repo can ship two hand-written modules that
+    // happen to share a stem, and dropping one of those loses real code with no signal at all. So
+    // the JS file is dropped only when it carries a marker only a compiler emits.
+    let keep: Vec<str> = Vec.new<str>()
+    let ci: u64 = 0u64
+    while ci < paths.len() {
+        let p = paths[ci]
+        let lg = bloodcg.index.lang_of(p)
+        let st = stems[ci]
+        if lg == bloodcg.model.LANG_JS && ts_stems.contains(st) && is_compiled_output(p)? {
+            rep.skipped_sibling = rep.skipped_sibling + 1u64
+        } else {
+            keep.push(p.clone())
+        }
+        ci = ci + 1u64
+    }
+
+    let files: Vec<bloodcg.index.FileRow> = Vec.new<bloodcg.index.FileRow>()
+    let syms: Vec<bloodcg.index.SymRec> = Vec.new<bloodcg.index.SymRec>()
+    let sym_sname: Vec<u32> = Vec.new<u32>()
+    let fso: Vec<u32> = Vec.new<u32>()
+    // Namespaces are global, not per file: a Blood file may reopen its namespace any number
+    // of times, so a symbol carries the id of the namespace in effect where it was written.
+    let ns_str: Vec<str> = Vec.new<str>()
+    let ns_gid: std.Map<str, u32> = std.Map.new<str, u32>()
+    let ns_lo: Vec<u32> = Vec.new<u32>()
+    let ns_lg: Vec<u32> = Vec.new<u32>()
+    let sym_ns: Vec<u32> = Vec.new<u32>()
+    let imp_f: Vec<u32> = Vec.new<u32>()
+    let imp_l: Vec<str> = Vec.new<str>()
+    let imp_s: Vec<str> = Vec.new<str>()
+    let imp_r: Vec<bool> = Vec.new<bool>()
+    let imp_o: Vec<u32> = Vec.new<u32>()
+
+    let name_of: Vec<str> = Vec.new<str>()
+    let name_id: std.Map<str, u32> = std.Map.new<str, u32>()
+    let sname_of: Vec<str> = Vec.new<str>()
+    let sname_id: std.Map<str, u32> = std.Map.new<str, u32>()
+    let sname_distinct: Vec<u32> = Vec.new<u32>()
+    let sname_uniq: Vec<u32> = Vec.new<u32>()
+
+    let fi: u64 = 0u64
+    while fi < keep.len() {
+        let p = keep[fi]
+        let bytes = std.sys.Fs.read(p)?
+        let h = std.hash.blake3(bytes.view_of())
+        let txt: std.Option<str> = try { .Some(std.text.from_utf8(bytes)?) } catch { std.Malformed { .. } => .None }
+        if txt.is_none() {
+            rep.skipped_utf8 = rep.skipped_utf8 + 1u64
+        } else {
+            let text = txt.unwrap_or("")
+            let lg = bloodcg.index.lang_of(p)
+            let lname = bloodcg.index.lang_name_of(p)
+            let out = bloodcg.extract.scan(text, lg, lname, false)
+            let fidx: u32 = files.len().to_u32()
+            let fl: u8 = 0u8
+            if out.generated {
+                fl = fl | bloodcg.model.FF_GENERATED
+                rep.generated = rep.generated + 1u64
+            }
+            if out.bom { fl = fl | bloodcg.model.FF_BOM }
+            if out.leaked { fl = fl | bloodcg.model.FF_LEAKED_STATE }
+            let base: u32 = syms.len().to_u32()
+            fso.push(base)
+            let ns_base: u32 = ns_lg.len().to_u32()
+            let nk: u64 = 0u64
+            while nk < out.nss.len() {
+                let nsv = out.nss[nk].clone()
+                let gid: u32 = bloodcg.model.NONE
+                if nsv.len() > 0u64 {
+                    let ex2 = ns_gid.lookup(nsv.clone())
+                    if ex2.is_some() {
+                        gid = ex2.unwrap_or(0u32)
+                    } else {
+                        gid = ns_str.len().to_u32()
+                        ns_str.push(nsv.clone())
+                        ns_gid.insert(move nsv, move gid)
+                    }
+                }
+                ns_lg.push(gid)
+                nk = nk + 1u64
+            }
+            ns_lo.push(ns_base)
+            files.push(bloodcg.index.FileRow {
+                path: p.clone(),
+                size: bytes.len(),
+                hash: h,
+                dyn_mask: out.dyn_mask,
+                lang: lg,
+                flags: fl,
+            })
+            let si: u64 = 0u64
+            while si < out.syms.len() {
+                let s = bloodcg.extract.xsym_at(out.syms, si)
+                let par: u32 = bloodcg.model.NONE
+                if s.parent != bloodcg.model.NONE { par = base + s.parent }
+
+                let nid: u32 = 0u32
+                let is_new_name: bool = false
+                let s_gid: u32 = ns_lg[ns_base.to_u64() + s.ns.to_u64()]
+                let s_ns: str = if s_gid == bloodcg.model.NONE { "" } else { ns_str[s_gid.to_u64()].clone() }
+                let qname = qualify(s_ns, s.name)
+                let ex = name_id.lookup(qname.clone())
+                if ex.is_some() {
+                    nid = ex.unwrap_or(0u32)
+                } else {
+                    nid = name_of.len().to_u32()
+                    name_of.push(qname.clone())
+                    let k1 = qname.clone()
+                    name_id.insert(move k1, move nid)
+                    is_new_name = true
+                }
+                // A test or property block's declared name is one opaque string, so a dot inside it
+                // is text, not a separator: `... at u32.MAX` must not collapse to `MAX`.
+                let sn = if s.kind == bloodcg.model.K_TEST || s.kind == bloodcg.model.K_PROP { s.name.clone() } else { bloodcg.model.simple_name(qname) }
+                let sid: u32 = 0u32
+                let sex = sname_id.lookup(sn)
+                if sex.is_some() {
+                    sid = sex.unwrap_or(0u32)
+                } else {
+                    sid = sname_of.len().to_u32()
+                    sname_of.push(sn.clone())
+                    let k2 = sn.clone()
+                    sname_id.insert(move k2, move sid)
+                    sname_distinct.push(0u32)
+                    sname_uniq.push(bloodcg.model.NONE)
+                }
+                if is_new_name {
+                    let d = sname_distinct[sid.to_u64()] + 1u32
+                    sname_distinct[sid.to_u64()] = d
+                    if d == 1u32 {
+                        sname_uniq[sid.to_u64()] = nid
+                    } else {
+                        sname_uniq[sid.to_u64()] = bloodcg.model.NONE
+                    }
+                }
+
+                syms.push(bloodcg.index.SymRec {
+                    file: fidx,
+                    name: nid,
+                    parent: par,
+                    start: s.start,
+                    body: s.body_start,
+                    end: s.end,
+                    line: s.line,
+                    kind: s.kind,
+                    flags: s.flags,
+                })
+                sym_sname.push(sid)
+                sym_ns.push(s_gid)
+                si = si + 1u64
+            }
+            let ii: u64 = 0u64
+            while ii < out.imps.len() {
+                let im = bloodcg.extract.ximp_at(out.imps, ii)
+                imp_f.push(fidx)
+                imp_l.push(im.local.clone())
+                imp_s.push(im.source.clone())
+                imp_r.push(im.reexport)
+                imp_o.push(im.off)
+                ii = ii + 1u64
+            }
+        }
+        fi = fi + 1u64
+    }
+    fso.push(syms.len().to_u32())
+
+    let n_files: u64 = files.len()
+    let n_syms: u64 = syms.len()
+    let n_nodes: u64 = n_files + n_syms
+
+    let n_names: u64 = name_of.len()
+    let n_snames: u64 = sname_of.len()
+
+    let name_cnt: Vec<u32> = Vec.filled<u32>(n_names, 0u32)
+    let name_first: Vec<u32> = Vec.filled<u32>(n_names, 0u32)
+    let cnt_sname: Vec<u32> = Vec.filled<u32>(n_snames, 0u32)
+    let first_sname: Vec<u32> = Vec.filled<u32>(n_snames, 0u32)
+    let cj: u64 = 0u64
+    while cj < n_syms {
+        let a = bloodcg.index.sym_at(syms, cj).name
+        let b = sym_sname[cj]
+        name_cnt[a.to_u64()] = name_cnt[a.to_u64()] + 1u32
+        cnt_sname[b.to_u64()] = cnt_sname[b.to_u64()] + 1u32
+        if name_first[a.to_u64()] == 0u32 { name_first[a.to_u64()] = (cj + 1u64).to_u32() }
+        if first_sname[b.to_u64()] == 0u32 { first_sname[b.to_u64()] = (cj + 1u64).to_u32() }
+        cj = cj + 1u64
+    }
+
+    let fl_cnt: std.Map<u64, u32> = std.Map.new<u64, u32>()
+    let fl_first: std.Map<u64, u32> = std.Map.new<u64, u32>()
+    let cj2: u64 = 0u64
+    while cj2 < n_syms {
+        let s = bloodcg.index.sym_at(syms, cj2)
+        let key: u64 = (s.file.to_u64() << 32u64) | sym_sname[cj2].to_u64()
+        let c = fl_cnt.lookup(key)
+        let cv: u32 = c.unwrap_or(0u32)
+        if cv == 0u32 {
+            let v1: u32 = (cj2 + 1u64).to_u32()
+            fl_first.insert(move key, move v1)
+        }
+        let v2: u32 = cv + 1u32
+        fl_cnt.insert(move key, move v2)
+        cj2 = cj2 + 1u64
+    }
+
+    let nsm_cnt: std.Map<u64, u32> = std.Map.new<u64, u32>()
+    let nsm_first: std.Map<u64, u32> = std.Map.new<u64, u32>()
+    let cj3: u64 = 0u64
+    while cj3 < n_syms {
+        let nsi = sym_ns[cj3]
+        if nsi != bloodcg.model.NONE {
+            let nkey: u64 = (nsi.to_u64() << 32u64) | sym_sname[cj3].to_u64()
+            let c3 = nsm_cnt.lookup(nkey)
+            let cv3: u32 = c3.unwrap_or(0u32)
+            if cv3 == 0u32 {
+                let v1: u32 = (cj3 + 1u64).to_u32()
+                nsm_first.insert(move nkey, move v1)
+            }
+            let v2: u32 = cv3 + 1u32
+            nsm_cnt.insert(move nkey, move v2)
+        }
+        cj3 = cj3 + 1u64
+    }
+
+    let path_id: std.Map<str, u32> = std.Map.new<str, u32>()
+    let pi: u64 = 0u64
+    while pi < n_files {
+        let f = bloodcg.index.file_at(files, pi)
+        let pk = f.path.clone()
+        let pv: u32 = pi.to_u32()
+        path_id.insert(move pk, move pv)
+        pi = pi + 1u64
+    }
+
+    // The spill files live next to OUT, so the output directory has to exist before the
+    // first temporary file is opened, not only before the final image is written.
+    std.sys.Fs.make_dir_all(bloodcg.index.parent_dir(out_path))?
+    let sites_tmp: str = out_path.clone()
+    sites_tmp.push(".sites")
+    let edges_tmp: str = out_path.clone()
+    edges_tmp.push(".edges")
+    let sfd = std.sys.Fs.open(sites_tmp, std.sys.OpenHow.ReadWriteCreateTrunc)?
+    defer std.sys.Fs.close_quiet(move sfd)
+    let efd = std.sys.Fs.open(edges_tmp, std.sys.OpenHow.ReadWriteCreateTrunc)?
+    defer std.sys.Fs.close_quiet(move efd)
+    let sbuf = std.bytes.Bytes.with_capacity(SPILL_CAP)
+    let ebuf = std.bytes.Bytes.with_capacity(SPILL_CAP)
+    let sok: bool = true
+    let eok: bool = true
+    let n_sites: u64 = 0u64
+    let n_edges: u64 = 0u64
+    let fwd_off: Vec<u32> = Vec.filled<u32>(n_nodes + 1u64, 0u32)
+    let rev_off: Vec<u32> = Vec.filled<u32>(n_nodes + 1u64, 0u32)
+    let site_off: Vec<u32> = Vec.filled<u32>(n_snames + 1u64, 0u32)
+
+    let imp_target: std.Map<u64, u32> = std.Map.new<u64, u32>()
+
+    let exts: Vec<str> = Vec.new<str>()
+    exts.push("")
+    exts.push(".ts")
+    exts.push(".tsx")
+    exts.push(".mts")
+    exts.push(".cts")
+    exts.push(".js")
+    exts.push(".jsx")
+    exts.push(".mjs")
+    exts.push(".cjs")
+    exts.push("/index.ts")
+    exts.push("/index.tsx")
+    exts.push("/index.js")
+    exts.push("/index.jsx")
+
+    // Two passes: the first resolves every specifier to a file and records the re-export
+    // graph, the second follows that graph to the file that actually declares each name.
+    // A barrel (`export * from "./point"`) declares nothing itself, so a single pass would
+    // resolve every import through one to silence.
+    let imp_direct: Vec<u32> = Vec.filled<u32>(imp_f.len(), bloodcg.model.NONE)
+    let re_named: std.Map<u64, u32> = std.Map.new<u64, u32>()
+    let re_star: std.Map<u32, Vec<u32>> = std.Map.new<u32, Vec<u32>>()
+
+    let ip1: u64 = 0u64
+    while ip1 < imp_f.len() {
+        let fidx = imp_f[ip1]
+        let src = imp_s[ip1]
+        let local = imp_l[ip1]
+        let reexp = imp_r[ip1]
+        let tgt: u32 = bloodcg.model.NONE
+        if src.starts_with("./") || src.starts_with("../") {
+            let base_dir = bloodcg.index.parent_dir(bloodcg.index.file_at(files, fidx.to_u64()).path)
+            let cand = bloodcg.index.resolve_spec(base_dir, src)
+            tgt = probe_ext(path_id, cand, exts)
+        } else {
+            let imp_path = bloodcg.index.file_at(files, fidx.to_u64()).path
+            let ai: u64 = 0u64
+            while ai < alias_rules.len() && tgt == bloodcg.model.NONE {
+                let ar = alias_rules[ai]
+                if imp_path.starts_with(ar.dir.clone()) {
+                    let mid = bloodcg.index.alias_mid(ar.key.clone(), src.clone())
+                    if mid.is_some() {
+                        let m = mid.unwrap_or("")
+                        let abase: str = if ar.base.len() > 0u64 { bloodcg.index.resolve_spec(ar.dir.clone(), ar.base.clone()) } else { ar.dir.clone() }
+                        let ti: u64 = 0u64
+                        while ti < ar.targets.len() && tgt == bloodcg.model.NONE {
+                            let tpath = ar.targets[ti].replace("*", m.clone())
+                            tgt = probe_ext(path_id, bloodcg.index.resolve_spec(abase.clone(), tpath), exts)
+                            ti = ti + 1u64
+                        }
+                    }
+                }
+                ai = ai + 1u64
+            }
+            if tgt == bloodcg.model.NONE {
+                let sp = bloodcg.index.spec_parts(src)
+                let dopt = pkg_dir.lookup(sp.name.clone())
+                if dopt.is_some() {
+                    let dir = dopt.unwrap_or("")
+                    let mpaths = pkg_paths.lookup(sp.name.clone()).unwrap_or(Vec.new<str>())
+                    let mi: u64 = 0u64
+                    while mi < mpaths.len() && tgt == bloodcg.model.NONE {
+                        let mp = mpaths[mi]
+                        if bloodcg.index.manifest_path_matches(mp, sp.sub) {
+                            tgt = probe_ext(path_id, bloodcg.index.resolve_spec(dir, mp), exts)
+                        }
+                        mi = mi + 1u64
+                    }
+                    if tgt == bloodcg.model.NONE {
+                        tgt = probe_ext(path_id, bloodcg.index.resolve_spec(dir, sp.sub), exts)
+                    }
+                    if tgt == bloodcg.model.NONE {
+                        let src_dir: str = dir.clone()
+                        src_dir.push("/src")
+                        tgt = probe_ext(path_id, bloodcg.index.resolve_spec(src_dir, sp.sub), exts)
+                    }
+                }
+            }
+        }
+        imp_direct[ip1] = tgt
+        if tgt != bloodcg.model.NONE && reexp {
+            if local.len() == 0u64 {
+                let cur = re_star.lookup(fidx)
+                if cur.is_some() {
+                    let list = cur.unwrap_or(Vec.new<u32>())
+                    list.push(tgt)
+                    re_star.insert(move fidx, move list)
+                } else {
+                    let list: Vec<u32> = Vec.new<u32>()
+                    list.push(tgt)
+                    re_star.insert(move fidx, move list)
+                }
+            } else {
+                let lsid_opt = sname_id.lookup(bloodcg.model.simple_name(local))
+                if lsid_opt.is_some() {
+                    let rkey: u64 = (fidx.to_u64() << 32u64) | lsid_opt.unwrap_or(0u32).to_u64()
+                    re_named.insert(move rkey, move tgt)
+                }
+            }
+        }
+        ip1 = ip1 + 1u64
+    }
+
+    let decl_cache: std.Map<u64, u32> = std.Map.new<u64, u32>()
+
+    let ii2: u64 = 0u64
+    while ii2 < imp_f.len() {
+        let fidx = imp_f[ii2]
+        let local = imp_l[ii2]
+        let reexp = imp_r[ii2]
+        let ioff = imp_o[ii2]
+        let direct = imp_direct[ii2]
+        if direct != bloodcg.model.NONE && local.len() > 0u64 {
+            let lsid_opt = sname_id.lookup(bloodcg.model.simple_name(local))
+            if lsid_opt.is_some() {
+                let ls = lsid_opt.unwrap_or(0u32)
+                let tgt = resolve_decl(direct, ls, fl_cnt, re_named, re_star, mut decl_cache)
+                if tgt != bloodcg.model.NONE {
+                    let ikey: u64 = (fidx.to_u64() << 32u64) | ls.to_u64()
+                    imp_target.insert(move ikey, move tgt)
+                    let lkey: u64 = (tgt.to_u64() << 32u64) | ls.to_u64()
+                    let lf = fl_first.lookup(lkey)
+                    let sym_idx = lf.unwrap_or(0u32)
+                    if sym_idx > 0u32 {
+                        let sidx: u32 = sym_idx - 1u32
+                        let siteidx: u32 = n_sites.to_u32()
+                        let ek: u8 = bloodcg.model.E_IMPORT_BINDING
+                        if reexp { ek = bloodcg.model.E_REEXPORT }
+                        sbuf.push_u32_le(fidx)
+                        sbuf.push_u32_le(ioff)
+                        sbuf.push_u32_le(bloodcg.model.pack_site_meta(ek, bloodcg.model.T_RESOLVED, bloodcg.model.V_IMPORT, 1u8))
+                        sbuf.push_u32_le(ls)
+                        site_off[ls.to_u64() + 1u64] = site_off[ls.to_u64() + 1u64] + 1u32
+                        n_sites = n_sites + 1u64
+                        if sbuf.len() >= SPILL_CAP {
+                            if !spill_flush(sfd, mut sbuf) { sok = false }
+                        }
+                        let tnode: u32 = (n_files + sidx.to_u64()).to_u32()
+                        ebuf.push_u32_le(fidx)
+                        ebuf.push_u32_le(tnode)
+                        ebuf.push_u32_le(siteidx)
+                        ebuf.push_byte(bloodcg.model.pack_edge_meta(ek, bloodcg.model.V_IMPORT))
+                        ebuf.push_byte(0u8)
+                        ebuf.push_byte(0u8)
+                        ebuf.push_byte(0u8)
+                        fwd_off[fidx.to_u64() + 1u64] = fwd_off[fidx.to_u64() + 1u64] + 1u32
+                        rev_off[tnode.to_u64() + 1u64] = rev_off[tnode.to_u64() + 1u64] + 1u32
+                        n_edges = n_edges + 1u64
+                        if ebuf.len() >= SPILL_CAP {
+                            if !spill_flush(efd, mut ebuf) { eok = false }
+                        }
+                    }
+                }
+            }
+        }
+        ii2 = ii2 + 1u64
+    }
+
+    let fi2: u64 = 0u64
+    while fi2 < n_files {
+        let f = bloodcg.index.file_at(files, fi2)
+        let bytes = std.sys.Fs.read(f.path)?
+        let txt: std.Option<str> = try { .Some(std.text.from_utf8(bytes)?) } catch { std.Malformed { .. } => .None }
+        if txt.is_some() {
+            let text = txt.unwrap_or("")
+            let out = bloodcg.extract.scan(text, f.lang, bloodcg.index.lang_name_of(f.path), true)
+            let base = fso[fi2]
+            let si: u64 = 0u64
+            while si < out.sites.len() {
+                let st = bloodcg.extract.xsite_at(out.sites, si)
+                let src_node: u32 = fi2.to_u32()
+                if st.sym != bloodcg.model.NONE { src_node = (n_files + base.to_u64() + st.sym.to_u64()).to_u32() }
+                let sid_opt = sname_id.lookup(st.sname)
+                if sid_opt.is_some() {
+                    let sid = sid_opt.unwrap_or(0u32)
+                    let is_member: bool = (st.flags & bloodcg.model.XF_MEMBER) != 0u8
+                    let is_fqn: bool = (st.flags & bloodcg.model.XF_FQN) != 0u8
+                    let resolved: bool = false
+                    let tgt_node: u32 = bloodcg.model.NONE
+                    let tier: u8 = bloodcg.model.T_POSSIBLE
+                    let via: u8 = bloodcg.model.V_NONE
+                    let cand: u32 = 0u32
+                    let st_gid: u32 = ns_lg[ns_lo[fi2].to_u64() + st.ns.to_u64()]
+                    let st_ns: str = if st_gid == bloodcg.model.NONE { "" } else { ns_str[st_gid.to_u64()].clone() }
+
+                    if is_fqn {
+                        let qn = qualify(st_ns, st.name)
+                        let nopt = name_id.lookup(qn.clone())
+                        if nopt.is_none() && qn != st.name {
+                            nopt = name_id.lookup(st.name.clone())
+                        }
+                        if nopt.is_some() {
+                            let nid = nopt.unwrap_or(0u32)
+                            if name_cnt[nid.to_u64()] == 1u32 {
+                                resolved = true
+                                tgt_node = (n_files + (name_first[nid.to_u64()] - 1u32).to_u64()).to_u32()
+                                tier = bloodcg.model.T_RESOLVED
+                                via = bloodcg.model.V_FQN
+                                cand = 1u32
+                            }
+                        }
+                        if !resolved {
+                            let uniq = sname_uniq[sid.to_u64()]
+                            if uniq != bloodcg.model.NONE {
+                                let full = name_of[uniq.to_u64()]
+                                if full.ends_with(st.name) || st.name.ends_with(full) {
+                                    if name_cnt[uniq.to_u64()] == 1u32 {
+                                        resolved = true
+                                        tgt_node = (n_files + (name_first[uniq.to_u64()] - 1u32).to_u64()).to_u32()
+                                        tier = bloodcg.model.T_RESOLVED
+                                        via = bloodcg.model.V_NAMESPACE_FQN
+                                        cand = 1u32
+                                    }
+                                }
+                            }
+                        }
+                        if !resolved {
+                            tier = bloodcg.model.T_POSSIBLE
+                            via = bloodcg.model.V_MEMBER
+                            cand = cnt_sname[sid.to_u64()]
+                        }
+                    } else if is_member {
+                        tier = bloodcg.model.T_POSSIBLE
+                        via = bloodcg.model.V_MEMBER
+                        cand = cnt_sname[sid.to_u64()]
+                    } else {
+                        let key: u64 = (fi2 << 32u64) | sid.to_u64()
+                        let lc = fl_cnt.lookup(key)
+                        if lc.unwrap_or(0u32) >= 1u32 {
+                            let lf = fl_first.lookup(key)
+                            resolved = true
+                            tgt_node = (n_files + (lf.unwrap_or(0u32) - 1u32).to_u64()).to_u32()
+                            tier = bloodcg.model.T_RESOLVED
+                            via = bloodcg.model.V_SAME_FILE
+                            cand = 1u32
+                        } else {
+                            let it = imp_target.lookup(key)
+                            if it.is_some() {
+                                let tf = it.unwrap_or(0u32)
+                                let key2: u64 = (tf.to_u64() << 32u64) | sid.to_u64()
+                                let lc2 = fl_cnt.lookup(key2)
+                                if lc2.unwrap_or(0u32) >= 1u32 {
+                                    let lf2 = fl_first.lookup(key2)
+                                    resolved = true
+                                    tgt_node = (n_files + (lf2.unwrap_or(0u32) - 1u32).to_u64()).to_u32()
+                                    tier = bloodcg.model.T_RESOLVED
+                                    via = bloodcg.model.V_IMPORT
+                                    cand = 1u32
+                                }
+                            }
+                        }
+                        if !resolved {
+                            let nsi2 = st_gid
+                            if nsi2 != bloodcg.model.NONE {
+                                let nkey2: u64 = (nsi2.to_u64() << 32u64) | sid.to_u64()
+                                let nc = nsm_cnt.lookup(nkey2)
+                                if nc.unwrap_or(0u32) >= 1u32 {
+                                    let nf = nsm_first.lookup(nkey2)
+                                    resolved = true
+                                    tgt_node = (n_files + (nf.unwrap_or(0u32) - 1u32).to_u64()).to_u32()
+                                    tier = bloodcg.model.T_RESOLVED
+                                    via = bloodcg.model.V_NAMESPACE
+                                    cand = 1u32
+                                }
+                            }
+                        }
+                        if !resolved {
+                            let gc = cnt_sname[sid.to_u64()]
+                            cand = gc
+                            tier = bloodcg.model.T_NAME_MATCHED
+                            via = bloodcg.model.V_NAME_ONLY
+                            if gc > 16u32 {
+                                tier = bloodcg.model.T_AMBIGUOUS
+                                cand = 255u32
+                            }
+                        }
+                    }
+
+                    let dyn_call: bool = f.dyn_mask != 0u32 && st.kind == bloodcg.model.E_CALLS
+                    let computed: bool = (st.flags & bloodcg.model.XF_COMPUTED_RECV) != 0u8
+                    let keep_site: bool = resolved || tier == bloodcg.model.T_DYNAMIC || dyn_call || computed
+                    if keep_site {
+                        let cand8: u8 = 255u8
+                        if cand < 255u32 { cand8 = cand.to_u8() }
+                        let siteidx: u32 = n_sites.to_u32()
+                        sbuf.push_u32_le(fi2.to_u32())
+                        sbuf.push_u32_le(st.off)
+                        sbuf.push_u32_le(bloodcg.model.pack_site_meta(st.kind, tier, via, cand8))
+                        sbuf.push_u32_le(sid)
+                        site_off[sid.to_u64() + 1u64] = site_off[sid.to_u64() + 1u64] + 1u32
+                        n_sites = n_sites + 1u64
+                        if sbuf.len() >= SPILL_CAP {
+                            if !spill_flush(sfd, mut sbuf) { sok = false }
+                        }
+                        if resolved {
+                            ebuf.push_u32_le(src_node)
+                            ebuf.push_u32_le(tgt_node)
+                            ebuf.push_u32_le(siteidx)
+                            ebuf.push_byte(bloodcg.model.pack_edge_meta(st.kind, via))
+                            ebuf.push_byte(0u8)
+                            ebuf.push_byte(0u8)
+                            ebuf.push_byte(0u8)
+                            fwd_off[src_node.to_u64() + 1u64] = fwd_off[src_node.to_u64() + 1u64] + 1u32
+                            rev_off[tgt_node.to_u64() + 1u64] = rev_off[tgt_node.to_u64() + 1u64] + 1u32
+                            n_edges = n_edges + 1u64
+                            if ebuf.len() >= SPILL_CAP {
+                                if !spill_flush(efd, mut ebuf) { eok = false }
+                            }
+                        }
+                    }
+                }
+                si = si + 1u64
+            }
+        }
+        fi2 = fi2 + 1u64
+    }
+
+    if !spill_flush(sfd, mut sbuf) { sok = false }
+    if !spill_flush(efd, mut ebuf) { eok = false }
+    if !sok || !eok {
+        fail std.sys.io_of(std.os.EIO, sites_tmp)
+    }
+
+    let p1: u64 = 0u64
+    while p1 < n_nodes {
+        fwd_off[p1 + 1u64] = fwd_off[p1 + 1u64] + fwd_off[p1]
+        rev_off[p1 + 1u64] = rev_off[p1 + 1u64] + rev_off[p1]
+        p1 = p1 + 1u64
+    }
+
+    let sbn_off: Vec<u32> = Vec.filled<u32>(n_snames + 1u64, 0u32)
+    let sj: u64 = 0u64
+    while sj < n_syms {
+        let b = sym_sname[sj]
+        sbn_off[b.to_u64() + 1u64] = sbn_off[b.to_u64() + 1u64] + 1u32
+        sj = sj + 1u64
+    }
+    let sp1: u64 = 0u64
+    while sp1 < n_snames {
+        sbn_off[sp1 + 1u64] = sbn_off[sp1 + 1u64] + sbn_off[sp1]
+        sp1 = sp1 + 1u64
+    }
+    let sbn_sym: Vec<u32> = Vec.filled<u32>(n_syms, 0u32)
+    let sbn_cur: Vec<u32> = Vec.filled<u32>(n_snames, 0u32)
+    let sp2: u64 = 0u64
+    while sp2 < n_snames {
+        sbn_cur[sp2] = sbn_off[sp2]
+        sp2 = sp2 + 1u64
+    }
+    let sj2: u64 = 0u64
+    while sj2 < n_syms {
+        let b = sym_sname[sj2]
+        let q = sbn_cur[b.to_u64()]
+        sbn_sym[q.to_u64()] = sj2.to_u32()
+        sbn_cur[b.to_u64()] = q + 1u32
+        sj2 = sj2 + 1u64
+    }
+
+    let fwd_tgt: Vec<u32> = Vec.filled<u32>(n_edges, 0u32)
+    let fwd_site: Vec<u32> = Vec.filled<u32>(n_edges, 0u32)
+    let fwd_meta: Vec<u8> = Vec.filled<u8>(n_edges, 0u8)
+    let rev_tgt: Vec<u32> = Vec.filled<u32>(n_edges, 0u32)
+    let rev_site: Vec<u32> = Vec.filled<u32>(n_edges, 0u32)
+    let rev_meta: Vec<u8> = Vec.filled<u8>(n_edges, 0u8)
+    let fcur: Vec<u32> = Vec.filled<u32>(n_nodes, 0u32)
+    let rcur: Vec<u32> = Vec.filled<u32>(n_nodes, 0u32)
+    let p2: u64 = 0u64
+    while p2 < n_nodes {
+        fcur[p2] = fwd_off[p2]
+        rcur[p2] = rev_off[p2]
+        p2 = p2 + 1u64
+    }
+
+    let rbuf = std.bytes.Bytes.with_capacity(READ_CAP)
+    let etotal: u64 = n_edges * REC_BYTES
+    let epos: u64 = 0u64
+    let ebad: bool = false
+    while epos < etotal {
+        let want: u64 = if etotal - epos > READ_CAP { READ_CAP } else { etotal - epos }
+        if !spill_read(efd, epos, want, mut rbuf) { ebad = true }
+        let v = rbuf.view_of()
+        let k: u64 = 0u64
+        while k + REC_BYTES <= rbuf.len() {
+            let esrc = std.bytes.load_u32_le(v, k)
+            let etgt = std.bytes.load_u32_le(v, k + 4u64)
+            let esite = std.bytes.load_u32_le(v, k + 8u64)
+            let emeta = v[k + 12u64]
+            let fp = fcur[esrc.to_u64()]
+            fwd_tgt[fp.to_u64()] = etgt
+            fwd_site[fp.to_u64()] = esite
+            fwd_meta[fp.to_u64()] = emeta
+            fcur[esrc.to_u64()] = fp + 1u32
+            let rp = rcur[etgt.to_u64()]
+            rev_tgt[rp.to_u64()] = esrc
+            rev_site[rp.to_u64()] = esite
+            rev_meta[rp.to_u64()] = emeta
+            rcur[etgt.to_u64()] = rp + 1u32
+            k = k + REC_BYTES
+        }
+        epos = epos + want
+    }
+    if ebad {
+        fail std.sys.io_of(std.os.EIO, edges_tmp)
+    }
+
+    let sq1: u64 = 0u64
+    while sq1 < n_snames {
+        site_off[sq1 + 1u64] = site_off[sq1 + 1u64] + site_off[sq1]
+        sq1 = sq1 + 1u64
+    }
+    let site_idx: Vec<u32> = Vec.filled<u32>(n_sites, 0u32)
+    let site_cur: Vec<u32> = Vec.filled<u32>(n_snames, 0u32)
+    let sq2: u64 = 0u64
+    while sq2 < n_snames {
+        site_cur[sq2] = site_off[sq2]
+        sq2 = sq2 + 1u64
+    }
+
+    let paths_bytes: u64 = 0u64
+    let pb: u64 = 0u64
+    while pb < n_files {
+        paths_bytes = paths_bytes + files[pb].path.len()
+        pb = pb + 1u64
+    }
+    let names_bytes: u64 = 0u64
+    let nb: u64 = 0u64
+    while nb < n_names {
+        names_bytes = names_bytes + name_of[nb].len()
+        nb = nb + 1u64
+    }
+    let snames_bytes: u64 = 0u64
+    let sb: u64 = 0u64
+    while sb < n_snames {
+        snames_bytes = snames_bytes + sname_of[sb].len()
+        sb = sb + 1u64
+    }
+
+    let off_files: u64 = bloodcg.model.HEADER_BYTES
+    let off_paths: u64 = off_files + n_files * bloodcg.model.FILE_ROW_BYTES
+    let off_names: u64 = off_paths + paths_bytes
+    let off_name_off: u64 = off_names + names_bytes
+    let off_name_hash: u64 = off_name_off + (n_names + 1u64) * 4u64
+    let off_snames: u64 = off_name_hash + n_names * 4u64
+    let off_sname_off: u64 = off_snames + snames_bytes
+    let off_sname_hash: u64 = off_sname_off + (n_snames + 1u64) * 4u64
+    let off_syms: u64 = off_sname_hash + n_snames * 4u64
+    let off_sym_sname: u64 = off_syms + n_syms * bloodcg.model.SYM_ROW_BYTES
+    let off_file_symoff: u64 = off_sym_sname + n_syms * 4u64
+    let off_sbn_off: u64 = off_file_symoff + (n_files + 1u64) * 4u64
+    let off_sbn_sym: u64 = off_sbn_off + (n_snames + 1u64) * 4u64
+    let off_fwd_off: u64 = off_sbn_sym + n_syms * 4u64
+    let off_fwd_tgt: u64 = off_fwd_off + (n_nodes + 1u64) * 4u64
+    let off_fwd_site: u64 = off_fwd_tgt + n_edges * 4u64
+    let off_fwd_meta: u64 = off_fwd_site + n_edges * 4u64
+    let off_rev_off: u64 = off_fwd_meta + n_edges
+    let off_rev_tgt: u64 = off_rev_off + (n_nodes + 1u64) * 4u64
+    let off_rev_site: u64 = off_rev_tgt + n_edges * 4u64
+    let off_rev_meta: u64 = off_rev_site + n_edges * 4u64
+    let off_sites: u64 = off_rev_meta + n_edges
+    let off_site_off: u64 = off_sites + n_sites * bloodcg.model.SITE_ROW_BYTES
+    let off_site_idx: u64 = off_site_off + (n_snames + 1u64) * 4u64
+    let image_len: u64 = off_site_idx + n_sites * 4u64 + bloodcg.model.FOOTER_BYTES
+
+    // The header carries no wall-clock value: the seal has to be a function of the
+    // indexed content alone, so an unchanged tree rebuilds to identical bytes.
+    let hdr: std.bytes.Bytes = std.bytes.Bytes.new()
+    hdr.push_u32_le(bloodcg.model.MAGIC)
+    hdr.push_u32_le(bloodcg.model.VERSION)
+    hdr.push_u32_le(n_files.to_u32())
+    hdr.push_u32_le(n_syms.to_u32())
+    hdr.push_u32_le(n_names.to_u32())
+    hdr.push_u32_le(n_snames.to_u32())
+    hdr.push_u32_le(n_sites.to_u32())
+    hdr.push_u32_le(n_edges.to_u32())
+    hdr.push_u64_le(image_len)
+    hdr.push_u64_le(off_files)
+    hdr.push_u64_le(off_paths)
+    hdr.push_u64_le(off_names)
+    hdr.push_u64_le(off_name_off)
+    hdr.push_u64_le(off_name_hash)
+    hdr.push_u64_le(off_snames)
+    hdr.push_u64_le(off_sname_off)
+    hdr.push_u64_le(off_sname_hash)
+    hdr.push_u64_le(off_syms)
+    hdr.push_u64_le(off_sym_sname)
+    hdr.push_u64_le(off_file_symoff)
+    hdr.push_u64_le(off_sbn_off)
+    hdr.push_u64_le(off_sbn_sym)
+    hdr.push_u64_le(off_fwd_off)
+    hdr.push_u64_le(off_fwd_tgt)
+    hdr.push_u64_le(off_fwd_site)
+    hdr.push_u64_le(off_fwd_meta)
+    hdr.push_u64_le(off_rev_off)
+    hdr.push_u64_le(off_rev_tgt)
+    hdr.push_u64_le(off_rev_site)
+    hdr.push_u64_le(off_rev_meta)
+    hdr.push_u64_le(off_sites)
+    hdr.push_u64_le(off_site_off)
+    hdr.push_u64_le(off_site_idx)
+    let sh = std.hash.blake3(hdr.view_of())
+    let seal: u64 = sh[0].to_u64() | (sh[1].to_u64() << 8u64) | (sh[2].to_u64() << 16u64) | (sh[3].to_u64() << 24u64) | (sh[4].to_u64() << 32u64) | (sh[5].to_u64() << 40u64) | (sh[6].to_u64() << 48u64) | (sh[7].to_u64() << 56u64)
+    hdr.push_u64_le(seal)
+
+    let tmp: str = out_path.clone()
+    tmp.push(".tmp")
+    let fd = std.sys.Fs.open(tmp, std.sys.OpenHow.ReadWriteCreateTrunc)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let buf = std.bytes.Bytes.with_capacity(WBUF_CAP)
+    let hs = std.hash.Blake3.new()
+    let wok: bool = true
+
+    buf.push_bytes(hdr.view_of())
+
+    let pcur: u64 = off_paths
+    let fi3: u64 = 0u64
+    while fi3 < n_files {
+        let f = bloodcg.index.file_at(files, fi3)
+        buf.push_u32_le(pcur.to_u32())
+        buf.push_u32_le(f.path.len().to_u32())
+        buf.push_u64_le(f.size)
+        let hi: u64 = 0u64
+        while hi < 16u64 {
+            buf.push_byte(f.hash[hi])
+            hi = hi + 1u64
+        }
+        buf.push_u32_le(f.dyn_mask)
+        buf.push_byte(f.lang)
+        buf.push_byte(f.flags)
+        buf.push_u16_le(0u16)
+        pcur = pcur + f.path.len()
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        fi3 = fi3 + 1u64
+    }
+    let fi4: u64 = 0u64
+    while fi4 < n_files {
+        buf.push_str(files[fi4].path)
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        fi4 = fi4 + 1u64
+    }
+    let ni: u64 = 0u64
+    while ni < n_names {
+        buf.push_str(name_of[ni])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        ni = ni + 1u64
+    }
+    let acc: u64 = 0u64
+    buf.push_u32_le(0u32)
+    let ni2: u64 = 0u64
+    while ni2 < n_names {
+        acc = acc + name_of[ni2].len()
+        buf.push_u32_le(acc.to_u32())
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        ni2 = ni2 + 1u64
+    }
+    let ni3: u64 = 0u64
+    while ni3 < n_names {
+        buf.push_u32_le(bloodcg.index.fnv(name_of[ni3]))
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        ni3 = ni3 + 1u64
+    }
+    let sni: u64 = 0u64
+    while sni < n_snames {
+        buf.push_str(sname_of[sni])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        sni = sni + 1u64
+    }
+    let sacc: u64 = 0u64
+    buf.push_u32_le(0u32)
+    let sni2: u64 = 0u64
+    while sni2 < n_snames {
+        sacc = sacc + sname_of[sni2].len()
+        buf.push_u32_le(sacc.to_u32())
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        sni2 = sni2 + 1u64
+    }
+    let sni3: u64 = 0u64
+    while sni3 < n_snames {
+        buf.push_u32_le(bloodcg.index.fnv(sname_of[sni3]))
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        sni3 = sni3 + 1u64
+    }
+    let sy: u64 = 0u64
+    while sy < n_syms {
+        let s = bloodcg.index.sym_at(syms, sy)
+        buf.push_u32_le(s.file)
+        buf.push_u32_le(s.name)
+        let par: u32 = bloodcg.model.NONE
+        if s.parent != bloodcg.model.NONE { par = (n_files + s.parent.to_u64()).to_u32() }
+        buf.push_u32_le(par)
+        buf.push_u32_le(s.start)
+        buf.push_u32_le(s.body)
+        buf.push_u32_le(s.end)
+        buf.push_u32_le(s.line)
+        buf.push_byte(s.kind)
+        buf.push_byte(s.flags)
+        buf.push_u16_le(0u16)
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        sy = sy + 1u64
+    }
+    let sy2: u64 = 0u64
+    while sy2 < n_syms {
+        buf.push_u32_le(sym_sname[sy2])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        sy2 = sy2 + 1u64
+    }
+    let fo: u64 = 0u64
+    while fo < fso.len() {
+        buf.push_u32_le(fso[fo])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        fo = fo + 1u64
+    }
+    let so: u64 = 0u64
+    while so < sbn_off.len() {
+        buf.push_u32_le(sbn_off[so])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        so = so + 1u64
+    }
+    let ss: u64 = 0u64
+    while ss < sbn_sym.len() {
+        buf.push_u32_le(sbn_sym[ss])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        ss = ss + 1u64
+    }
+    let x1: u64 = 0u64
+    while x1 < fwd_off.len() {
+        buf.push_u32_le(fwd_off[x1])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x1 = x1 + 1u64
+    }
+    let x2: u64 = 0u64
+    while x2 < n_edges {
+        buf.push_u32_le(fwd_tgt[x2])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x2 = x2 + 1u64
+    }
+    let x3: u64 = 0u64
+    while x3 < n_edges {
+        buf.push_u32_le(fwd_site[x3])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x3 = x3 + 1u64
+    }
+    let x4: u64 = 0u64
+    while x4 < n_edges {
+        buf.push_byte(fwd_meta[x4])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x4 = x4 + 1u64
+    }
+    let x5: u64 = 0u64
+    while x5 < rev_off.len() {
+        buf.push_u32_le(rev_off[x5])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x5 = x5 + 1u64
+    }
+    let x6: u64 = 0u64
+    while x6 < n_edges {
+        buf.push_u32_le(rev_tgt[x6])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x6 = x6 + 1u64
+    }
+    let x7: u64 = 0u64
+    while x7 < n_edges {
+        buf.push_u32_le(rev_site[x7])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x7 = x7 + 1u64
+    }
+    let x8: u64 = 0u64
+    while x8 < n_edges {
+        buf.push_byte(rev_meta[x8])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x8 = x8 + 1u64
+    }
+
+    let stotal: u64 = n_sites * REC_BYTES
+    let spos: u64 = 0u64
+    let sbad: bool = false
+    while spos < stotal {
+        let want: u64 = if stotal - spos > READ_CAP { READ_CAP } else { stotal - spos }
+        if !spill_read(sfd, spos, want, mut rbuf) { sbad = true }
+        let v = rbuf.view_of()
+        let k: u64 = 0u64
+        while k + REC_BYTES <= rbuf.len() {
+            let sfile = std.bytes.load_u32_le(v, k)
+            let soff = std.bytes.load_u32_le(v, k + 4u64)
+            let smeta = std.bytes.load_u32_le(v, k + 8u64)
+            let ssname = std.bytes.load_u32_le(v, k + 12u64)
+            buf.push_u32_le(sfile)
+            buf.push_u32_le(soff)
+            buf.push_u32_le(smeta)
+            let q = site_cur[ssname.to_u64()]
+            site_idx[q.to_u64()] = (spos / REC_BYTES + k / REC_BYTES).to_u32()
+            site_cur[ssname.to_u64()] = q + 1u32
+            if !wmaybe(fd, mut buf, mut hs) { wok = false }
+            k = k + REC_BYTES
+        }
+        spos = spos + want
+    }
+    if sbad {
+        fail std.sys.io_of(std.os.EIO, sites_tmp)
+    }
+
+    let x10: u64 = 0u64
+    while x10 < site_off.len() {
+        buf.push_u32_le(site_off[x10])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x10 = x10 + 1u64
+    }
+    let x11: u64 = 0u64
+    while x11 < n_sites {
+        buf.push_u32_le(site_idx[x11])
+        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        x11 = x11 + 1u64
+    }
+    if !wflush(fd, mut buf, mut hs) { wok = false }
+    let fh = std.hash.Blake3.finish(hs)
+    let fhi: u64 = 0u64
+    while fhi < 32u64 {
+        buf.push_byte(fh[fhi])
+        fhi = fhi + 1u64
+    }
+    let tail = buf.view_of()
+    let tail_ok: bool = try { std.sys.Fs.write_all(fd, tail)?; true } catch { std.sys.IoError { .. } => false }
+    if !tail_ok { wok = false }
+
+    if !wok {
+        fail std.sys.io_of(std.os.EIO, tmp)
+    }
+    std.sys.Fs.rename(tmp, out_path)?
+    drop_quiet(sites_tmp)
+    drop_quiet(edges_tmp)
+
+    rep.files = n_files
+    rep.syms = n_syms
+    rep.edges = n_edges
+    rep.sites = n_sites
+    rep.names = n_names
+    rep.snames = n_snames
+    rep.bytes = image_len
+    rep
+}

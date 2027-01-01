@@ -1,0 +1,150 @@
+namespace bloodcg.mcp
+
+priv const NAME_MAX_BYTES: u64 = 256u64
+priv const KINDS_MAX_BYTES: u64 = 256u64
+priv const CURSOR_MAX_BYTES: u64 = 64u64
+
+pub fn query_schema() -> str {
+    r#"{"type":"object","properties":{"op":{"type":"string","enum":["find","def","callers","callees","context"]},"name":{"type":"string","minLength":1,"maxLength":256},"limit":{"type":"integer","minimum":1,"maximum":500},"budget_tokens":{"type":"integer","minimum":1,"maximum":1024},"cursor":{"type":"string","maxLength":64},"kinds":{"type":"string","maxLength":256},"brief":{"type":"boolean"}},"required":["op","name","budget_tokens"],"additionalProperties":false}"#
+}
+
+pub fn alias_schema() -> str {
+    r#"{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":256},"limit":{"type":"integer","minimum":1,"maximum":500},"budget_tokens":{"type":"integer","minimum":1,"maximum":1024},"cursor":{"type":"string","maxLength":64},"kinds":{"type":"string","maxLength":256},"brief":{"type":"boolean"}},"required":["name"],"additionalProperties":false}"#
+}
+
+fn opt_str(c: std.json.Cursor, key: str) -> std.Option<str> fails { std.json.Bad } {
+    c.opt_str(key)?
+}
+
+fn opt_u64(c: std.json.Cursor, key: str) -> std.Option<u64> fails { std.json.Bad } {
+    c.opt_u64(key)?
+}
+
+fn opt_bool(c: std.json.Cursor, key: str) -> std.Option<bool> fails { std.json.Bad } {
+    c.opt_bool(key)?
+}
+
+fn valid_op(op: str) -> bool {
+    if op == "find" { return true }
+    if op == "def" { return true }
+    if op == "callers" { return true }
+    if op == "callees" { return true }
+    if op == "context" { return true }
+    false
+}
+
+pub fn handle(st: bloodcg.store.Store, tool: str, args: str) -> mcp.Tool.Result needs { std.sys.Fs } fails { std.json.Bad } {
+    let raw = std.bytes.of_str(args)
+    let c = std.json.Cursor.new(raw.view_of())
+
+    let fixed_op: str = ""
+    if tool == "bloodcg_find" { fixed_op = "find" }
+    if tool == "bloodcg_callers" { fixed_op = "callers" }
+    if tool == "bloodcg_callees" { fixed_op = "callees" }
+
+    let op: str = fixed_op.clone()
+    if fixed_op.len() == 0u64 {
+        let op_opt = opt_str(c, "op")?
+        if op_opt.is_none() {
+            return mcp.Tool.Result.error("op is required and must be one of: find, def, callers, callees, context")
+        }
+        op = op_opt.unwrap_or("").clone()
+        if !valid_op(op) {
+            return mcp.Tool.Result.error("op must be one of: find, def, callers, callees, context")
+        }
+    }
+
+    let nm_opt = opt_str(c, "name")?
+    if nm_opt.is_none() {
+        return mcp.Tool.Result.error("name is required and must be a non-empty string")
+    }
+    let nm = nm_opt.unwrap_or("").clone()
+    if nm.len() == 0u64 {
+        return mcp.Tool.Result.error("name is required and must be a non-empty string")
+    }
+    if nm.len() > NAME_MAX_BYTES {
+        return mcp.Tool.Result.error("name must be at most 256 bytes")
+    }
+
+    let bt: u64 = 1000u64
+    let bt_opt = opt_u64(c, "budget_tokens")?
+    if fixed_op.len() == 0u64 && bt_opt.is_none() {
+        return mcp.Tool.Result.error("budget_tokens is required and must be an integer in 1..1024")
+    }
+    if bt_opt.is_some() {
+        let b = bt_opt.unwrap_or(0u64)
+        if b < 1u64 || b > 1024u64 {
+            return mcp.Tool.Result.error("budget_tokens must be an integer in 1..1024")
+        }
+        bt = b
+    }
+
+    let lim: u64 = 50u64
+    let lim_opt = opt_u64(c, "limit")?
+    if lim_opt.is_some() {
+        let l = lim_opt.unwrap_or(0u64)
+        if l < 1u64 || l > 500u64 {
+            return mcp.Tool.Result.error("limit must be an integer in 1..500")
+        }
+        lim = l
+    }
+
+    let cur_opt = opt_str(c, "cursor")?
+    let cur = cur_opt.unwrap_or("").clone()
+    if cur.len() > CURSOR_MAX_BYTES {
+        return mcp.Tool.Result.error("cursor must be at most 64 bytes")
+    }
+
+    if !st.ok {
+        return mcp.Tool.Result.error("no usable bloodcg index; run `bloodcg index <DIR>` first")
+    }
+
+    let kopt = opt_str(c, "kinds")?
+    let kinds = kopt.unwrap_or("calls").clone()
+    if kinds.len() > KINDS_MAX_BYTES {
+        return mcp.Tool.Result.error("kinds must be at most 256 bytes")
+    }
+    let brief = opt_bool(c, "brief")?.unwrap_or(false)
+    let o = bloodcg.query.Opts { op: op.clone(), name: nm.clone(), limit: lim, budget_tokens: bt, cursor: cur, kinds: kinds, brief: brief }
+    mcp.Tool.Result.text(bloodcg.query.run(st, o))
+}
+
+pub fn serve(index_path: str) needs { std.sys.Fs, std.sys.Stdio } fails { mcp.Error, std.os.Errno } {
+    let sch = mcp.Schema.parse(query_schema())?
+    let t1 = mcp.Tool.new("bloodcg_query", "Query the local BloodCG code graph. op is one of find, def, callers, callees, context. Edges are lexer-derived and name/FQN-matched, NOT compiler-verified; responses are pointer-only and capped by budget_tokens. Offsets are byte offsets into the exact hashed file bytes, and files added after indexing are invisible until the index is rebuilt. Set brief=true to drop the constant preamble and debug counters. A response may state d= once: every fN= legend entry below it is relative to that directory. It may also state row_prefixN= once per edge shape: a row carrying pN has that shape, and a row carrying no prefix has the row_prefix= shape.", sch)
+    let asch = mcp.Schema.parse(alias_schema())?
+    let asch2 = mcp.Schema.parse(alias_schema())?
+    let asch3 = mcp.Schema.parse(alias_schema())?
+    let t2 = mcp.Tool.new("bloodcg_find", "Narrow alias for bloodcg_query op=find.", asch)
+    t2 = t2.with_visibility(.Unlisted)
+    let t3 = mcp.Tool.new("bloodcg_callers", "Narrow alias for bloodcg_query op=callers.", asch2)
+    t3 = t3.with_visibility(.Unlisted)
+    let t4 = mcp.Tool.new("bloodcg_callees", "Narrow alias for bloodcg_query op=callees.", asch3)
+    t4 = t4.with_visibility(.Unlisted)
+    let catalog = mcp.Catalog.new(tools: [move t1, move t2, move t3, move t4])?
+    let config = mcp.Session.Config.new("bloodcg", "0.1.0")
+    let session = mcp.Session.new(move config, move catalog)?
+    let runner = mcp.stdio.Runner.new()
+    let st = try {
+        bloodcg.store.open(index_path)?
+    } catch {
+        std.sys.IoError { .. } => bloodcg.store.empty()
+        std.os.Errno { .. } => bloodcg.store.empty()
+    }
+    let looped: bool = try {
+        while runner.next(mut session)? is .Some(event) {
+            match move event {
+                .CallTool(call) => {
+                    let out = try { handle(st, call.name, call.arguments_raw)? } catch { std.json.Bad { .. } => mcp.Tool.Result.error("arguments must be a JSON object with string op/name/kinds/cursor and integer limit/budget_tokens") }
+                    let _ = session.reply_tool(call.id, move out)
+                }
+                _ => ()
+            }
+        }
+        true
+    } catch {
+        mcp.stdio.Error { .. } => false
+    }
+    let _ = looped
+    bloodcg.store.close(move st)?
+}

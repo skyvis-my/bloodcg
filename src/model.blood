@@ -1,0 +1,226 @@
+namespace bloodcg.model
+
+pub const MAGIC: u32 = 1112491330
+pub const VERSION: u32 = 2
+pub const NONE: u32 = 4294967295
+pub const HEADER_BYTES: u64 = 240
+pub const FOOTER_BYTES: u64 = 32
+pub const FILE_ROW_BYTES: u64 = 40
+pub const SYM_ROW_BYTES: u64 = 32
+pub const SITE_ROW_BYTES: u64 = 12
+
+pub const K_FUNCTION: u8 = 0
+pub const K_METHOD: u8 = 1
+pub const K_CLASS: u8 = 2
+pub const K_INTERFACE: u8 = 3
+pub const K_TYPE: u8 = 4
+pub const K_ENUM: u8 = 5
+pub const K_CONST: u8 = 6
+pub const K_LET: u8 = 7
+pub const K_STRUCT: u8 = 8
+pub const K_TRAIT: u8 = 9
+pub const K_IMPL: u8 = 10
+pub const K_TEST: u8 = 11
+pub const K_PROP: u8 = 12
+pub const K_SERVICE: u8 = 13
+pub const K_LAYER: u8 = 14
+pub const K_BUNDLE: u8 = 15
+
+pub const E_CALLS: u8 = 0
+pub const E_VALUE_REF: u8 = 1
+pub const E_TYPE_REF: u8 = 2
+pub const E_IMPORT_BINDING: u8 = 3
+pub const E_REEXPORT: u8 = 4
+
+pub const T_RESOLVED: u8 = 0
+pub const T_NAME_MATCHED: u8 = 1
+pub const T_POSSIBLE: u8 = 2
+pub const T_DYNAMIC: u8 = 3
+pub const T_AMBIGUOUS: u8 = 4
+
+pub const V_NONE: u8 = 0
+pub const V_SAME_FILE: u8 = 1
+pub const V_IMPORT: u8 = 2
+pub const V_FQN: u8 = 3
+pub const V_NAMESPACE_FQN: u8 = 4
+pub const V_MEMBER: u8 = 5
+pub const V_NAME_ONLY: u8 = 6
+pub const V_DYNAMIC: u8 = 7
+pub const V_EXTERNAL: u8 = 8
+pub const V_NAMESPACE: u8 = 9
+
+pub const SF_EXPORTED: u8 = 1
+pub const SF_ASYNC: u8 = 2
+pub const SF_STATIC: u8 = 4
+pub const SF_GENERATED: u8 = 8
+
+pub const XF_MEMBER: u8 = 1
+pub const XF_NEW: u8 = 2
+pub const XF_COMPUTED_RECV: u8 = 4
+pub const XF_TEMPLATE: u8 = 8
+pub const XF_TYPE_POS: u8 = 16
+pub const XF_GENERIC: u8 = 32
+pub const XF_FQN: u8 = 64
+
+pub const FF_GENERATED: u8 = 1
+pub const FF_BOM: u8 = 2
+pub const FF_LEAKED_STATE: u8 = 4
+
+pub const DYN_EVAL: u32 = 1
+pub const DYN_NEW_FUNCTION: u32 = 2
+pub const DYN_PROXY: u32 = 4
+pub const DYN_COMPUTED_MEMBER: u32 = 8
+pub const DYN_CALL_APPLY_BIND: u32 = 16
+pub const DYN_REFLECT_APPLY: u32 = 32
+pub const DYN_PROTOTYPE: u32 = 64
+
+pub const MAX_CANDIDATES: u64 = 16
+pub const MAX_RESPONSE_BYTES: u64 = 4096
+
+pub const LANG_JS: u8 = 0
+pub const LANG_TS: u8 = 1
+pub const LANG_BLOOD: u8 = 2
+
+pub fn kind_tag(k: u8) -> str {
+    match k {
+        0 => "fn"
+        1 => "method"
+        2 => "class"
+        3 => "iface"
+        4 => "type"
+        5 => "enum"
+        6 => "const"
+        7 => "let"
+        8 => "struct"
+        9 => "trait"
+        10 => "impl"
+        11 => "test"
+        12 => "prop"
+        13 => "service"
+        14 => "layer"
+        15 => "bundle"
+        _ => "?"
+    }
+}
+
+pub fn kind_word(k: u8) -> str {
+    match k {
+        0 => "function"
+        1 => "method"
+        2 => "class"
+        3 => "interface"
+        4 => "type"
+        5 => "enum"
+        6 => "const"
+        7 => "let"
+        8 => "struct"
+        9 => "trait"
+        10 => "impl"
+        11 => "test"
+        12 => "prop"
+        13 => "service"
+        14 => "layer"
+        15 => "bundle"
+        _ => "unknown"
+    }
+}
+
+pub fn edge_tag(k: u8) -> str {
+    match k {
+        0 => "calls"
+        1 => "value_ref"
+        2 => "type_ref"
+        3 => "import_binding"
+        4 => "reexport"
+        _ => "?"
+    }
+}
+
+pub fn tier_tag(t: u8) -> str {
+    match t {
+        0 => "resolved"
+        1 => "name-matched"
+        2 => "possible"
+        3 => "dynamic"
+        4 => "ambiguous"
+        _ => "?"
+    }
+}
+
+pub fn via_tag(v: u8) -> str {
+    match v {
+        0 => "none"
+        1 => "same-file-unique"
+        2 => "import-resolved"
+        3 => "fqn-exact"
+        4 => "namespace-fqn"
+        5 => "member-abstain"
+        6 => "name-only"
+        7 => "dynamic-feature"
+        8 => "external"
+        9 => "declared-namespace"
+        _ => "?"
+    }
+}
+
+pub fn dyn_tags(mask: u32) -> str {
+    if mask == 0 { return "none" }
+    let out: str = ""
+    if (mask & DYN_EVAL) != 0 { out.push("eval,") }
+    if (mask & DYN_NEW_FUNCTION) != 0 { out.push("newFunction,") }
+    if (mask & DYN_PROXY) != 0 { out.push("Proxy,") }
+    if (mask & DYN_COMPUTED_MEMBER) != 0 { out.push("computedMember,") }
+    if (mask & DYN_CALL_APPLY_BIND) != 0 { out.push("callApplyBind,") }
+    if (mask & DYN_REFLECT_APPLY) != 0 { out.push("ReflectApply,") }
+    if (mask & DYN_PROTOTYPE) != 0 { out.push("prototype,") }
+    out
+}
+
+pub fn lang_tag(l: u8) -> str {
+    match l {
+        0 => "js"
+        1 => "ts"
+        2 => "blood"
+        _ => "?"
+    }
+}
+
+pub fn pack_edge_meta(kind: u8, via: u8) -> u8 {
+    (kind & 7u8) | ((via & 15u8) << 3)
+}
+
+pub fn meta_kind(m: u8) -> u8 { m & 7u8 }
+
+pub fn meta_via(m: u8) -> u8 { (m >> 3) & 15u8 }
+
+pub fn pack_site_meta(kind: u8, tier: u8, via: u8, cand: u8) -> u32 {
+    (kind.to_u32() & 7u32) | ((tier.to_u32() & 7u32) << 3) | ((via.to_u32() & 15u32) << 6) | (cand.to_u32() << 10)
+}
+
+pub fn site_kind(m: u32) -> u8 { (m & 7u32).to_u8() }
+
+pub fn site_tier(m: u32) -> u8 { ((m >> 3) & 7u32).to_u8() }
+
+pub fn site_via(m: u32) -> u8 { ((m >> 6) & 15u32).to_u8() }
+
+pub fn site_cand(m: u32) -> u8 { (m >> 10).to_u8() }
+
+pub fn simple_name(full: str) -> str {
+    let n = full.len()
+    let i = n
+    while i > 0 {
+        i -= 1
+        if full.byte(i) == 46u8 { return full[i + 1..n].clone() }
+    }
+    full.clone()
+}
+
+pub fn has_dot(s: str) -> bool {
+    let n = s.len()
+    let i: u64 = 0
+    while i < n {
+        if s.byte(i) == 46u8 { return true }
+        i += 1
+    }
+    false
+}
