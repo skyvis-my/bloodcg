@@ -445,19 +445,19 @@
     </div>
 
     <h3>What was fixed</h3>
-    <p>Three specific defects in the indexer explained most of the gap:</p>
+    <p>The before/after jump follows three fixes in the indexer. Which share of the gap each one
+    closed was not measured separately.</p>
     <ul>
       <li><b>Same-file overloads were treated as ambiguous.</b> When two declarations of the same name
-      lived in one file, every reference to either was marked ambiguous and dropped from the answer.
-      Overloads are the normal shape of a TypeScript API, so this removed most of the references on
-      the heavily-overloaded corpora.</li>
+      lived in one file, references to them were marked ambiguous. Overloads are the normal shape of a
+      TypeScript API, so this affected the heavily-overloaded corpora most.</li>
       <li><b><code>tsconfig</code> <code>paths</code> aliases were never resolved.</b> An import written
-      through a path alias resolved to nothing, so anything reached through an alias was invisible to
-      <code>callers</code>, <code>refs</code> and <code>context</code> — which is how most of these
-      codebases write their internal imports.</li>
+      through a path alias resolved to nothing, so anything reached through an alias was absent from
+      <code>callers</code>, <code>refs</code> and <code>context</code> — which is how much of this code
+      writes its internal imports.</li>
       <li><b>Import sites pointed at the keyword rather than the identifier.</b> The recorded byte
-      offset landed on <code>import</code> instead of on the imported name, so import references
-      failed the proximity test and read as misses even when the edge itself was correct.</li>
+      offset landed on <code>import</code> instead of on the imported name, so those sites fell outside
+      the three-line proximity test and scored as misses.</li>
     </ul>
   </div>
 </section>
