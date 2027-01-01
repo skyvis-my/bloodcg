@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "project": "bloodcg",
+    "toolchain": "blood 0.0.29 (#c8e66b85)",
+    "binary_build": "blood build -o /tmp/bc29/bin",
+    "competitor": "codegraph 1.6.0 (@colbymchenry/codegraph), via MCP codegraph_explore",
+    "baseline": "bare grep -rnw plus a merged +/-3-line window per hit (no whole-file reads)",
+    "measured_on": "2027-01-01",
+    "machine": "one macOS arm64 machine, one session",
+    "bytes_per_token": 2.25,
+    "seeds_per_corpus": 6,
+    "task_types": ["locate", "impact", "refs", "trace", "neighbourhood", "deliberate miss"],
+    "edge_semantics": "lexer-derived and name/FQN-matched, NOT compiler-verified",
+    "recall_ground_truth": "syntactic roles from the TypeScript parser API, not a type-checker",
+    "excluded_runs": [
+      {
+        "corpus": "a large source tree written in Blood",
+        "metrics_published": 0,
+        "reason": "exited 1 on pointer verification and the failure is undiagnosed; no measurement of any kind from this run is published"
+      }
+    ]
+  },
+  "corpora": [
+    { "id": "zod", "kind": "public open-source TypeScript library", "files": 528, "index_edges": 12383, "index_sites": 20583, "index_bytes": 1022999, "build_seconds": 0.15 },
+    { "id": "excalidraw", "kind": "public open-source TypeScript application", "files": 844, "index_edges": 41714, "index_sites": 47963, "index_bytes": 2219688, "build_seconds": 0.29 },
+    { "id": "cf-saas", "kind": "private TypeScript corpus, provenance not established", "files": 597, "index_edges": 10970, "index_sites": 10998, "index_bytes": 716843, "build_seconds": 0.12 },
+    { "id": "edgecms", "kind": "private TypeScript corpus, provenance not established", "files": 1301, "index_edges": 36644, "index_sites": 37709, "index_bytes": 2158380, "build_seconds": 0.38 },
+    { "id": "edgecms-saas", "kind": "private TypeScript monorepo, provenance not established", "files": 2333, "index_edges": 75137, "index_sites": 78747, "index_bytes": 4271854, "build_seconds": 0.72 }
+  ],
+  "token_cost": [
+    { "corpus": "zod", "bloodcg_total_bytes": 120732, "bloodcg_response_bytes": 56687, "bloodcg_read_bytes": 64045, "calls": 42, "sharp_grep_bytes": 5519551, "ratio_vs_sharp": 45.7, "grep_whole_file_bytes": 7098455, "ratio_vs_whole_file": 58.8, "codegraph_bytes": 815804, "codegraph_over_bloodcg": 6.76 },
+    { "corpus": "cf-saas", "bloodcg_total_bytes": 102904, "bloodcg_response_bytes": 44218, "bloodcg_read_bytes": 58686, "calls": 39, "sharp_grep_bytes": 3148754, "ratio_vs_sharp": 30.6, "grep_whole_file_bytes": 4288623, "ratio_vs_whole_file": 41.7, "codegraph_bytes": 502382, "codegraph_over_bloodcg": 4.88 },
+    { "corpus": "excalidraw", "bloodcg_total_bytes": 1615427, "bloodcg_response_bytes": 367809, "bloodcg_read_bytes": 1247618, "calls": 120, "sharp_grep_bytes": 17214963, "ratio_vs_sharp": 10.7, "grep_whole_file_bytes": 22710597, "ratio_vs_whole_file": 14.1, "codegraph_bytes": 731391, "codegraph_over_bloodcg": 0.45 },
+    { "corpus": "edgecms", "bloodcg_total_bytes": 433519, "bloodcg_response_bytes": 114072, "bloodcg_read_bytes": 319447, "calls": 55, "sharp_grep_bytes": 8841075, "ratio_vs_sharp": 20.4, "grep_whole_file_bytes": 11369223, "ratio_vs_whole_file": 26.2, "codegraph_bytes": 688767, "codegraph_over_bloodcg": 1.59 },
+    { "corpus": "edgecms-saas", "bloodcg_total_bytes": 514980, "bloodcg_response_bytes": 128079, "bloodcg_read_bytes": 386901, "calls": 58, "sharp_grep_bytes": 26836431, "ratio_vs_sharp": 52.1, "grep_whole_file_bytes": 34371457, "ratio_vs_whole_file": 66.7, "codegraph_bytes": 668608, "codegraph_over_bloodcg": 1.30 }
+  ],
+  "scope": [
+    { "corpus": "zod", "bloodcg_rows": 216, "grep_hits": 4225, "bloodcg_share_pct": 5, "codegraph_mentions": 69, "codegraph_share_pct": 2 },
+    { "corpus": "cf-saas", "bloodcg_rows": 281, "grep_hits": 2419, "bloodcg_share_pct": 12, "codegraph_mentions": 79, "codegraph_share_pct": 3 },
+    { "corpus": "excalidraw", "bloodcg_rows": 1960, "grep_hits": 15589, "bloodcg_share_pct": 13, "codegraph_mentions": 126, "codegraph_share_pct": 1 },
+    { "corpus": "edgecms", "bloodcg_rows": 1485, "grep_hits": 6384, "bloodcg_share_pct": 23, "codegraph_mentions": 168, "codegraph_share_pct": 3 },
+    { "corpus": "edgecms-saas", "bloodcg_rows": 1393, "grep_hits": 18557, "bloodcg_share_pct": 8, "codegraph_mentions": 83, "codegraph_share_pct": 0.4 }
+  ],
+  "recall": [
+    { "corpus": "zod", "before_pct": 1, "after_pct": 76, "true_refs": 267, "found": 202 },
+    { "corpus": "cf-saas", "before_pct": 30, "after_pct": 71, "true_refs": 346, "found": 245 },
+    { "corpus": "excalidraw", "before_pct": 15, "after_pct": 99, "true_refs": 1841, "found": 1829 },
+    { "corpus": "edgecms", "before_pct": 8, "after_pct": 88, "true_refs": 1280, "found": 1128 },
+    { "corpus": "edgecms-saas", "before_pct": 14, "after_pct": 99, "true_refs": 1394, "found": 1378 }
+  ],
+  "latency_memory": [
+    { "corpus": "zod", "bloodcg_ms_per_call": 0.34, "bloodcg_rss_mb": 3.8, "codegraph_ms_per_call": 40.40, "codegraph_rss_mb": 457.0 },
+    { "corpus": "cf-saas", "bloodcg_ms_per_call": 0.25, "bloodcg_rss_mb": 3.2, "codegraph_ms_per_call": 27.75, "codegraph_rss_mb": 407.5 },
+    { "corpus": "excalidraw", "bloodcg_ms_per_call": 0.58, "bloodcg_rss_mb": 5.2, "codegraph_ms_per_call": 60.37, "codegraph_rss_mb": 131.0 },
+    { "corpus": "edgecms", "bloodcg_ms_per_call": 0.54, "bloodcg_rss_mb": 4.3, "codegraph_ms_per_call": 60.23, "codegraph_rss_mb": 473.3 },
+    { "corpus": "edgecms-saas", "bloodcg_ms_per_call": 0.41, "bloodcg_rss_mb": 5.2, "codegraph_ms_per_call": 106.15, "codegraph_rss_mb": 497.4 }
+  ],
+  "pointer_verification": [
+    { "corpus": "zod", "spans_ok": 294, "spans_checked": 294, "sites_ok": 273, "sites_checked": 273 },
+    { "corpus": "excalidraw", "spans_ok": 5663, "spans_checked": 5663, "sites_ok": 5585, "sites_checked": 5585 },
+    { "corpus": "cf-saas", "spans_ok": 130, "spans_checked": 130, "sites_ok": 272, "sites_checked": 272 },
+    { "corpus": "edgecms", "spans_ok": 246, "spans_checked": 246, "sites_ok": 1291, "sites_checked": 1291 },
+    { "corpus": "edgecms-saas", "spans_ok": 1477, "spans_checked": 1477, "sites_ok": 1449, "sites_checked": 1449 }
+  ],
+  "response_contract": {
+    "mcp_tools_listed": 1,
+    "mcp_tool_name": "bloodcg_query",
+    "unlisted_aliases": 3,
+    "cli_subcommands": ["find", "def", "callers", "callees", "context", "refs", "names", "stats"],
+    "response_cap_bytes": 4096,
+    "pagination": "resumable cursor"
+  }
+}

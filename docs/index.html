@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bloodcg — measured token cost of code-graph queries for coding agents</title>
+<meta name="description" content="bloodcg indexes a source tree once and answers structural questions over MCP and CLI. Measured on five TypeScript/JavaScript corpora: 10.7x to 52.1x fewer bytes than a strong grep baseline, at 0.25-0.58 ms per call.">
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --panel: #F7F8FA;
+    --text: #20242A;
+    --muted: #525963;
+    --grid: #E2E6EC;
+    --rule: #D4D9E0;
+    --s1: #4852BA;
+    --s2: #C27C1B;
+    --ok: #2AA16E;
+    --warn: #901E66;
+    --step: 25%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191919;
+      --panel: #202329;
+      --text: #F3F5F7;
+      --muted: #BEC4CD;
+      --grid: #383E46;
+      --rule: #383E46;
+      --s1: #6265F4;
+      --s2: #AD6F24;
+      --ok: #22A28D;
+      --warn: #BC316D;
+    }
+  }
+  * { box-sizing: border-box }
+  html { -webkit-text-size-adjust: 100% }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem }
+  a { color: var(--s1); text-decoration-thickness: 1px; text-underline-offset: 2px }
+  @media (prefers-color-scheme: dark) { a { color: #8F92FF } }
+  h1, h2, h3 { line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 .5rem }
+  h1 { font-size: clamp(1.8rem, 4.5vw, 2.7rem); font-weight: 700 }
+  h2 { font-size: clamp(1.3rem, 3vw, 1.7rem); font-weight: 700; margin-top: 0 }
+  h3 { font-size: 1.05rem; font-weight: 650 }
+  p { margin: 0 0 1rem }
+  .lede { font-size: 1.1rem; color: var(--muted); max-width: 46rem }
+  section { padding: 3rem 0; border-top: 1px solid var(--rule) }
+  section:first-of-type { border-top: 0 }
+  .eyebrow {
+    font-size: .76rem; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 .6rem
+  }
+  header.bar {
+    border-bottom: 1px solid var(--rule);
+    padding: .9rem 0; position: sticky; top: 0; background: var(--bg); z-index: 5
+  }
+  header.bar .wrap { display: flex; align-items: baseline; gap: 1.25rem; flex-wrap: wrap }
+  .mark { font-weight: 750; letter-spacing: -0.02em; font-size: 1.05rem }
+  .mark span { color: var(--muted); font-weight: 500 }
+  nav { margin-left: auto; display: flex; gap: 1rem; flex-wrap: wrap; font-size: .88rem }
+  nav a { color: var(--muted); text-decoration: none }
+  nav a:hover, nav a:focus { color: var(--text); text-decoration: underline }
+  .hero { padding: 3.5rem 0 2.5rem }
+  .skip {
+    position: absolute; left: -9999px; top: 0; background: var(--text); color: var(--bg);
+    padding: .5rem .75rem; border-radius: 4px
+  }
+  .skip:focus { left: 1rem; top: .5rem; z-index: 20 }
+  .callout {
+    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--s2);
+    border-radius: 6px; padding: 1rem 1.15rem; margin: 0 0 1.75rem; font-size: .95rem
+  }
+  .callout p:last-child { margin-bottom: 0 }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .85rem; margin: 0 0 1.5rem }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 1rem 1.1rem }
+  .tile .n { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; display: block; line-height: 1.1 }
+  .tile .n em { font-style: normal; font-size: 1rem; color: var(--muted); font-weight: 600 }
+  .tile .k { font-size: .82rem; color: var(--muted); display: block; margin-top: .3rem }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 0 0 1rem }
+  caption { text-align: left; font-size: .84rem; color: var(--muted); padding-bottom: .5rem }
+  th, td { padding: .5rem .6rem; text-align: right; border-bottom: 1px solid var(--grid) }
+  th:first-child, td:first-child { text-align: left }
+  thead th {
+    font-size: .78rem; letter-spacing: .03em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--rule); vertical-align: bottom; font-weight: 650
+  }
+  tbody tr:hover { background: var(--panel) }
+  td.name { font-weight: 600; white-space: nowrap }
+  .good { color: var(--ok); font-weight: 650 }
+  .bad { color: var(--warn); font-weight: 650 }
+  .scroll { overflow-x: auto }
+  .chart { margin: 0 0 1.75rem }
+  .chart-head { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: .9rem }
+  .chart-head .t { font-weight: 650; font-size: .95rem }
+  .chart-head .ax { color: var(--muted); font-size: .82rem; margin-left: auto }
+  .legend { display: flex; gap: 1.15rem; flex-wrap: wrap; font-size: .84rem; color: var(--muted); margin-bottom: 1rem }
+  .legend i { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; margin-right: .4rem; vertical-align: -1px }
+  .crow { display: grid; grid-template-columns: 8.5rem 1fr; gap: .5rem 1rem; align-items: center; padding: .35rem 0 }
+  .crow + .crow { border-top: 1px dashed var(--grid) }
+  .crow > .cat { font-size: .88rem; font-weight: 600 }
+  .plot { display: grid; gap: .3rem }
+  .pair { display: grid; grid-template-columns: 1fr 5.2rem; align-items: center; gap: .6rem }
+  .rail {
+    height: .8rem; display: block; border-radius: 2px;
+    background-color: transparent;
+    background-image: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px var(--step));
+  }
+  .bar { display: block; height: 100%; border-radius: 2px; min-width: 2px }
+  .s1 { background: var(--s1) }
+  .s2 { background: var(--s2) }
+  .num { font-size: .84rem; font-weight: 650; text-align: left }
+  .cap { font-size: .84rem; color: var(--muted); margin: .5rem 0 0 }
+  @media (max-width: 40rem) {
+    .crow { grid-template-columns: 1fr; gap: .2rem }
+    .pair { grid-template-columns: 1fr 4.6rem }
+    table { font-size: .84rem }
+    th, td { padding: .45rem .4rem }
+  }
+  ol.constraints { padding-left: 1.4rem; margin: 0 }
+  ol.constraints li { margin-bottom: 1rem }
+  ol.constraints li::marker { color: var(--muted); font-weight: 700 }
+  ol.constraints b { display: block; margin-bottom: .15rem }
+  pre {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 8px;
+    padding: 1rem; overflow-x: auto; font-size: .82rem; line-height: 1.55; margin: 0 0 1rem
+  }
+  code { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace }
+  p code, li code, td code { background: var(--panel); border: 1px solid var(--grid); border-radius: 3px; padding: .05rem .3rem; font-size: .86em }
+  ul.files { list-style: none; padding: 0; margin: 0 0 1.25rem; font-size: .9rem }
+  ul.files li { padding: .4rem 0; border-bottom: 1px solid var(--grid); display: grid; gap: .1rem }
+  ul.files b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600 }
+  ul.files span { color: var(--muted); font-size: .85rem }
+  footer { border-top: 1px solid var(--rule); padding: 2rem 0 3rem; font-size: .85rem; color: var(--muted) }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="mark">bloodcg <span>/ benchmarks</span></div>
+    <nav aria-label="Sections">
+      <a href="#cost">Token cost</a>
+      <a href="#scope">Scope</a>
+      <a href="#recall">Recall</a>
+      <a href="#latency">Latency</a>
+      <a href="#limits">Limits</a>
+      <a href="#reproduce">Reproduce</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<div class="wrap hero">
+  <h1>Structural answers for coding agents, measured in bytes.</h1>
+  <p class="lede">
+    bloodcg indexes a source tree once into a binary index, then answers structural
+    questions — <code>find</code>, <code>def</code>, <code>callers</code>, <code>callees</code>,
+    <code>context</code>, <code>refs</code>, <code>names</code>, <code>stats</code> — over MCP and CLI,
+    returning compact rows of <em>symbol, file, byte offset, edge kind, resolution tier and how it
+    resolved</em> instead of raw matching text.
+  </p>
+
+  <div class="tiles">
+    <div class="tile">
+      <span class="n">10.7&times;&ndash;52.1&times;</span>
+      <span class="k">fewer bytes than a strong <code>grep -rnw</code> baseline, across five corpora (per-corpus range, not a peak)</span>
+    </div>
+    <div class="tile">
+      <span class="n">0.25&ndash;0.58 <em>ms</em></span>
+      <span class="k">per MCP call, at 3.2&ndash;5.2&nbsp;MB resident, on the same machine</span>
+    </div>
+    <div class="tile">
+      <span class="n">5&ndash;23%</span>
+      <span class="k">of the grep hit count — bloodcg answers with resolved rows, not every textual match</span>
+    </div>
+  </div>
+
+  <div class="callout">
+    <p><b>Read the scope column before the byte column.</b> A byte comparison between a
+    216-row reference answer and 4,225 grep hits is a comparison of different answers. Every
+    cost figure on this page is published next to the share of the grep hit set that bloodcg
+    actually covered for the same seeds. bloodcg is not a replacement for <code>grep</code> as a
+    plain-text search tool, and its edges are lexer-derived and name/FQN-matched —
+    <b>not compiler-verified</b>.</p>
+  </div>
+</div>
+
+<section id="index">
+  <div class="wrap">
+    <p class="eyebrow">Indexing</p>
+    <h2>Five corpora, indexed in well under a second each</h2>
+    <p>All five corpora are TypeScript/JavaScript. Indexing is a one-pass build; the figures below
+    are the whole index artifact on disk and the wall time to produce it, from the same session as
+    the query numbers.</p>
+    <div class="scroll">
+      <table>
+        <caption>Index build, blood 0.0.29 binary <code>#c8e66b85</code>. Build time is approximate to the reported resolution.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Corpus</th>
+            <th scope="col">Files</th>
+            <th scope="col">Index edges</th>
+            <th scope="col">Index sites</th>
+            <th scope="col">Index size</th>
+            <th scope="col">Build time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="name">zod</td><td>528</td><td>12,383</td><td>20,583</td><td>1.02&nbsp;MB</td><td>~0.15&nbsp;s</td></tr>
+          <tr><td class="name">excalidraw</td><td>844</td><td>41,714</td><td>47,963</td><td>2.22&nbsp;MB</td><td>~0.29&nbsp;s</td></tr>
+          <tr><td class="name">cf-saas <sup>†</sup></td><td>597</td><td>10,970</td><td>10,998</td><td>0.72&nbsp;MB</td><td>~0.12&nbsp;s</td></tr>
+          <tr><td class="name">edgecms <sup>†</sup></td><td>1,301</td><td>36,644</td><td>37,709</td><td>2.16&nbsp;MB</td><td>~0.38&nbsp;s</td></tr>
+          <tr><td class="name">edgecms-saas <sup>†</sup></td><td>2,333</td><td>75,137</td><td>78,747</td><td>4.27&nbsp;MB</td><td>~0.72&nbsp;s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap"><sup>†</sup> Three of the five corpora are private working trees whose provenance
+    is not established for publication. They are labelled by local directory name only; no
+    organisation, repository URL or remote is claimed for them.</p>
+  </div>
+</section>
+
+<section id="cost">
+  <div class="wrap">
+    <p class="eyebrow">Token cost</p>
+    <h2>A mixed agent workload: 6 task types &times; 6 seeds, per corpus</h2>
+    <p>Each corpus is asked six kinds of question — locate a definition, impact (call edges), refs
+    (every reference of every kind), a three-hop trace, a neighbourhood in both directions, and a
+    deliberate miss — over six seeds. Seeds are chosen from the corpus text by identifier frequency,
+    not from the index, so a name bloodcg happens to index well gets no advantage.</p>
+    <p><b>bloodcg's cost is not just its response.</b> It returns pointers and no text, so each task
+    also charges the source bytes an agent must read to act on them: a merged ±3-line window per
+    site, with no byte charged twice. The baseline is the strongest grep agent available — bare
+    <code>grep -rnw</code> plus the same merged ±3-line window per hit, with no whole-file reads.
+    A second column shows the more common pattern, <code>grep -B3 -A3</code> plus whole-file opens.</p>
+
+    <div class="chart" role="img" aria-label="Horizontal grouped bar chart. Bytes avoided relative to the grep baseline, per corpus. Scale 0 to 80 times. zod 45.7 times fewer bytes than the sharp grep baseline and 58.8 than grep plus whole-file reads; cf-saas 30.6 and 41.7; excalidraw 10.7 and 14.1; edgecms 20.4 and 26.2; edgecms-saas 52.1 and 66.7.">
+      <div class="chart-head">
+        <span class="t">Times fewer bytes than the baseline, per corpus</span>
+        <span class="ax">Axis: 0&ndash;80&times;, gridlines every 20&times;</span>
+      </div>
+      <div class="legend">
+        <span><i class="s1"></i>vs sharp <code>grep -rnw</code> + ±3-line window</span>
+        <span><i class="s2"></i>vs <code>grep -B3 -A3</code> + whole-file reads</span>
+      </div>
+
+      <div class="crow"><span class="cat">zod</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:57.1%"></i></span><span class="num">45.7&times;</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:73.5%"></i></span><span class="num">58.8&times;</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">cf-saas</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:38.3%"></i></span><span class="num">30.6&times;</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:52.1%"></i></span><span class="num">41.7&times;</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">excalidraw</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:13.4%"></i></span><span class="num">10.7&times;</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:17.6%"></i></span><span class="num">14.1&times;</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">edgecms</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:25.5%"></i></span><span class="num">20.4&times;</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:32.8%"></i></span><span class="num">26.2&times;</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">edgecms-saas</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:65.1%"></i></span><span class="num">52.1&times;</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:83.4%"></i></span><span class="num">66.7&times;</span></div>
+      </div></div>
+      <p class="cap">Excalidraw is the weakest result for bloodcg, at 10.7&times;, and it is also the
+      corpus where bloodcg answers with the most rows (1,960). Higher scope costs more bytes; that is
+      the trade, not a rounding error.</p>
+    </div>
+
+    <div class="scroll">
+      <table>
+        <caption>Complete workload cost in bytes (primary) and estimated tokens (secondary, dense source at ~2.25 bytes/token). bloodcg total = full paginated response + source bytes read. Scope column repeats the share of grep hits the same seeds returned.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Corpus</th>
+            <th scope="col">bloodcg total</th>
+            <th scope="col">≈ tokens</th>
+            <th scope="col">sharp grep</th>
+            <th scope="col">ratio</th>
+            <th scope="col">grep + whole file</th>
+            <th scope="col">ratio</th>
+            <th scope="col">scope covered</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="name">zod</td><td>120,732&nbsp;B</td><td>~54k</td><td>5,519,551&nbsp;B</td><td class="good">45.7&times;</td><td>7,098,455&nbsp;B</td><td>58.8&times;</td><td>5%</td></tr>
+          <tr><td class="name">cf-saas</td><td>102,904&nbsp;B</td><td>~46k</td><td>3,148,754&nbsp;B</td><td class="good">30.6&times;</td><td>4,288,623&nbsp;B</td><td>41.7&times;</td><td>12%</td></tr>
+          <tr><td class="name">excalidraw</td><td>1,615,427&nbsp;B</td><td>~718k</td><td>17,214,963&nbsp;B</td><td class="good">10.7&times;</td><td>22,710,597&nbsp;B</td><td>14.1&times;</td><td>13%</td></tr>
+          <tr><td class="name">edgecms</td><td>433,519&nbsp;B</td><td>~193k</td><td>8,841,075&nbsp;B</td><td class="good">20.4&times;</td><td>11,369,223&nbsp;B</td><td>26.2&times;</td><td>23%</td></tr>
+          <tr><td class="name">edgecms-saas</td><td>514,980&nbsp;B</td><td>~229k</td><td>26,836,431&nbsp;B</td><td class="good">52.1&times;</td><td>34,371,457&nbsp;B</td><td>66.7&times;</td><td>8%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">Token figures are derived, not measured: bytes ÷ 2.25. Bytes are the primary
+    measurement. The <code>scope covered</code> column is the same data as the <a href="#scope">scope
+    table</a> below and is the reason the ratio column should not be read alone.</p>
+  </div>
+</section>
+
+<section id="scope">
+  <div class="wrap">
+    <p class="eyebrow">Scope</p>
+    <h2>What each tool actually returned for the same seeds</h2>
+    <p>bloodcg's full-scope <code>refs</code> answer, counted in rows, against the number of hits
+    <code>grep -rnw</code> produced for the same six seeds in the same corpus. The rail is grep's
+    100%; a short bar means bloodcg returned far fewer, more selective rows — which is where most of
+    the byte saving comes from, and it is a real limitation as well as a feature.</p>
+
+    <div class="chart" role="img" aria-label="Horizontal grouped bar chart on a 0 to 25 percent axis. Share of grep hits covered. zod bloodcg 5 percent, codegraph 2 percent; cf-saas 12 and 3; excalidraw 13 and 1; edgecms 23 and 3; edgecms-saas 8 and 0.4." style="--step:20%">
+      <div class="chart-head">
+        <span class="t">Share of the grep hit set answered</span>
+        <span class="ax">Axis: 0&ndash;25%, gridlines every 5%</span>
+      </div>
+      <div class="legend">
+        <span><i class="s1"></i>bloodcg rows ÷ grep hits</span>
+        <span><i class="s2"></i>codegraph focus-mentions ÷ grep hits</span>
+      </div>
+
+      <div class="crow"><span class="cat">zod</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:20%"></i></span><span class="num">5%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:8%"></i></span><span class="num">2%</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">cf-saas</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:48%"></i></span><span class="num">12%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:12%"></i></span><span class="num">3%</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">excalidraw</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:52%"></i></span><span class="num">13%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:4%"></i></span><span class="num">1%</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">edgecms</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:92%"></i></span><span class="num">23%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:12%"></i></span><span class="num">3%</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">edgecms-saas</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:32%"></i></span><span class="num">8%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:1.6%"></i></span><span class="num">0.4%</span></div>
+      </div></div>
+    </div>
+
+    <div class="scroll">
+      <table>
+        <caption>Exact row and hit counts behind the chart. Rows are bloodcg's complete, paginated answer; hits are textual matches.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Corpus</th>
+            <th scope="col">bloodcg rows</th>
+            <th scope="col">grep hits</th>
+            <th scope="col">share</th>
+            <th scope="col">codegraph mentions</th>
+            <th scope="col">share</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="name">zod</td><td>216</td><td>4,225</td><td>5%</td><td>69</td><td>2%</td></tr>
+          <tr><td class="name">cf-saas</td><td>281</td><td>2,419</td><td>12%</td><td>79</td><td>3%</td></tr>
+          <tr><td class="name">excalidraw</td><td>1,960</td><td>15,589</td><td>13%</td><td>126</td><td>1%</td></tr>
+          <tr><td class="name">edgecms</td><td>1,485</td><td>6,384</td><td>23%</td><td>168</td><td>3%</td></tr>
+          <tr><td class="name">edgecms-saas</td><td>1,393</td><td>18,557</td><td>8%</td><td>83</td><td>0.4%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <p>codegraph's share is computed from <b>how many times its answer names the focus symbol</b>,
+      because its output carries no row count and no completeness signal — mention-count is the only
+      scope measure its response supports. Treat that column as weaker evidence than the bloodcg one,
+      not as an equivalent measurement.</p>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <p class="eyebrow">Recall</p>
+    <h2>Against a parsed ground truth, before and after this session's fixes</h2>
+    <p><code>bench/occs.js</code> parses each corpus with the TypeScript compiler API and classifies
+    every occurrence of each seed by syntactic role, marking the ones that are locally shadowed.
+    Occurrences whose role is <code>call</code>, <code>value-ref</code>, <code>type-ref</code>,
+    <code>jsx-tag</code>, <code>import-ref</code> or <code>export-ref</code>, and which are not
+    shadowed, are the ground truth. A bloodcg site counts as found when it lands within three lines
+    of a true reference in the same file.</p>
+    <p><b>This ground truth is syntactic, not semantic.</b> It comes from the TypeScript parser, not
+    from a type-checker, so it can include occurrences a type-aware tool would legitimately exclude —
+    and it will disagree with bloodcg about shadowing and re-export cases.</p>
+
+    <div class="chart" role="img" aria-label="Horizontal grouped bar chart, 0 to 100 percent axis, recall before and after. zod 1 percent before, 76 after; cf-saas 30 before, 71 after; excalidraw 15 before, 99 after; edgecms 8 before, 88 after; edgecms-saas 14 before, 99 after.">
+      <div class="chart-head">
+        <span class="t">Recall of parsed true references</span>
+        <span class="ax">Axis: 0&ndash;100%, gridlines every 25%</span>
+      </div>
+      <div class="legend">
+        <span><i class="s2"></i>before</span>
+        <span><i class="s1"></i>after</span>
+      </div>
+
+      <div class="crow"><span class="cat">zod</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:1%"></i></span><span class="num">1%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:76%"></i></span><span class="num">76%</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">cf-saas</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:30%"></i></span><span class="num">30%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:71%"></i></span><span class="num">71%</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">excalidraw</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:15%"></i></span><span class="num">15%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:99%"></i></span><span class="num">99%</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">edgecms</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:8%"></i></span><span class="num">8%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:88%"></i></span><span class="num">88%</span></div>
+      </div></div>
+      <div class="crow"><span class="cat">edgecms-saas</span><div class="plot">
+        <div class="pair"><span class="rail"><i class="bar s2" style="width:14%"></i></span><span class="num">14%</span></div>
+        <div class="pair"><span class="rail"><i class="bar s1" style="width:99%"></i></span><span class="num">99%</span></div>
+      </div></div>
+    </div>
+
+    <div class="scroll">
+      <table>
+        <caption>Found ÷ true references, per corpus, with the raw counts.</caption>
+        <thead>
+          <tr><th scope="col">Corpus</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">True refs</th><th scope="col">Found</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="name">zod</td><td>1%</td><td class="good">76%</td><td>267</td><td>202</td></tr>
+          <tr><td class="name">cf-saas</td><td>30%</td><td class="good">71%</td><td>346</td><td>245</td></tr>
+          <tr><td class="name">excalidraw</td><td>15%</td><td class="good">99%</td><td>1,841</td><td>1,829</td></tr>
+          <tr><td class="name">edgecms</td><td>8%</td><td class="good">88%</td><td>1,280</td><td>1,128</td></tr>
+          <tr><td class="name">edgecms-saas</td><td>14%</td><td class="good">99%</td><td>1,394</td><td>1,378</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What was fixed</h3>
+    <p>Three specific defects in the indexer explained most of the gap:</p>
+    <ul>
+      <li><b>Same-file overloads were treated as ambiguous.</b> When two declarations of the same name
+      lived in one file, every reference to either was marked ambiguous and dropped from the answer.
+      Overloads are the normal shape of a TypeScript API, so this removed most of the references on
+      the heavily-overloaded corpora.</li>
+      <li><b><code>tsconfig</code> <code>paths</code> aliases were never resolved.</b> An import written
+      through a path alias resolved to nothing, so anything reached through an alias was invisible to
+      <code>callers</code>, <code>refs</code> and <code>context</code> — which is how most of these
+      codebases write their internal imports.</li>
+      <li><b>Import sites pointed at the keyword rather than the identifier.</b> The recorded byte
+      offset landed on <code>import</code> instead of on the imported name, so import references
+      failed the proximity test and read as misses even when the edge itself was correct.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="verified">
+  <div class="wrap">
+    <p class="eyebrow">Pointer integrity</p>
+    <h2>Every published corpus passes pointer verification</h2>
+    <p>bloodcg returns offsets, so an answer is only useful if the offsets are right. For every
+    published corpus: each returned symbol span contains its symbol, and each returned site
+    references it within 256&nbsp;B. <code>bench/task_bench.py</code> checks this on every run and
+    exits non-zero if a single pointer fails — a pointer that does not resolve is a failed run, not a
+    footnote.</p>
+    <div class="scroll">
+      <table>
+        <caption>Spans and sites that resolved to their claimed symbol, out of all spans and sites checked.</caption>
+        <thead>
+          <tr><th scope="col">Corpus</th><th scope="col">Symbol spans</th><th scope="col">Reference sites</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="name">zod</td><td>294 / 294</td><td>273 / 273</td></tr>
+          <tr><td class="name">excalidraw</td><td>5,663 / 5,663</td><td>5,585 / 5,585</td></tr>
+          <tr><td class="name">cf-saas</td><td>130 / 130</td><td>272 / 272</td></tr>
+          <tr><td class="name">edgecms</td><td>246 / 246</td><td>1,291 / 1,291</td></tr>
+          <tr><td class="name">edgecms-saas</td><td>1,477 / 1,477</td><td>1,449 / 1,449</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="latency">
+  <div class="wrap">
+    <p class="eyebrow">Latency &amp; memory</p>
+    <h2>Sub-millisecond answers at a few megabytes resident</h2>
+    <div class="tiles">
+      <div class="tile"><span class="n">0.25&ndash;0.58 <em>ms</em></span><span class="k">bloodcg, per MCP call</span></div>
+      <div class="tile"><span class="n">27.75&ndash;106.15 <em>ms</em></span><span class="k">codegraph 1.6.0, per MCP call</span></div>
+      <div class="tile"><span class="n">3.2&ndash;5.2 <em>MB</em></span><span class="k">bloodcg resident</span></div>
+      <div class="tile"><span class="n">131&ndash;497 <em>MB</em></span><span class="k">codegraph resident</span></div>
+    </div>
+    <p>The ranges span the five corpora; the per-corpus figures are below. Latency and RSS are
+    measured by <code>bench/agent_bench.py</code> against a warm, already-built index — they describe
+    the answer path, not indexing, which is covered in the <a href="#index">indexing</a> table.</p>
+    <div class="scroll">
+      <table>
+        <caption>Per MCP call, resident set size in decimal MB. bloodcg's surface is one listed tool, <code>bloodcg_query</code>, plus three unlisted aliases.</caption>
+        <thead>
+          <tr><th scope="col">Corpus</th><th scope="col">bloodcg ms/call</th><th scope="col">bloodcg RSS</th><th scope="col">codegraph ms/call</th><th scope="col">codegraph RSS</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="name">zod</td><td>0.34</td><td>3.8&nbsp;MB</td><td>40.40</td><td>457.0&nbsp;MB</td></tr>
+          <tr><td class="name">cf-saas</td><td>0.25</td><td>3.2&nbsp;MB</td><td>27.75</td><td>407.5&nbsp;MB</td></tr>
+          <tr><td class="name">excalidraw</td><td>0.58</td><td>5.2&nbsp;MB</td><td>60.37</td><td>131.0&nbsp;MB</td></tr>
+          <tr><td class="name">edgecms</td><td>0.54</td><td>4.3&nbsp;MB</td><td>60.23</td><td>473.3&nbsp;MB</td></tr>
+          <tr><td class="name">edgecms-saas</td><td>0.41</td><td>5.2&nbsp;MB</td><td>106.15</td><td>497.4&nbsp;MB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">Responses paginate with a resumable cursor under a 4&nbsp;KB cap, so a large answer
+    costs several calls rather than one oversized one; the byte totals above count every page.</p>
+  </div>
+</section>
+
+<section id="competitor">
+  <div class="wrap">
+    <p class="eyebrow">Competitor</p>
+    <h2>bloodcg is not uniformly cheaper than codegraph</h2>
+    <p>The competitor column is codegraph 1.6.0 (<code>@colbymchenry/codegraph</code>), driven through
+    its MCP <code>codegraph_explore</code> tool, billed on the same basis as bloodcg — response bytes
+    plus the source an agent must read to act on them. On four of the five corpora bloodcg is cheaper
+    by <b>1.3&times; to 6.8&times;</b>. On excalidraw it is <b>not</b>: codegraph returns
+    731,391&nbsp;B against bloodcg's 1,615,427&nbsp;B, about 0.5&times; bloodcg's cost.</p>
+
+    <div class="scroll">
+      <table>
+        <caption>Bytes for the same workload, with the scope each tool answered at. A cheaper row here can simply be a narrower answer there. In the ratio column, above 1&times; means bloodcg cost less.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Corpus</th>
+            <th scope="col">bloodcg total</th>
+            <th scope="col">codegraph total</th>
+            <th scope="col">codegraph ÷ bloodcg bytes</th>
+            <th scope="col">bloodcg scope</th>
+            <th scope="col">codegraph scope</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="name">zod</td><td>120,732&nbsp;B</td><td>815,804&nbsp;B</td><td class="good">6.8&times;</td><td>216 rows (5%)</td><td>69 mentions (2%)</td></tr>
+          <tr><td class="name">cf-saas</td><td>102,904&nbsp;B</td><td>502,382&nbsp;B</td><td class="good">4.9&times;</td><td>281 rows (12%)</td><td>79 mentions (3%)</td></tr>
+          <tr><td class="name">excalidraw</td><td>1,615,427&nbsp;B</td><td>731,391&nbsp;B</td><td class="bad">0.5&times; (bloodcg costlier)</td><td>1,960 rows (13%)</td><td>126 mentions (1%)</td></tr>
+          <tr><td class="name">edgecms</td><td>433,519&nbsp;B</td><td>688,767&nbsp;B</td><td class="good">1.6&times;</td><td>1,485 rows (23%)</td><td>168 mentions (3%)</td></tr>
+          <tr><td class="name">edgecms-saas</td><td>514,980&nbsp;B</td><td>668,608&nbsp;B</td><td class="good">1.3&times;</td><td>1,393 rows (8%)</td><td>83 mentions (0.4%)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <p><b>The excalidraw row is scope, not efficiency.</b> codegraph's refs answer names the focus
+      symbol 126 times against the same 15,589 grep hits (1%), where bloodcg answers with 1,960 rows
+      (13%). It is cheaper because it says less. Because its output carries no row count and no
+      completeness signal, an agent cannot tell the difference from the response itself — which is an
+      argument about output contract, not only about price. Read the win as a narrower answer, and
+      read the 1% as unproven rather than as a measured recall.</p>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <p class="eyebrow">Limits</p>
+    <h2>What these numbers do not say</h2>
+    <p>Six things a reader should hold against every figure above. They are printed here in full
+    because a benchmark page that omits them is not worth trusting.</p>
+    <ol class="constraints">
+      <li><b>Edges are lexer-derived, not compiler-verified.</b>
+      bloodcg's call and reference edges come from lexical analysis with name/FQN matching. It does not
+      run a type-checker. Every bloodcg response carries a line saying so. Nothing here implies
+      compiler-verified correctness, and none of this means bloodcg replaces <code>grep</code> for
+      plain-text search — strings, comments, config and generated files are outside what it answers.</li>
+
+      <li><b>A second language was tested and is excluded.</b>
+      A large source tree written in Blood was indexed and run through the same harness. It
+      <b>failed pointer verification and exited non-zero</b>, and the failure is undiagnosed. No
+      measurement of any kind from that run — index size, build time, bytes, rows, recall — appears
+      anywhere on this page. bloodcg's coverage of languages other than TypeScript/JavaScript is
+      <b>unverified</b>.</li>
+
+      <li><b>Recall is measured syntactically, not semantically.</b>
+      The ground truth is the TypeScript <b>parser</b>'s classification of each occurrence by
+      syntactic role, with local shadowing marked — not a type-checker. It is a reasonable proxy and it
+      is not the same question as "did bloodcg find every reference that resolves to this symbol".</li>
+
+      <li><b>One machine, one session, no repeat runs published.</b>
+      Every figure here was produced on a single macOS arm64 machine in a single session, against the
+      blood 0.0.29 binary <code>#c8e66b85</code>. No run was repeated on other hardware or averaged
+      across machines.
+      Timings and RSS are not expected to transfer to other hardware, other load, or other Node or OS
+      versions. Byte counts are more portable than the millisecond columns.</li>
+
+      <li><b>Three of the five corpora cannot be named.</b>
+      The provenance of <code>cf-saas</code>, <code>edgecms</code> and <code>edgecms-saas</code> is not
+      established, so they appear as private working trees labelled by local directory name. Their raw
+      per-seed output is not published either. Only <code>zod</code> and <code>excalidraw</code> are
+      public projects a reader can fetch and re-run against.</li>
+
+      <li><b>No testimonial, no logo, no headline multiplier.</b>
+      There are no customer quotes, no adoption claims, and no "up to 67&times;" figure on this page. The
+      66.7&times; cell exists — it is one corpus against one specific grep baseline, and the per-corpus
+      range against that baseline is 14.1&times; to 66.7&times;. The strongest defensible claim from the
+      primary comparison is the range stated next to its scope: <b>10.7&times; to 52.1&times; fewer bytes,
+      answering 5&ndash;23% of the grep hit set.</b></li>
+    </ol>
+  </div>
+</section>
+
+<section id="reproduce">
+  <div class="wrap">
+    <p class="eyebrow">Reproduce</p>
+    <h2>How to re-measure this</h2>
+    <p>Build the binary with the pinned toolchain, index a corpus, then run the harnesses. The Blood
+    toolchain is pinned at 0.0.29 because the default 0.0.30 rejects <code>package.lock</code>.</p>
+    <pre><code>~/.blood/toolchains/v0.0.29/blood build -o /tmp/bc29/bin   # blood 0.0.29, #c8e66b85
+# do not run `blood pkg update` or `blood toolchain use`</code></pre>
+
+    <h3>Harness files</h3>
+    <ul class="files">
+      <li><b>bench/task_bench.py</b><span>Mixed agent workload: six task types as dependency chains, the read model, both grep baselines, the codegraph comparison. Writes the cost and scope tables. <b>Exits non-zero if pointer verification fails.</b></span></li>
+      <li><b>bench/recall_bench.py</b><span>Recall against the parsed ground truth; imports seed selection and name resolution from <code>task_bench.py</code>.</span></li>
+      <li><b>bench/occs.js</b><span>Occurrence classifier: parses the corpus with the TypeScript compiler API and buckets every occurrence of each name by syntactic role, marking local shadowing.</span></li>
+      <li><b>bench/agent_bench.py</b><span>CLI and MCP surface, per-call latency, RSS, output-contract checks. Source of the latency and memory figures.</span></li>
+      <li><b>bench/perf_bench.py</b><span>Query and build performance against codegraph; supplies the MCP <code>Rpc</code> client used by <code>task_bench.py</code>.</span></li>
+      <li><b>bench/bloodindex.py</b><span>Reader for the binary index format, used by <code>perf_bench.py</code> and <code>agent_bench.py</code>.</span></li>
+    </ul>
+
+    <h3>Commands</h3>
+    <pre><code># cost, scope, codegraph comparison, pointer verification
+python3 bench/task_bench.py --bin /tmp/bc29/bin --index /tmp/large-bc29.idx \
+    --corpus /tmp/cgcorpus/large --cg-corpus /tmp/cgcorpus/large-cg \
+    --seeds 6 --out /tmp/task-large.json
+
+# recall against the TypeScript-parser ground truth
+TS_DIR=/tmp/tsparse python3 bench/recall_bench.py --bin /tmp/bc29/bin \
+    --index /tmp/large-bc29.idx --corpus /tmp/cgcorpus/large --seeds 6
+
+# latency, RSS, output-contract checks
+python3 bench/agent_bench.py --bin /tmp/bc29/bin --index /tmp/large-bc29.idx \
+    --corpus /tmp/cgcorpus/large --queries 10 --out /tmp/agent-large.json</code></pre>
+    <p class="cap"><code>--cg-corpus</code> is the codegraph-built view of the same tree; omit it to
+    skip the competitor column. <code>TS_DIR</code> is the directory holding
+    <code>node_modules/typescript</code>. <code>recall_bench.py</code> has no
+    <code>--cg-corpus</code> flag by design — the ground truth is derived from the corpus text alone.
+    The corpora and indexes used for this page lived under <code>/tmp</code> and are not published; the
+    numbers cited here are the ones the page's
+    <a href="data/results.json">data/results.json</a> carries.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>bloodcg</b> — code-graph queries for coding agents, written in Blood.</p>
+    <p>All figures measured 2027-01-01 on one macOS arm64 machine in one session, against the
+    blood 0.0.29 binary <code>#c8e66b85</code>. Edges are lexer-derived and name/FQN-matched, not
+    compiler-verified. The machine-readable dataset behind every table is
+    <a href="data/results.json">data/results.json</a>. This page loads no external assets: no
+    analytics, no CDN, no remote fonts, so it renders offline and sends visitors nothing.</p>
+  </div>
+</footer>
+</body>
+</html>
