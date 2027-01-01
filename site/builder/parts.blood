@@ -1,0 +1,414 @@
+/// Rendered building blocks for the static page: the inline markup the prose uses, plus the table,
+/// chart, tile and list shapes the checker knows to audit. Nothing here computes a figure; the
+/// callers pass strings derived in data.blood.
+///
+/// Every input is taken by read, not `move`: these helpers are called from inside View closures, and
+/// a Blood closure may not move a captured value, so each helper clones what it stores.
+namespace cg_site
+
+priv const BT: str = "\u{60}"
+priv const ST: str = "*"
+priv const NBSP: str = "\u{a0}"
+
+/// Inline markup for authored prose: `code`, *bold* and [text](url). Those markers have no other use
+/// in this copy, so a sentence stays a sentence instead of becoming a list of nodes. Text between
+/// markers goes through View.text, so it is escaped.
+priv fn inline_into(mut v: web.View<web.NoMsg>, s: str) {
+    let i: u64 = 0u64
+    let run: u64 = 0u64
+    while i < s.len() {
+        if !ascii_at(s, i) { i = i + 1u64; continue }
+        let b = s[i..i + 1u64].clone()
+        if b == BT || b == ST {
+            if i > run { v.text(s[run..i].clone()) }
+            let open = marker_run(s, i, b.clone())
+            let close = index_of(s, b.clone(), i + open)
+            let body = s[(i + open)..close].clone()
+            if b == BT {
+                v.code { v => v.text(body.clone()) }
+            } else if open > 1u64 {
+                v.strong { v => v.text(body.clone()) }
+            } else {
+                v.em { v => v.text(body.clone()) }
+            }
+            i = close + marker_run(s, close, b.clone())
+            run = i
+        } else if b == "[" {
+            let mid = index_of(s, "]", i + 1u64)
+            let close = index_of(s, ")", mid + 2u64)
+            if mid >= s.len() || close >= s.len() {
+                v.text(s[run..s.len()].clone())
+                return
+            }
+            if i > run { v.text(s[run..i].clone()) }
+            let label = s[(i + 1u64)..mid].clone()
+            let url = s[(mid + 2u64)..close].clone()
+            v.a(url) { v => inline_into(mut v, label.clone()) }
+            i = close + 1u64
+            run = i
+        } else {
+            i = i + 1u64
+        }
+    }
+    if s.len() > run { v.text(s[run..s.len()].clone()) }
+}
+
+/// The copy has em-dashes, multiplication signs and curly quotes in it, and slicing a multi-byte
+/// character traps, so every byte-wise scan steps only over single-byte positions. All markup
+/// characters are ASCII, so a non-single-byte position is always ordinary text.
+priv fn ascii_at(s: str, i: u64) -> bool {
+    s.is_char_boundary(i) && s.is_char_boundary(i + 1u64)
+}
+
+/// How many copies of the marker start at `i`: `**x**` is one bold span, `*x*` is emphasis, and a
+/// scanner that only stepped one byte would open and close an empty element around every asterisk.
+priv fn marker_run(s: str, i: u64, m: str) -> u64 {
+    let n: u64 = 0u64
+    while i + n < s.len() && ascii_at(s, i + n) && s[(i + n)..(i + n + 1u64)] == m {
+        n = n + 1u64
+    }
+    n
+}
+
+priv fn index_of(s: str, needle: str, from: u64) -> u64 {
+    let i = from
+    while i + needle.len() <= s.len() {
+        if ascii_at(s, i) && s[i..i + needle.len()] == needle { return i }
+        i = i + 1u64
+    }
+    s.len()
+}
+
+// ── text blocks ───────────────────────────────────────────────────────────────
+
+priv fn para(mut v: web.View<web.NoMsg>, s: str) {
+    v.p { v => inline_into(mut v, s.clone()) }
+}
+
+priv fn cap(mut v: web.View<web.NoMsg>, s: str) {
+    v.p { v =>
+        v.class("cap")
+        inline_into(mut v, s.clone())
+    }
+}
+
+priv fn callout(mut v: web.View<web.NoMsg>, s: str) {
+    v.div { v =>
+        v.class("callout")
+        v.p { v => inline_into(mut v, s.clone()) }
+    }
+}
+
+/// Scope badges: the caveat that belongs with a figure, printed beside it in a few words instead of a
+/// paragraph below it.
+priv fn chips(mut v: web.View<web.NoMsg>, items: Vec<str>) {
+    v.div { v =>
+        v.class("chips")
+        for i in 0..items.len() {
+            v.span { v =>
+                v.class("chip")
+                inline_into(mut v, items[i].clone())
+            }
+        }
+    }
+}
+
+priv fn code_block(mut v: web.View<web.NoMsg>, body: str) {
+    let text = strip_lead_nl(body)
+    v.pre { v =>
+        v.code { v => v.text(text.clone()) }
+    }
+}
+
+/// Triple-quoted blocks start and end on their own lines; those newlines are source, not output.
+priv fn strip_lead_nl(s: str) -> str {
+    let out = if nl_at(s, 0u64) { s[1..s.len()].clone() } else { s.clone() }
+    let last = if out.len() > 0u64 { out.len() - 1u64 } else { 0u64 }
+    if nl_at(out, last) { return out[0..last].clone() }
+    out
+}
+
+priv fn nl_at(s: str, i: u64) -> bool {
+    i < s.len() && ascii_at(s, i) && s[i..i + 1u64] == "\n"
+}
+
+/// A band with its kicker and heading; `lede` may be empty.
+priv fn band(mut v: web.View<web.NoMsg>, id: str, eye: str, title: str,
+    lede: str, body: (mut web.View<web.NoMsg>) -> ()) {
+    v.section { v =>
+        v.id(id.clone())
+        v.class("band")
+        v.div { v =>
+            v.class("wrap")
+            v.p { v =>
+                v.class("eyebrow")
+                v.text(eye.clone())
+            }
+            v.h2 { v => inline_into(mut v, title.clone()) }
+            if lede != "" { para(mut v, lede.clone()) }
+            body(mut v)
+        }
+    }
+}
+
+// ── tables ────────────────────────────────────────────────────────────────────
+
+pub struct Cell {
+    pub text: str
+    pub cls: str
+}
+
+priv fn td(s: str) -> Cell { Cell { text: s.clone(), cls: "".clone() } }
+priv fn td_c(s: str, cls: str) -> Cell { Cell { text: s.clone(), cls: cls.clone() } }
+
+/// Byte counts and units joined with a non-breaking space, so a figure never splits across lines.
+priv fn unit_b(n: u64) -> str { "${group(n)}${NBSP}B" }
+priv fn unit_mb(s: str) -> str { "${s}${NBSP}MB" }
+priv fn unit_s(s: str) -> str { "${s}${NBSP}s" }
+priv fn unit_x(s: str) -> str { "${s}×" }
+
+priv fn table(mut v: web.View<web.NoMsg>, caption: str, heads: Vec<str>, rows: Vec<Vec<Cell>>) {
+    v.div { v =>
+        v.class("scroll")
+        v.table { v =>
+            v.el("caption", { c => inline_into(mut c, caption.clone()) })
+            v.thead { v =>
+                v.tr { v =>
+                    for h in 0..heads.len() {
+                        let label = heads[h].clone()
+                        v.th { v =>
+                            v.attr("scope", "col")
+                            v.text(label.clone())
+                        }
+                    }
+                }
+            }
+            v.tbody { v =>
+                for r in 0..rows.len() {
+                    let row = rows[r]
+                    v.tr { v =>
+                        for i in 0..row.len() {
+                            let cls = row[i].cls.clone()
+                            let text = row[i].text.clone()
+                            v.td { v =>
+                                if cls != "" { v.class(cls.clone()) }
+                                inline_into(mut v, text.clone())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── charts ────────────────────────────────────────────────────────────────────
+
+pub struct Bar {
+    pub cls: str
+    pub value: f64
+    pub label: str
+}
+
+pub struct BarGroup {
+    pub cat: str
+    pub bars: Vec<Bar>
+}
+
+pub struct Legend {
+    pub cls: str
+    pub text: str
+}
+
+priv fn bar(cls: str, value: f64, label: str) -> Bar {
+    Bar { cls: cls.clone(), value: value, label: label.clone() }
+}
+
+/// A horizontal bar chart whose axis is stated in the markup and whose every bar carries its own
+/// printed value, so the picture and the number cannot drift apart. `aria` describes the whole chart
+/// because a screen reader gets the table below it, not this.
+priv fn chart(mut v: web.View<web.NoMsg>, title: str, aria: str, ax: Axis,
+    unit: str, legend: Vec<Legend>, groups: Vec<BarGroup>, note: str) {
+    v.div { v =>
+        v.class("chart")
+        v.attr("role", "img")
+        v.aria_label(aria.clone())
+        v.attr("style", "--step:${100u64 / ax.ticks}%")
+        v.div { v =>
+            v.class("chart-head")
+            v.span { v =>
+                v.class("t")
+                v.text(title.clone())
+            }
+            v.span { v =>
+                v.class("ax")
+                v.text("Axis: 0–${ax.max}${unit.clone()}, gridlines every ${ax.step}${unit.clone()}")
+            }
+        }
+        v.div { v =>
+            v.class("legend")
+            for i in 0..legend.len() {
+                let cls = legend[i].cls.clone()
+                let text = legend[i].text.clone()
+                v.span { v =>
+                    v.el("i", { e => e.class(cls.clone()) })
+                    inline_into(mut v, text.clone())
+                }
+            }
+        }
+        for g in 0..groups.len() {
+            let cat = groups[g].cat.clone()
+            v.div { v =>
+                v.class("crow")
+                v.span { v =>
+                    v.class("cat")
+                    v.text(cat.clone())
+                }
+                v.div { v =>
+                    v.class("plot")
+                    for b in 0..groups[g].bars.len() {
+                        let cls = groups[g].bars[b].cls.clone()
+                        let w = bar_w(groups[g].bars[b].value, ax.max)
+                        let label = groups[g].bars[b].label.clone()
+                        v.div { v =>
+                            v.class("pair")
+                            v.span { v =>
+                                v.class("rail")
+                                v.el("i", { c =>
+                                    c.class("bar ${cls.clone()}")
+                                    c.attr("style", "width:${w.clone()}%")
+                                })
+                            }
+                            v.span { v =>
+                                v.class("num")
+                                v.text("${label.clone()}${unit.clone()}")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if note != "" { cap(mut v, note.clone()) }
+    }
+}
+
+// ── tiles and lists ───────────────────────────────────────────────────────────
+
+pub struct Tile {
+    pub n: str
+    pub k: str
+}
+
+priv fn tile(n: str, k: str) -> Tile { Tile { n: n.clone(), k: k.clone() } }
+
+priv fn tiles(mut v: web.View<web.NoMsg>, items: Vec<Tile>) {
+    v.div { v =>
+        v.class("tiles")
+        for i in 0..items.len() {
+            let n = items[i].n.clone()
+            let k = items[i].k.clone()
+            v.div { v =>
+                v.class("tile")
+                v.span { v =>
+                    v.class("n")
+                    inline_into(mut v, n.clone())
+                }
+                v.span { v =>
+                    v.class("k")
+                    inline_into(mut v, k.clone())
+                }
+            }
+        }
+    }
+}
+
+priv fn ordered(mut v: web.View<web.NoMsg>, cls: str, items: Vec<str>) {
+    v.ol { v =>
+        v.class(cls.clone())
+        for i in 0..items.len() {
+            let s = items[i].clone()
+            v.li { v => inline_into(mut v, s.clone()) }
+        }
+    }
+}
+
+priv fn bulleted(mut v: web.View<web.NoMsg>, cls: str, items: Vec<str>) {
+    v.ul { v =>
+        if cls != "" { v.class(cls.clone()) }
+        for i in 0..items.len() {
+            let s = items[i].clone()
+            v.li { v => inline_into(mut v, s.clone()) }
+        }
+    }
+}
+
+pub struct FileRow {
+    pub path: str
+    pub note: str
+}
+
+priv fn file_list(mut v: web.View<web.NoMsg>, items: Vec<FileRow>) {
+    v.ul { v =>
+        v.class("files")
+        for i in 0..items.len() {
+            let path = items[i].path.clone()
+            let note = items[i].note.clone()
+            v.li { v =>
+                v.strong { v => v.text(path.clone()) }
+                v.span { v => inline_into(mut v, note.clone()) }
+            }
+        }
+    }
+}
+
+pub struct Step {
+    pub title: str
+    pub body: str
+    pub code: str
+    pub note: str
+}
+
+priv fn steps(mut v: web.View<web.NoMsg>, items: Vec<Step>) {
+    v.ol { v =>
+        v.class("steps")
+        for i in 0..items.len() {
+            let st = items[i]
+            v.li { v =>
+                v.h3 { v => v.text(st.title.clone()) }
+                if st.body != "" { para(mut v, st.body.clone()) }
+                if st.code != "" { code_block(mut v, st.code.clone()) }
+                if st.note != "" { cap(mut v, st.note.clone()) }
+            }
+        }
+    }
+}
+
+priv fn h3s(mut v: web.View<web.NoMsg>, s: str) {
+    v.h3 { v => v.text(s.clone()) }
+}
+
+// ── islands ───────────────────────────────────────────────────────────────────
+
+/// Mounts an exhibit: the builder runs the island's own state decoder and draw function to emit the
+/// server-side markup, and the same module re-attaches to it in the browser with `resume`. The state
+/// string is the numbers, inlined at build time from results.json, so nothing is fetched at view time
+/// and the static text and the animated text are one render.
+priv fn mount<S: std.Storable, IM: Copy + std.Storable>(
+    mut v: web.View<web.NoMsg>,
+    isl: Islands,
+    name: str,
+    boot: bool,
+    state: str,
+    new: fn(str) -> S,
+    draw: fn(S, mut web.View<IM>) -> (),
+) {
+    let spec = web.IslandSpec {
+        name: name.clone(),
+        src: isl.wasm.clone(),
+        trigger: if boot { .Load } else { .Visible },
+        entry: name.clone(),
+        state: state.clone(),
+        resume: true,
+    }
+    v.island_of<web.NoMsg, S, IM>(spec, new, draw)
+}

@@ -1,0 +1,254 @@
+/// Latency and memory exhibit: bloodcg's answer path against codegraph's, on one axis per metric so the
+/// two rails are comparable. The axis is printed above each pair because a rail without its axis is
+/// decoration.
+///
+/// The ratio between the two adjacent cells is printed as what it is — a quotient of two measured
+/// figures, not a third measurement — and both corpora stay visible whichever row is emphasised.
+namespace cg_app
+
+@derive(std.Json)
+pub struct LatRow {
+    pub corpus: str
+    pub ms: str
+    pub ms_pct: str
+    pub cms: str
+    pub cms_pct: str
+    pub ms_axis: str
+    pub rss: str
+    pub rss_pct: str
+    pub crss: str
+    pub crss_pct: str
+    pub rss_axis: str
+    pub ms_ratio: str
+    pub rss_ratio: str
+    pub qual: str
+}
+
+@derive(std.Json)
+pub struct LatInit {
+    pub rows: Vec<LatRow>
+    pub note: str
+}
+
+pub struct LatState {
+    pub init: LatInit
+    pub pose: Pose
+    pub total: u32
+    pub armed: bool
+    pub reduced: bool
+    pub focus: u32
+}
+
+@derive(Copy, Eq, Show)
+pub enum LatMsg {
+    Focus(u32)
+    Replay
+}
+
+priv const LAT_REQ_FRAME: u32 = 1u32
+priv const LAT_REQ_VISIBLE: u32 = 2u32
+priv const LAT_REQ_MEDIA: u32 = 3u32
+priv const LAT_ALL: u32 = 0u32
+
+pub fn lat_new(init: str) -> LatState {
+    let decoded = std.json.decode<LatInit>(init) ?? LatInit { rows: Vec<LatRow>.new(), note: "" }
+    let atoms: Vec<Atom> = []
+    for i in 0..decoded.rows.len() {
+        atoms.push(Atom { n: decoded.rows[i].ms.clone(), unit: " ms", k: "".clone(), q: "".clone() })
+    }
+    LatState {
+        init: decoded,
+        pose: Pose.done(),
+        total: cg_total(atoms),
+        armed: false,
+        reduced: false,
+        focus: LAT_ALL,
+    }
+}
+
+/// Hydration assumes the client's first draw equals the server's, so this only registers observers.
+pub fn lat_init(mut s: LatState, mut cmds: web.Cmds<LatMsg>) {
+    cmds.match_media(LAT_REQ_MEDIA, "(prefers-reduced-motion: reduce)")
+    cmds.observe_visible(LAT_REQ_VISIBLE, "")
+}
+
+pub fn lat_on(mut s: LatState, move msg: LatMsg, _ev: web.Event, mut cmds: web.Cmds<LatMsg>) -> bool {
+    match msg {
+        .Focus(i) => {
+            if i > s.init.rows.len().to_u32() { return false }
+            s.focus = i
+            true
+        }
+        .Replay => lat_arm(mut s, mut cmds),
+    }
+}
+
+priv fn lat_arm(mut s: LatState, mut cmds: web.Cmds<LatMsg>) -> bool {
+    s.armed = true
+    if s.reduced { return false }
+    Pose_run(mut s.pose, 1.2)
+    lat_request(mut s, mut cmds)
+    true
+}
+
+priv fn lat_request(mut s: LatState, mut cmds: web.Cmds<LatMsg>) {
+    if s.pose.moving { cmds.raf(LAT_REQ_FRAME) }
+}
+
+pub fn lat_notify(mut s: LatState, kind: u32, req_id: u32, payload: str, mut cmds: web.Cmds<LatMsg>) -> bool {
+    if kind == web.HOST_RAF.to_u32() && req_id == LAT_REQ_FRAME {
+        let fe = web.FrameEvent.parse(payload)
+        let moved = Pose_step(mut s.pose, cg_dt(fe.dt_ms), s.reduced)
+        lat_request(mut s, mut cmds)
+        return moved
+    }
+    if kind == web.HOST_MEDIA.to_u32() {
+        if req_id == LAT_REQ_MEDIA {
+            let on = payload.trim() == "1"
+            if on != s.reduced {
+                s.reduced = on
+                if on {
+                    s.pose = Pose.done()
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    if kind == web.HOST_VISIBLE.to_u32() {
+        let vv = web.VisibleEvent.parse(payload)
+        if vv.visible && !s.armed { return lat_arm(mut s, mut cmds) }
+        return false
+    }
+    false
+}
+
+pub fn lat_draw(s: LatState, mut v: web.View<LatMsg>) {
+    v.div { v =>
+        v.class("exhibit ex-lat")
+        v.attr("data-focus", "${s.focus}")
+        v.attr("style", Pose_style(s.pose))
+        v.attr("aria-label", "Milliseconds per MCP call and resident memory, bloodcg against codegraph")
+        lat_head(s, mut v)
+        let shown = cg_reveal(Pose_p(s.pose), s.total)
+        for i in 0..s.init.rows.len() {
+            lat_row(s, i, shown, mut v)
+        }
+        if s.init.note != "" {
+            v.p { v =>
+                v.class("ex-note")
+                v.text(s.init.note.clone())
+            }
+        }
+    }
+}
+
+priv fn lat_head(s: LatState, mut v: web.View<LatMsg>) {
+    v.div { v =>
+        v.class("ex-head")
+        v.p { v =>
+            v.class("ex-eye")
+            v.text("Per MCP call on a warm index · each pair on its own printed axis")
+        }
+        v.div { v =>
+            v.class("scrub")
+            v.attr("role", "group")
+            v.aria_label("Emphasise one corpus")
+            lat_btn(mut v, LAT_ALL, "Both", s.focus)
+            for i in 0..s.init.rows.len() {
+                lat_btn(mut v, (i + 1u64).to_u32(), s.init.rows[i].corpus.clone(), s.focus)
+            }
+            v.button { v =>
+                v.type_attr("button")
+                v.class("mini")
+                v.aria_label("Replay the latency sweep")
+                v.on_click(.Replay)
+                v.text("Replay")
+            }
+        }
+    }
+}
+
+priv fn lat_btn(mut v: web.View<LatMsg>, idx: u32, label: str, focus: u32) {
+    v.button { v =>
+        v.type_attr("button")
+        if focus == idx { v.class("mini on") } else { v.class("mini") }
+        v.attr("aria-pressed", if focus == idx { "true" } else { "false" })
+        v.on_click(.Focus(idx))
+        v.text(label.clone())
+    }
+}
+
+priv fn lat_row(s: LatState, i: u64, shown: u32, mut v: web.View<LatMsg>) {
+    let r = s.init.rows[i]
+    let p = s.pose
+    let dim = s.focus != LAT_ALL && s.focus != (i + 1u64).to_u32()
+    v.div { v =>
+        if dim { v.class("lrow dim") } else { v.class("lrow") }
+        v.attr("data-i", "${i}")
+        v.div { v =>
+            v.class("ltrack")
+            lat_metric("per call, ms · axis 0–${r.ms_axis}", mut v)
+            lat_pair("bloodcg", r.ms.clone(), Pose_len(p, std.num.parse_f32(r.ms_pct) ?? 0.0), "s1", mut v)
+            lat_pair("codegraph", r.cms.clone(), Pose_len(p, std.num.parse_f32(r.cms_pct) ?? 0.0), "s2", mut v)
+            lat_metric("resident, MB · axis 0–${r.rss_axis}", mut v)
+            lat_pair("bloodcg", r.rss.clone(), Pose_len(p, std.num.parse_f32(r.rss_pct) ?? 0.0), "s1", mut v)
+            lat_pair("codegraph", r.crss.clone(), Pose_len(p, std.num.parse_f32(r.crss_pct) ?? 0.0), "s2", mut v)
+            v.p { v =>
+                v.class("smeta")
+                v.text("${r.corpus} · ${r.ms_ratio}× faster · ${r.rss_ratio}× lighter — quotients of the cells above, not measurements")
+            }
+        }
+        cg_atom<LatMsg>(mut v, Atom {
+            n: r.ms.clone(),
+            unit: " ms",
+            k: "per MCP call, warm index".clone(),
+            q: r.qual.clone(),
+        }, lat_row_shown(s, i, shown))
+    }
+}
+
+/// The metric and its printed axis, above the two rails drawn against it. A rail without its axis is
+/// decoration, so the scale is printed rather than implied.
+priv fn lat_metric(text: str, mut v: web.View<LatMsg>) {
+    v.p { v =>
+        v.class("lmetric")
+        v.text(text)
+    }
+}
+
+/// One rail with its value printed at its end.
+priv fn lat_pair(who: str, value: str, pct: f32, tone: str, mut v: web.View<LatMsg>) {
+    let fill = if tone == "s1" { "lfill s1" } else { "lfill s2" }
+    v.div { v =>
+        v.class("lpair")
+        v.span { v =>
+            v.class("lcap")
+            v.text(who)
+        }
+        v.div { v =>
+            v.class("lrail")
+            v.div { v =>
+                v.class(fill)
+                v.attr("style", "width:${lat_pct_str(pct)}%")
+            }
+        }
+        v.span { v =>
+            v.class("lnum")
+            v.text(value)
+        }
+    }
+}
+
+priv fn lat_pct_str(p: f32) -> str {
+    std.text.fmt_f32_fixed(std.f32.clamp(p, 0.0, 100.0), 3u64)
+}
+
+priv fn lat_row_shown(s: LatState, i: u64, shown: u32) -> u32 {
+    let off: u32 = 0u32
+    for j in 0..i {
+        off += s.init.rows[j].ms.len().to_u32()
+    }
+    if shown <= off { return 0u32 }
+    shown - off
+}

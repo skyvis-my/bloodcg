@@ -1,0 +1,197 @@
+/// Recall and the two integrity/performance bands: pointer verification, latency and memory, and the
+/// competitor comparison that does not always favour bloodcg.
+namespace cg_site
+
+// ── recall ────────────────────────────────────────────────────────────────────
+
+priv fn sec_recall(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
+    band(mut v, "recall", "Recall",
+        "Against a parsed ground truth, before and after this session's fixes",
+        "",
+        { v =>
+            mount(mut v, isl, "recall", false, std.json.encode<cg_app.RecallInit>(isl.recall),
+                cg_app.recall_new, cg_app.recall_draw)
+            para(mut v, "`bench/occs.js` parses each corpus with the TypeScript compiler API and marks as ground truth every non-shadowed occurrence whose role is `call`, `value-ref`, `type-ref`, `jsx-tag`, `import-ref` or `export-ref`. A bloodcg site counts as found within three lines of it in the same file.")
+            para(mut v, "**Syntactic, not semantic:** the truth is ${ds.meta.recall_ground_truth}, so it can include occurrences a type-aware tool would legitimately exclude.")
+            let rows: Vec<Vec<Cell>> = []
+            for i in 0..ds.recall.len() {
+                let r = ds.recall[i]
+                rows.push([
+                    td_c(r.corpus.clone(), "name"),
+                    td("${r.before_pct}%"),
+                    td_c("${r.after_pct}%", "good"),
+                    td(group(r.true_refs)),
+                    td(group(r.found)),
+                ])
+            }
+            table(mut v, "Found ÷ true references, per corpus, with the raw counts.",
+                ["Corpus", "Before", "After", "True refs", "Found"], rows)
+            h3s(mut v, "What was fixed")
+            para(mut v, "Three indexer fixes; the split of the gain between them was not measured.")
+            bulleted(mut v, "ticks", [
+                "**Same-file overloads counted as ambiguous** — worst on the heavily-overloaded corpus, still its lower figure.",
+                "**`tsconfig` `paths` aliases never resolved** — anything through an alias was missing from `callers`, `refs` and `context`.",
+                "**Import sites pointed at the `import` keyword**, not the identifier, so they fell outside the three-line test.",
+            ])
+            cap(mut v, recall_cap(ds))
+        })
+}
+
+priv fn recall_groups(ds: Dataset) -> Vec<BarGroup> {
+    let out: Vec<BarGroup> = []
+    for i in 0..ds.recall.len() {
+        let r = ds.recall[i]
+        out.push(BarGroup {
+            cat: r.corpus.clone(),
+            bars: [
+                bar("s2", r.before_pct.to_f64(), "${r.before_pct}"),
+                bar("s1", r.after_pct.to_f64(), "${r.after_pct}"),
+            ],
+        })
+    }
+    out
+}
+
+priv fn recall_aria(ds: Dataset, ax: Axis) -> str {
+    let parts: Vec<str> = []
+    for i in 0..ds.recall.len() {
+        let r = ds.recall[i]
+        parts.push("${r.corpus} ${r.before_pct} percent before, ${r.after_pct} percent after")
+    }
+    "Horizontal grouped bar chart, 0 to ${ax.max} percent axis, recall before and after. ${and_list(parts)}."
+}
+
+priv fn recall_cap(ds: Dataset) -> str {
+    let parts: Vec<str> = []
+    for i in 0..ds.recall.len() {
+        let r = ds.recall[i]
+        let missing = r.true_refs - r.found
+        parts.push("${r.corpus} at ${r.after_pct}% is ${group(missing)} missing out of ${group(r.true_refs)}")
+    }
+    "A small share of the grep hit set is not “better than grep” — it is a different question. ${and_list(parts)}."
+}
+
+// ── pointer verification ──────────────────────────────────────────────────────
+
+priv fn sec_verified(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
+    band(mut v, "verified", "Pointer integrity",
+        "Every published corpus passes pointer verification",
+        "An offset answer is only useful if the offsets are right. Each returned span contains its symbol; each returned site references it within 256 ${NBSP}B. `bench/task_bench.py` exits non-zero if a single pointer fails — which is why the excluded run contributes no number here.",
+        { v =>
+            mount(mut v, isl, "verify", false, std.json.encode<cg_app.VerifyInit>(isl.verify),
+                cg_app.verify_new, cg_app.verify_draw)
+            let rows: Vec<Vec<Cell>> = []
+            for i in 0..ds.pointer_verification.len() {
+                let p = ds.pointer_verification[i]
+                rows.push([
+                    td_c(p.corpus.clone(), "name"),
+                    td("${group(p.spans_ok)} / ${group(p.spans_checked)}"),
+                    td("${group(p.sites_ok)} / ${group(p.sites_checked)}"),
+                ])
+            }
+            table(mut v,
+                "Spans and sites that resolved to their claimed symbol, out of all spans and sites checked.",
+                ["Corpus", "Symbol spans", "Reference sites"], rows)
+        })
+}
+
+// ── latency and memory ────────────────────────────────────────────────────────
+
+priv fn sec_latency(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
+    let bms = lat_range(ds, 0u32)
+    let brss = lat_range(ds, 1u32)
+    let cms = lat_range(ds, 2u32)
+    let crss = lat_range(ds, 3u32)
+    band(mut v, "latency", "Latency & memory",
+        "Sub-millisecond answers at a few megabytes resident",
+        "",
+        { v =>
+            mount(mut v, isl, "latency", false, std.json.encode<cg_app.LatInit>(isl.latency),
+                cg_app.lat_new, cg_app.lat_draw)
+            tiles(mut v, [
+                tile("${two_dp(bms.lo)}–${two_dp(bms.hi)} ${NBSP}ms", "bloodcg, per MCP call"),
+                tile("${two_dp(cms.lo)}–${two_dp(cms.hi)} ${NBSP}ms", "codegraph, per MCP call"),
+                tile("${mb_short(brss.lo)}–${mb_short(brss.hi)} ${NBSP}MB", "bloodcg resident"),
+                tile("${mb_short(crss.lo)}–${mb_short(crss.hi)} ${NBSP}MB", "codegraph resident"),
+            ])
+            para(mut v, "`bench/agent_bench.py`, warm index: the answer path, not indexing. The ratio columns are quotients of the two adjacent cells, not a third measurement, and they are timings on ${ds.meta.machine}.")
+            let rows: Vec<Vec<Cell>> = []
+            for i in 0..ds.latency_memory.len() {
+                let r = ds.latency_memory[i]
+                rows.push([
+                    td_c(r.corpus.clone(), "name"),
+                    td(two_dp(r.bloodcg_ms_per_call)),
+                    td(unit_mb(dp(r.bloodcg_rss_mb, 1u64))),
+                    td(two_dp(r.codegraph_ms_per_call)),
+                    td(unit_mb(dp(r.codegraph_rss_mb, 1u64))),
+                    td(unit_x(one_dp(r.codegraph_ms_per_call / r.bloodcg_ms_per_call))),
+                    td(unit_x(one_dp(r.codegraph_rss_mb / r.bloodcg_rss_mb))),
+                ])
+            }
+            table(mut v,
+                "Per MCP call, resident set size in decimal MB. bloodcg's MCP surface is ${num_word(ds.mcp_surface.listed_tools.len())} listed tool, `${ds.mcp_surface.listed_tools[0]}`, plus ${num_word(ds.mcp_surface.unlisted_aliases.len())} unlisted aliases.",
+                ["Corpus", "bloodcg ms/call", "bloodcg RSS", "codegraph ms/call", "codegraph RSS", "ms ratio", "RSS ratio"],
+                rows)
+            cap(mut v, "Responses paginate under a ${ds.response_contract.response_cap_bytes / 1024u64} ${NBSP}KB cap with a resumable cursor; the byte totals count every page.")
+        })
+}
+
+// ── competitor ────────────────────────────────────────────────────────────────
+
+priv fn sec_competitor(mut v: web.View<web.NoMsg>, ds: Dataset) {
+    band(mut v, "competitor", "Competitor",
+        "bloodcg does not beat codegraph on both corpora",
+        "",
+        { v =>
+            para(mut v, "${ds.meta.competitor}, billed on the same basis. ${cg_sentences(ds)}")
+            let rows: Vec<Vec<Cell>> = []
+            for i in 0..ds.token_cost.len() {
+                let r = ds.token_cost[i]
+                let s = scope_of(ds, r.corpus.clone())
+                let q = cg_over_bloodcg(r)
+                let cls = if q >= 1.0 { "good" } else { "bad" }
+                let label = if q >= 1.0 { unit_x(cmp_ratio(q)) }
+                    else { "${unit_x(cmp_ratio(q))} (bloodcg costlier)" }
+                rows.push([
+                    td_c(r.corpus.clone(), "name"),
+                    td(unit_b(r.bloodcg_total_bytes)),
+                    td(unit_b(r.codegraph_bytes)),
+                    td_c(label, cls),
+                    td("${group(s.bloodcg_rows)} rows (${s.bloodcg_share_pct}%)"),
+                    td("${group(s.codegraph_mentions)} mentions (${s.codegraph_share_pct}%)"),
+                ])
+            }
+            table(mut v,
+                "Bytes for the same workload, with the scope each tool answered at. A cheaper row here can simply be a narrower answer there. In the ratio column, above 1× means bloodcg cost less.",
+                ["Corpus", "bloodcg total", "codegraph total", "codegraph ÷ bloodcg bytes", "bloodcg scope", "codegraph scope"],
+                rows)
+            callout(mut v, cg_callout(ds))
+            cap(mut v, "${num_word(ds.token_cost.len())} data points, one on each side — not a verdict on either tool. Publishing only the favourable one would not be a benchmark.")
+        })
+}
+
+priv fn cg_sentences(ds: Dataset) -> str {
+    let parts: Vec<str> = []
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        let q = cg_over_bloodcg(r)
+        if q >= 1.0 {
+            parts.push("On ${r.corpus}, bloodcg answers for ${cmp_ratio(q)}× fewer bytes")
+        } else {
+            parts.push("On ${r.corpus} it is the other way round: codegraph returns ${unit_b(r.codegraph_bytes)} against bloodcg's ${unit_b(r.bloodcg_total_bytes)}, so bloodcg costs ${cmp_ratio(bloodcg_costlier(r))}× more there")
+        }
+    }
+    and_list(parts)
+}
+
+priv fn cg_callout(ds: Dataset) -> str {
+    let parts: Vec<str> = []
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        let s = scope_of(ds, r.corpus.clone())
+        if cg_over_bloodcg(r) < 1.0 {
+            parts.push("**The ${r.corpus} row is scope, not efficiency.** codegraph's refs answer names the focus symbol ${group(s.codegraph_mentions)} times against the same ${group(s.grep_hits)} grep hits (${s.codegraph_share_pct}%), where bloodcg answers with ${group(s.bloodcg_rows)} rows (${s.bloodcg_share_pct}%). It is cheaper because it says less.")
+        }
+    }
+    "${and_list(parts)} With no row count and no completeness signal, an agent cannot tell that from the response itself. Read it as a narrower answer, and its share as unproven rather than measured recall."
+}

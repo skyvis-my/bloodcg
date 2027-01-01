@@ -1,0 +1,231 @@
+/// Token-cost exhibit: what one agent workload costs in bytes, drawn as the collapse from the grep
+/// baseline down to bloodcg's answer. The rail is grep's byte count at full width; the wedge inside it
+/// is bloodcg's, at its true share of that width, so the ratio is the picture and the printed figure.
+///
+/// Both corpora stay on screen at all times. The scrubber only changes which row is emphasized, so no
+/// measured number is ever reachable only by interaction.
+namespace cg_app
+
+@derive(std.Json)
+pub struct RatioRow {
+    pub corpus: str
+    pub ratio: str
+    pub cg_bytes: str
+    pub grep_bytes: str
+    pub cg_pct: str
+    pub share: str
+    pub calls: str
+    pub tokens: str
+    pub qual: str
+}
+
+@derive(std.Json)
+pub struct RatioInit {
+    pub rows: Vec<RatioRow>
+    pub note: str
+}
+
+pub struct RatioState {
+    pub init: RatioInit
+    pub pose: Pose
+    pub total: u32
+    pub armed: bool
+    pub reduced: bool
+    pub focus: u32
+}
+
+@derive(Copy, Eq, Show)
+pub enum RatioMsg {
+    Focus(u32)
+    Replay
+}
+
+priv const RATIO_REQ_FRAME: u32 = 1u32
+priv const RATIO_REQ_VISIBLE: u32 = 2u32
+priv const RATIO_REQ_MEDIA: u32 = 3u32
+priv const RATIO_ALL: u32 = 0u32
+
+pub fn ratio_new(init: str) -> RatioState {
+    let decoded = std.json.decode<RatioInit>(init) ?? RatioInit { rows: Vec<RatioRow>.new(), note: "" }
+    let atoms: Vec<Atom> = []
+    for i in 0..decoded.rows.len() {
+        atoms.push(Atom { n: decoded.rows[i].ratio.clone(), unit: "×", k: "".clone(), q: "".clone() })
+    }
+    RatioState {
+        init: decoded,
+        pose: Pose.done(),
+        total: cg_total(atoms),
+        armed: false,
+        reduced: false,
+        focus: RATIO_ALL,
+    }
+}
+
+/// Hydration assumes the client's first draw equals the server's, so this only registers observers.
+pub fn ratio_init(mut s: RatioState, mut cmds: web.Cmds<RatioMsg>) {
+    cmds.match_media(RATIO_REQ_MEDIA, "(prefers-reduced-motion: reduce)")
+    cmds.observe_visible(RATIO_REQ_VISIBLE, "")
+}
+
+pub fn ratio_on(mut s: RatioState, move msg: RatioMsg, _ev: web.Event, mut cmds: web.Cmds<RatioMsg>) -> bool {
+    match msg {
+        .Focus(i) => {
+            if i > s.init.rows.len().to_u32() { return false }
+            s.focus = i
+            true
+        }
+        .Replay => ratio_arm(mut s, mut cmds),
+    }
+}
+
+priv fn ratio_arm(mut s: RatioState, mut cmds: web.Cmds<RatioMsg>) -> bool {
+    s.armed = true
+    if s.reduced { return false }
+    Pose_run(mut s.pose, 1.15)
+    ratio_request(mut s, mut cmds)
+    true
+}
+
+priv fn ratio_request(mut s: RatioState, mut cmds: web.Cmds<RatioMsg>) {
+    if s.pose.moving { cmds.raf(RATIO_REQ_FRAME) }
+}
+
+pub fn ratio_notify(mut s: RatioState, kind: u32, req_id: u32, payload: str, mut cmds: web.Cmds<RatioMsg>) -> bool {
+    if kind == web.HOST_RAF.to_u32() && req_id == RATIO_REQ_FRAME {
+        let fe = web.FrameEvent.parse(payload)
+        let moved = Pose_step(mut s.pose, cg_dt(fe.dt_ms), s.reduced)
+        ratio_request(mut s, mut cmds)
+        return moved
+    }
+    if kind == web.HOST_MEDIA.to_u32() {
+        if req_id == RATIO_REQ_MEDIA {
+            let on = payload.trim() == "1"
+            if on != s.reduced {
+                s.reduced = on
+                if on {
+                    s.pose = Pose.done()
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    if kind == web.HOST_VISIBLE.to_u32() {
+        let vv = web.VisibleEvent.parse(payload)
+        if vv.visible && !s.armed { return ratio_arm(mut s, mut cmds) }
+        return false
+    }
+    false
+}
+
+pub fn ratio_draw(s: RatioState, mut v: web.View<RatioMsg>) {
+    v.div { v =>
+        v.class("exhibit ex-ratio")
+        v.attr("data-focus", "${s.focus}")
+        v.attr("style", Pose_style(s.pose))
+        v.attr("aria-label", "Bytes required to answer the same workload, bloodcg against the grep baseline")
+        ratio_head(s, mut v)
+        let shown = cg_reveal(Pose_p(s.pose), s.total)
+        for i in 0..s.init.rows.len() {
+            ratio_row(s, i, shown, mut v)
+        }
+        if s.init.note != "" {
+            v.p { v =>
+                v.class("ex-note")
+                v.text(s.init.note.clone())
+            }
+        }
+    }
+}
+
+priv fn ratio_head(s: RatioState, mut v: web.View<RatioMsg>) {
+    v.div { v =>
+        v.class("ex-head")
+        v.p { v =>
+            v.class("ex-eye")
+            v.text("Bytes to answer · full rail is the grep baseline")
+        }
+        v.div { v =>
+            v.class("scrub")
+            v.attr("role", "group")
+            v.aria_label("Emphasise one corpus")
+            ratio_btn(mut v, RATIO_ALL, "Both", s.focus)
+            for i in 0..s.init.rows.len() {
+                ratio_btn(mut v, (i + 1u64).to_u32(), s.init.rows[i].corpus.clone(), s.focus)
+            }
+            v.button { v =>
+                v.type_attr("button")
+                v.class("mini")
+                v.aria_label("Replay the byte collapse")
+                v.on_click(.Replay)
+                v.text("Replay")
+            }
+        }
+    }
+}
+
+priv fn ratio_btn(mut v: web.View<RatioMsg>, idx: u32, label: str, focus: u32) {
+    v.button { v =>
+        v.type_attr("button")
+        if focus == idx { v.class("mini on") } else { v.class("mini") }
+        v.attr("aria-pressed", if focus == idx { "true" } else { "false" })
+        v.on_click(.Focus(idx))
+        v.text(label.clone())
+    }
+}
+
+priv fn ratio_row(s: RatioState, i: u64, shown: u32, mut v: web.View<RatioMsg>) {
+    let r = s.init.rows[i]
+    let pct = std.num.parse_f32(r.cg_pct) ?? 0.0
+    let dim = s.focus != RATIO_ALL && s.focus != (i + 1u64).to_u32()
+    v.div { v =>
+        if dim { v.class("rrow dim") } else { v.class("rrow") }
+        v.attr("data-i", "${i}")
+        v.div { v =>
+            v.class("rtrack")
+            v.div { v =>
+                v.class("collapse")
+                v.div { v =>
+                    v.class("base")
+                }
+                v.div { v =>
+                    v.class("wedge")
+                    v.attr("style", "width:${cg_pct_str(Pose_len(s.pose, pct))}%")
+                    v.span { v => v.text("${r.cg_bytes} B") }
+                }
+            }
+            v.div { v =>
+                v.class("rmeta")
+                v.span { v =>
+                    v.class("rm-name")
+                    v.text(r.corpus.clone())
+                }
+                v.span { v =>
+                    v.class("rm-facts")
+                    v.text("${r.cg_bytes} B vs ${r.grep_bytes} B · ${r.calls} queries · ${r.share}% of grep hits · ≈${r.tokens}")
+                }
+            }
+        }
+        cg_atom<RatioMsg>(mut v, Atom {
+            n: r.ratio.clone(),
+            unit: "×",
+            k: "times fewer bytes than the baseline".clone(),
+            q: r.qual.clone(),
+        }, row_shown(s, i, shown))
+    }
+}
+
+/// Each row reveals its own digits, so the second corpus starts where the first finished.
+priv fn row_shown(s: RatioState, i: u64, shown: u32) -> u32 {
+    let off: u32 = 0u32
+    for j in 0..i {
+        off += s.init.rows[j].ratio.len().to_u32()
+    }
+    if shown <= off { return 0u32 }
+    shown - off
+}
+
+/// A share of the baseline, printed with enough precision that a bar can be audited against it.
+priv fn cg_pct_str(p: f32) -> str {
+    std.text.fmt_f32_fixed(std.f32.clamp(p, 0.0, 100.0), 2u64)
+}

@@ -1,0 +1,168 @@
+/// Shared motion and the one claim atom.
+///
+/// Every exhibit on this page draws its headline figures through `cg_atom`, so the rule that a number
+/// never appears without its scope qualifier is enforced in one place rather than in six. Motion is a
+/// single normalised progress value per exhibit: it drives bar geometry through a CSS custom property
+/// and digit reveals through a character count, so the digits and their qualifier ride the same pose.
+///
+/// Two honesty rules live here. Progress only ever runs from 0 to 1, never past 1, so an animating bar
+/// can understate a measured figure but never overstate one. And no intermediate value is ever printed:
+/// the text of a number is the published string, revealed one character at a time.
+namespace cg_app
+
+// ── pose ──────────────────────────────────────────────────────────────────────
+
+/// A critically damped glide from 0 to 1. `secs` is roughly how long it takes to look settled.
+@derive(Copy)
+pub struct Pose {
+    pub x: f32
+    pub v: f32
+    pub target: f32
+    pub secs: f32
+    pub moving: bool
+}
+
+/// At rest and complete: this is what the server renders, and what a reader with no wasm sees.
+pub fn Pose.done() -> Pose {
+    Pose { x: 1.0, v: 0.0, target: 1.0, secs: CG_SETTLE_SECS, moving: false }
+}
+
+pub const CG_SETTLE_SECS: f32 = 0.85
+
+/// Rewind to nothing and travel to full. Called once when an exhibit first scrolls into view.
+pub fn Pose_run(mut p: Pose, secs: f32) {
+    p.x = 0.0
+    p.v = 0.0
+    p.target = 1.0
+    p.secs = if secs > 0.01 { secs } else { CG_SETTLE_SECS }
+    p.moving = true
+}
+
+/// One frame. True while anything drawn this frame differs from the last one, including the frame that
+/// lands: a pose that snaps to its target has to be redrawn at the target, or the page keeps the
+/// second-to-last value, which is a hair short of the measured figure. False once it has landed, so a
+/// resting exhibit requests no further frames.
+pub fn Pose_step(mut p: Pose, dt: f32, reduced: bool) -> bool {
+    if !p.moving { return false }
+    if reduced {
+        p.x = p.target
+        p.v = 0.0
+        p.moving = false
+        return true
+    }
+    let w: f32 = 6.2831855 / std.f32.max(0.05, p.secs)
+    let h: f32 = std.f32.clamp(dt, 0.0, 0.05)
+    let off: f32 = p.x - p.target
+    let v0: f32 = p.v
+    let k: f32 = v0 + w * off
+    let decay: f32 = std.f32.exp(0.0 - w * h)
+    p.x = p.target + (off + k * h) * decay
+    p.v = (v0 - w * k * h) * decay
+    if std.f32.abs(p.x - p.target) < 0.002 && std.f32.abs(p.v) < 0.02 {
+        p.x = p.target
+        p.v = 0.0
+        p.moving = false
+        return true
+    }
+    true
+}
+
+/// Progress, clamped so a bar cannot be drawn past its measured length.
+pub fn Pose_p(p: Pose) -> f32 {
+    std.f32.clamp(p.x, 0.0, 1.0)
+}
+
+/// The exhibit root carries progress as a custom property; CSS turns it into widths and opacity.
+pub fn Pose_style(p: Pose) -> str {
+    "--p:${std.text.fmt_f32_fixed(Pose_p(p), 3u64)}"
+}
+
+/// How far a partial scale should travel: 40% of a measured bar is a shorter bar, never a longer one.
+pub fn Pose_len(p: Pose, full: f32) -> f32 { Pose_p(p) * full }
+
+/// A frame delta in milliseconds, as seconds, with a ceiling so a backgrounded tab cannot jump the pose.
+pub fn cg_dt(dt_ms: f64) -> f32 {
+    std.f32.clamp(dt_ms.to_f32() / 1000.0, 0.0, 0.05)
+}
+
+// ── the claim atom ────────────────────────────────────────────────────────────
+
+/// One published figure with the label under it and the sentence that bounds it. `n` is the exact
+/// string the builder derived from results.json; `q` is its scope qualifier.
+pub struct Atom {
+    pub n: str
+    pub unit: str
+    pub k: str
+    pub q: str
+}
+
+/// A qualifier shorter than this is a label, not a scope statement. The checker enforces the same
+/// floor against the rendered page, so a thin qualifier fails the build rather than shipping.
+priv const CG_MIN_QUAL: u64 = 40u64
+
+/// How many characters of `a.n` are visible. At rest this is all of them.
+pub fn cg_total(atoms: Vec<Atom>) -> u32 {
+    let n: u32 = 0u32
+    for i in 0..atoms.len() { n += atoms[i].n.len().to_u32() }
+    n
+}
+
+pub fn cg_reveal(p: f32, total: u32) -> u32 {
+    if p >= 1.0 { return total }
+    (total.to_f32() * p).to_u32()
+}
+
+/// Renders the figure, its label and its qualifier as one unit, or refuses to render the figure.
+/// These helpers are written with open/close instead of the closure form because they are generic over
+/// an island's message type: a captured local inside a generic view closure outlives the node it was
+/// declared in, which the borrow checker is right to refuse.
+pub fn cg_atom<Msg>(mut v: web.View<Msg>, a: Atom, shown: u32) {
+    v.open("figure")
+    v.class("claim")
+    if a.q.len() < CG_MIN_QUAL {
+        v.open("p")
+        v.class("flag")
+        v.text("A figure here lost its scope qualifier, so it is not shown.")
+        v.close()
+    } else {
+        v.open("div")
+        v.class("claim-n")
+        cg_chars(mut v, a.n.clone(), shown)
+        v.open("span")
+        v.class("u")
+        v.text(a.unit.clone())
+        v.close()
+        v.close()
+        v.open("figcaption")
+        if a.k != "" {
+            v.open("span")
+            v.class("claim-k")
+            v.text(a.k.clone())
+            v.close()
+        }
+        v.open("span")
+        v.class("claim-q")
+        v.text(a.q.clone())
+        v.close()
+        v.close()
+    }
+    v.close()
+}
+
+/// One span per character so a figure can land one glyph at a time. Characters are revealed in order,
+/// so no value that was not measured is ever on screen.
+pub fn cg_chars<Msg>(mut v: web.View<Msg>, n: str, shown: u32) {
+    for i in 0..n.len() {
+        let lit = i < shown.to_u64()
+        let glyph = n[i..i + 1u64].clone()
+        v.open("span")
+        if lit { v.class("d on") } else { v.class("d") }
+        v.text(glyph)
+        v.close()
+    }
+}
+
+/// A figure at rest, for exhibits whose motion is geometry rather than a count.
+pub fn cg_atom_done<Msg>(mut v: web.View<Msg>, a: Atom) {
+    cg_atom<Msg>(mut v, a, a.n.len().to_u32())
+}

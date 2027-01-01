@@ -12,8 +12,15 @@ page actually work. Served by GitHub Pages from `docs/` on the default branch.
 ## Layout
 
 ```
-docs/index.html             the page; single file, no JavaScript, no external assets
-docs/data/results.json      every number on the page, machine-readable
+docs/                       the published page, copied verbatim from site/target/site-dist
+site/app/*.blood            the six animated islands, compiled into one page.wasm
+site/builder/*.blood        the static DOM, generated from docs/data/results.json
+site/styles.css             the page's stylesheet
+site/build.sh               the whole build (pins blood-web @ 3f1b259, toolchain 0.0.29)
+site/verify.mjs             headless-Chrome proof: islands resume, poses settle, no overflow, no stray fetches
+tools/check_site.py         static checker: claim scope, dataset cross-check, forbidden tokens, module size
+tools/text_diff.py          prose word counts, so the page does not drift back into an essay
+NOTICE.md                   third-party notices for the two upstream MIT projects
 src/*.blood                 the tool itself (Blood), so `blood build` works from a clone
 package.blood, package.lock pinned manifests (deps from anomalyco/blood at a recorded commit)
 skills/bloodcg/SKILL.md     instructions for a coding agent using bloodcg in its own repo
@@ -27,13 +34,23 @@ bench/bloodindex.py         binary index format reader
 
 ## Editing
 
-The page hard-codes its tables and charts; `docs/data/results.json` is the reference copy. If you change
-one, change the other.
+Nothing in `docs/` is hand-written — it is the build output, published as it lands. Edit `site/` instead:
 
-Bar widths are percentages of an axis maximum stated in each chart's header (60×, 15%, 100%). Recompute
-`width` whenever a value changes: `width = value / axis_max`. Each chart's `role="img"` aria-label must
-carry the same values, since the checker reads `Axis: 0–N` from the markup next to it. Token figures are
-derived as `bytes / 2.25`, not measured.
+```sh
+cd site && ./build.sh                     # -> site/target/site-dist/
+python3 -I ../tools/check_site.py --page target/site-dist/index.html   # static proof
+bun verify.mjs                            # headless Chrome: 3 widths × 2 motions
+rsync -a --delete target/site-dist/ ../docs/
+```
+
+Every number originates in `docs/data/results.json`, which the builder reads twice over: once for the
+static tables and once to seed the islands, so an island cannot be handed a figure the page does not also
+print. If you change a figure, change only the JSON and rebuild.
+
+Two rules the build enforces structurally rather than by review: every claim atom carries its `%` scope
+marker next to its number, and each exhibit animates one clamped pose so a drawn rail equals value ÷ axis.
+Bar widths, dot counts and revealed digits all derive from that pose — there is no hand-set width to get
+wrong.
 
 ## What this page may not claim
 
@@ -68,14 +85,16 @@ numbers are publishable at all.
 python3 -m http.server --directory docs
 ```
 
-Or open `docs/index.html` directly — it fetches nothing, so `file://` works.
+Served, not `file://`: the islands fetch `page.wasm` and `data/results.json`. With JavaScript or wasm
+unavailable, the page still reads complete — every island is server-rendered with its final figures and
+the animation only replays them.
 
 ## Publishing
 
-GitHub Pages, `docs/` on the default branch:
+GitHub Pages builds from `docs/` on the default branch, so a merge to `main` is what publishes:
 
 ```sh
-gh api -X POST repos/skyvis-my/bloodcg/pages -f 'source[branch]=main' -f 'source[path]=/docs'
+gh api repos/skyvis-my/bloodcg/pages    # status: built, source main:/docs
 ```
 
 ## Open question

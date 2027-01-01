@@ -1,0 +1,232 @@
+/// Pointer-integrity exhibit: every symbol span and reference site bloodcg returned, checked against
+/// the symbol it claims. bloodcg answers with byte offsets, so this is the exhibit that says the
+/// answers point at something real — one filled cell is one percent of the pointers checked.
+///
+/// The sweep is motion only. The counts beside it are the published ones, and the rule that a run with
+/// a single unresolved pointer exits non-zero is printed with the figure.
+namespace cg_app
+
+@derive(std.Json)
+pub struct VerifyRow {
+    pub corpus: str
+    pub sites: str
+    pub sites_pct: str
+    pub spans_pct: str
+    pub spans_frac: str
+    pub sites_frac: str
+    pub qual: str
+}
+
+@derive(std.Json)
+pub struct VerifyInit {
+    pub rows: Vec<VerifyRow>
+    pub note: str
+}
+
+pub struct VerifyState {
+    pub init: VerifyInit
+    pub pose: Pose
+    pub total: u32
+    pub armed: bool
+    pub reduced: bool
+    pub focus: u32
+}
+
+@derive(Copy, Eq, Show)
+pub enum VerifyMsg {
+    Focus(u32)
+    Replay
+}
+
+priv const VERIFY_REQ_FRAME: u32 = 1u32
+priv const VERIFY_REQ_VISIBLE: u32 = 2u32
+priv const VERIFY_REQ_MEDIA: u32 = 3u32
+priv const VERIFY_ALL: u32 = 0u32
+priv const VERIFY_CELLS: u64 = 100u64
+
+pub fn verify_new(init: str) -> VerifyState {
+    let decoded = std.json.decode<VerifyInit>(init) ?? VerifyInit { rows: Vec<VerifyRow>.new(), note: "" }
+    let atoms: Vec<Atom> = []
+    for i in 0..decoded.rows.len() {
+        atoms.push(Atom { n: decoded.rows[i].sites.clone(), unit: " sites", k: "".clone(), q: "".clone() })
+    }
+    VerifyState {
+        init: decoded,
+        pose: Pose.done(),
+        total: cg_total(atoms),
+        armed: false,
+        reduced: false,
+        focus: VERIFY_ALL,
+    }
+}
+
+/// Hydration assumes the client's first draw equals the server's, so this only registers observers.
+pub fn verify_init(mut s: VerifyState, mut cmds: web.Cmds<VerifyMsg>) {
+    cmds.match_media(VERIFY_REQ_MEDIA, "(prefers-reduced-motion: reduce)")
+    cmds.observe_visible(VERIFY_REQ_VISIBLE, "")
+}
+
+pub fn verify_on(mut s: VerifyState, move msg: VerifyMsg, _ev: web.Event, mut cmds: web.Cmds<VerifyMsg>) -> bool {
+    match msg {
+        .Focus(i) => {
+            if i > s.init.rows.len().to_u32() { return false }
+            s.focus = i
+            true
+        }
+        .Replay => verify_arm(mut s, mut cmds),
+    }
+}
+
+priv fn verify_arm(mut s: VerifyState, mut cmds: web.Cmds<VerifyMsg>) -> bool {
+    s.armed = true
+    if s.reduced { return false }
+    Pose_run(mut s.pose, 1.4)
+    verify_request(mut s, mut cmds)
+    true
+}
+
+priv fn verify_request(mut s: VerifyState, mut cmds: web.Cmds<VerifyMsg>) {
+    if s.pose.moving { cmds.raf(VERIFY_REQ_FRAME) }
+}
+
+pub fn verify_notify(mut s: VerifyState, kind: u32, req_id: u32, payload: str, mut cmds: web.Cmds<VerifyMsg>) -> bool {
+    if kind == web.HOST_RAF.to_u32() && req_id == VERIFY_REQ_FRAME {
+        let fe = web.FrameEvent.parse(payload)
+        let moved = Pose_step(mut s.pose, cg_dt(fe.dt_ms), s.reduced)
+        verify_request(mut s, mut cmds)
+        return moved
+    }
+    if kind == web.HOST_MEDIA.to_u32() {
+        if req_id == VERIFY_REQ_MEDIA {
+            let on = payload.trim() == "1"
+            if on != s.reduced {
+                s.reduced = on
+                if on {
+                    s.pose = Pose.done()
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    if kind == web.HOST_VISIBLE.to_u32() {
+        let vv = web.VisibleEvent.parse(payload)
+        if vv.visible && !s.armed { return verify_arm(mut s, mut cmds) }
+        return false
+    }
+    false
+}
+
+pub fn verify_draw(s: VerifyState, mut v: web.View<VerifyMsg>) {
+    v.div { v =>
+        v.class("exhibit ex-verify")
+        v.attr("data-focus", "${s.focus}")
+        v.attr("style", Pose_style(s.pose))
+        v.attr("aria-label", "Returned pointers that resolved to the symbol they claim, one cell per percent checked")
+        verify_head(s, mut v)
+        let shown = cg_reveal(Pose_p(s.pose), s.total)
+        for i in 0..s.init.rows.len() {
+            verify_row(s, i, shown, mut v)
+        }
+        if s.init.note != "" {
+            v.p { v =>
+                v.class("ex-note")
+                v.text(s.init.note.clone())
+            }
+        }
+    }
+}
+
+priv fn verify_head(s: VerifyState, mut v: web.View<VerifyMsg>) {
+    v.div { v =>
+        v.class("ex-head")
+        v.p { v =>
+            v.class("ex-eye")
+            v.text("Pointers that resolved · one cell is one percent checked")
+        }
+        v.div { v =>
+            v.class("scrub")
+            v.attr("role", "group")
+            v.aria_label("Emphasise one corpus")
+            verify_btn(mut v, VERIFY_ALL, "Both", s.focus)
+            for i in 0..s.init.rows.len() {
+                verify_btn(mut v, (i + 1u64).to_u32(), s.init.rows[i].corpus.clone(), s.focus)
+            }
+            v.button { v =>
+                v.type_attr("button")
+                v.class("mini")
+                v.aria_label("Replay the seal sweep")
+                v.on_click(.Replay)
+                v.text("Replay")
+            }
+        }
+    }
+}
+
+priv fn verify_btn(mut v: web.View<VerifyMsg>, idx: u32, label: str, focus: u32) {
+    v.button { v =>
+        v.type_attr("button")
+        if focus == idx { v.class("mini on") } else { v.class("mini") }
+        v.attr("aria-pressed", if focus == idx { "true" } else { "false" })
+        v.on_click(.Focus(idx))
+        v.text(label.clone())
+    }
+}
+
+priv fn verify_row(s: VerifyState, i: u64, shown: u32, mut v: web.View<VerifyMsg>) {
+    let r = s.init.rows[i]
+    let sp_lit = verify_lit(Pose_len(s.pose, std.num.parse_f32(r.spans_pct) ?? 0.0))
+    let si_lit = verify_lit(Pose_len(s.pose, std.num.parse_f32(r.sites_pct) ?? 0.0))
+    let dim = s.focus != VERIFY_ALL && s.focus != (i + 1u64).to_u32()
+    v.div { v =>
+        if dim { v.class("vrow dim") } else { v.class("vrow") }
+        v.attr("data-i", "${i}")
+        v.div { v =>
+            v.class("vtrack")
+            verify_grid("symbol spans", r.spans_frac.clone(), sp_lit, mut v)
+            verify_grid("reference sites", r.sites_frac.clone(), si_lit, mut v)
+        }
+        cg_atom<VerifyMsg>(mut v, Atom {
+            n: r.sites.clone(),
+            unit: " sites",
+            k: "resolved to the symbol they claim".clone(),
+            q: r.qual.clone(),
+        }, verify_row_shown(s, i, shown))
+    }
+}
+
+priv fn verify_grid(label: str, frac: str, lit: u32, mut v: web.View<VerifyMsg>) {
+    v.div { v =>
+        v.class("vgrid")
+        v.span { v =>
+            v.class("vgcap")
+            v.text(label)
+        }
+        v.div { v =>
+            v.class("vcells")
+            v.attr("role", "img")
+            v.aria_label("${label}: ${lit} of 100 cells resolved")
+            for c in 0..VERIFY_CELLS {
+                let on = c < lit.to_u64()
+                v.span { v =>
+                    if on { v.class("vcell on") } else { v.class("vcell miss") }
+                }
+            }
+        }
+        v.span { v =>
+            v.class("vgnum")
+            v.text(frac.clone())
+        }
+    }
+}
+
+priv fn verify_lit(x: f32) -> u32 { (x + 0.5).to_u32() }
+
+priv fn verify_row_shown(s: VerifyState, i: u64, shown: u32) -> u32 {
+    let off: u32 = 0u32
+    for j in 0..i {
+        off += s.init.rows[j].sites.len().to_u32()
+    }
+    if shown <= off { return 0u32 }
+    shown - off
+}

@@ -1,0 +1,414 @@
+/// The published dataset, modelled only in the fields this page renders, plus every formatter and
+/// derivation the page uses. A figure is computed here or not at all: table cells, chart bars, prose
+/// sentences and the island state all read these functions, so no number is typed twice and a renamed
+/// JSON field fails the build instead of quietly changing a claim.
+namespace cg_site
+
+@derive(std.Json)
+pub struct HeadlineRange {
+    pub vs_sharp_grep: Vec<f64>
+    pub vs_grep_plus_whole_file: Vec<f64>
+    pub scope_covered_pct: Vec<u64>
+    pub note: str
+}
+
+@derive(std.Json)
+pub struct ExcludedRun {
+    pub label: str
+    pub reason: str
+}
+
+@derive(std.Json)
+pub struct Meta {
+    pub project: str
+    pub toolchain: str
+    pub binary_build: str
+    pub competitor: str
+    pub baseline: str
+    pub measured_on: str
+    pub machine: str
+    pub bytes_per_token: f64
+    pub seeds_per_corpus: u64
+    pub task_types: Vec<str>
+    pub edge_semantics: str
+    pub recall_ground_truth: str
+    pub model_in_loop: bool
+    pub model_in_loop_note: str
+    pub published_corpus_count: u64
+    pub headline_range: HeadlineRange
+    pub excluded_runs: Vec<ExcludedRun>
+    pub not_yet_measured: Vec<str>
+}
+
+@derive(std.Json)
+pub struct Corpus {
+    pub id: str
+    pub kind: str
+    pub files: u64
+    pub index_edges: u64
+    pub index_sites: u64
+    pub index_bytes: u64
+    pub build_seconds: f64
+}
+
+@derive(std.Json)
+pub struct CostRow {
+    pub corpus: str
+    pub calls: u64
+    pub bloodcg_total_bytes: u64
+    pub bloodcg_response_bytes: u64
+    pub bloodcg_read_bytes: u64
+    pub bloodcg_approx_tokens: u64
+    pub sharp_grep_bytes: u64
+    pub ratio_vs_sharp: f64
+    pub grep_whole_file_bytes: u64
+    pub ratio_vs_whole_file: f64
+    pub codegraph_bytes: u64
+    pub codegraph_over_bloodcg: f64
+}
+
+@derive(std.Json)
+pub struct ScopeRow {
+    pub corpus: str
+    pub bloodcg_rows: u64
+    pub grep_hits: u64
+    pub bloodcg_share_pct: u64
+    pub codegraph_mentions: u64
+    pub codegraph_share_pct: u64
+}
+
+@derive(std.Json)
+pub struct RecallRow {
+    pub corpus: str
+    pub before_pct: u64
+    pub after_pct: u64
+    pub true_refs: u64
+    pub found: u64
+}
+
+@derive(std.Json)
+pub struct LatRow {
+    pub corpus: str
+    pub bloodcg_ms_per_call: f64
+    pub bloodcg_rss_mb: f64
+    pub codegraph_ms_per_call: f64
+    pub codegraph_rss_mb: f64
+}
+
+@derive(std.Json)
+pub struct PtrRow {
+    pub corpus: str
+    pub spans_ok: u64
+    pub spans_checked: u64
+    pub sites_ok: u64
+    pub sites_checked: u64
+}
+
+@derive(std.Json)
+pub struct CliSurface {
+    pub index: str
+    pub queries: Vec<str>
+    pub server: str
+}
+
+@derive(std.Json)
+pub struct McpSurface {
+    pub listed_tools: Vec<str>
+    pub unlisted_aliases: Vec<str>
+    pub notes: str
+}
+
+@derive(std.Json)
+pub struct Contract {
+    pub response_cap_bytes: u64
+    pub pagination: str
+}
+
+@derive(std.Json)
+pub struct Dataset {
+    pub meta: Meta
+    pub corpora: Vec<Corpus>
+    pub token_cost: Vec<CostRow>
+    pub scope: Vec<ScopeRow>
+    pub recall: Vec<RecallRow>
+    pub latency_memory: Vec<LatRow>
+    pub pointer_verification: Vec<PtrRow>
+    pub cli_surface: CliSurface
+    pub mcp_surface: McpSurface
+    pub response_contract: Contract
+}
+
+// ── formatting ────────────────────────────────────────────────────────────────
+
+/// Thousands separator, as the tables and scope sentences print it.
+priv fn group(n: u64) -> str {
+    if n < 1000u64 { return "${n}" }
+    let hi = group(n / 1000u64)
+    let lo = n % 1000u64
+    let pad = if lo < 100u64 { if lo < 10u64 { "00" } else { "0" } } else { "" }
+    "${hi},${pad}${lo}"
+}
+
+priv fn pow10(n: u64) -> u64 {
+    let v: u64 = 1u64
+    for i in 0..n { v = v * 10u64 }
+    v
+}
+
+/// Fixed-point rounding to `places` decimals, keeping trailing digits (`40.40`, `1.02`).
+priv fn dp(x: f64, places: u64) -> str {
+    let sign = if x < 0.0 { "-" } else { "" }
+    let a = if x < 0.0 { 0.0 - x } else { x }
+    let p = pow10(places)
+    let t = (a * p.to_f64() + 0.5).to_u64()
+    let whole = t / p
+    let frac = t % p
+    if places == 0u64 { return "${sign}${whole}" }
+    let digits = "${frac}"
+    let zeros: str = ""
+    for i in digits.len()..places { zeros = "${zeros}0" }
+    "${sign}${whole}.${zeros}${digits}"
+}
+
+priv fn one_dp(x: f64) -> str { dp(x, 1u64) }
+priv fn two_dp(x: f64) -> str { dp(x, 2u64) }
+
+/// Megabytes the way the tile ranges print them: 457.0 becomes 457, 3.8 stays 3.8.
+priv fn mb_short(x: f64) -> str {
+    let tenths = (x * 10.0 + 0.5).to_u64()
+    if tenths % 10u64 == 0u64 { return "${tenths / 10u64}" }
+    "${tenths / 10u64}.${tenths % 10u64}"
+}
+
+/// Bytes of index artifact, printed in decimal MB the way the table does.
+priv fn index_mb(b: u64) -> str { dp(b.to_f64() / 1000000.0, 2u64) }
+
+/// Token estimates are derived from bytes, never measured, and always printed with the tilde.
+priv fn approx_k(bytes: u64, bytes_per_token: f64) -> str {
+    let k = (bytes.to_f64() / bytes_per_token / 1000.0 + 0.5).to_u64()
+    "~${k}k"
+}
+
+/// The competitor quotient: a win reads to one decimal, a loss keeps two so it cannot be mistaken
+/// for a rounding of the same magnitude.
+priv fn cmp_ratio(x: f64) -> str {
+    if x >= 1.0 { return one_dp(x) }
+    dp(x, 2u64)
+}
+
+priv fn pct(n: u64) -> str { "${n}%" }
+
+/// "a, b and c" — used for verb and task-type lists that come from the dataset.
+priv fn and_list(items: Vec<str>) -> str {
+    let out: str = ""
+    for i in 0..items.len() {
+        if i == 0u64 { out = "${out}${items[i]}" }
+        else if i + 1u64 == items.len() { out = "${out} and ${items[i]}" }
+        else { out = "${out}, ${items[i]}" }
+    }
+    out
+}
+
+// ── lookups ───────────────────────────────────────────────────────────────────
+
+priv fn corpus_of(ds: Dataset, id: str) -> Corpus {
+    for i in 0..ds.corpora.len() {
+        if ds.corpora[i].id == id { return clone_of(ds.corpora[i]) }
+    }
+    Corpus {
+        id: id.clone(), kind: "".clone(), files: 0u64, index_edges: 0u64,
+        index_sites: 0u64, index_bytes: 0u64, build_seconds: 0.0,
+    }
+}
+
+priv fn clone_of(c: Corpus) -> Corpus {
+    Corpus {
+        id: c.id.clone(), kind: c.kind.clone(), files: c.files, index_edges: c.index_edges,
+        index_sites: c.index_sites, index_bytes: c.index_bytes, build_seconds: c.build_seconds,
+    }
+}
+
+priv fn scope_of(ds: Dataset, id: str) -> ScopeRow {
+    for i in 0..ds.scope.len() {
+        if ds.scope[i].corpus == id { return ds.scope[i].clone() }
+    }
+    ScopeRow {
+        corpus: id.clone(), bloodcg_rows: 0u64, grep_hits: 0u64,
+        bloodcg_share_pct: 0u64, codegraph_mentions: 0u64, codegraph_share_pct: 0u64,
+    }
+}
+
+priv fn recall_of(ds: Dataset, id: str) -> RecallRow {
+    for i in 0..ds.recall.len() {
+        if ds.recall[i].corpus == id { return ds.recall[i].clone() }
+    }
+    RecallRow { corpus: id.clone(), before_pct: 0u64, after_pct: 0u64, true_refs: 0u64, found: 0u64 }
+}
+
+priv fn lat_of(ds: Dataset, id: str) -> LatRow {
+    for i in 0..ds.latency_memory.len() {
+        if ds.latency_memory[i].corpus == id { return ds.latency_memory[i].clone() }
+    }
+    LatRow {
+        corpus: id.clone(), bloodcg_ms_per_call: 0.0, bloodcg_rss_mb: 0.0,
+        codegraph_ms_per_call: 0.0, codegraph_rss_mb: 0.0,
+    }
+}
+
+priv fn ptr_of(ds: Dataset, id: str) -> PtrRow {
+    for i in 0..ds.pointer_verification.len() {
+        if ds.pointer_verification[i].corpus == id { return ds.pointer_verification[i].clone() }
+    }
+    PtrRow { corpus: id.clone(), spans_ok: 0u64, spans_checked: 0u64, sites_ok: 0u64, sites_checked: 0u64 }
+}
+
+// ── derivations ───────────────────────────────────────────────────────────────
+
+/// A ratio recomputed from the two byte cells printed beside it. The dataset's own ratio field is
+/// checked against this by tools/check_site.py; the page renders the recomputation.
+priv fn sharp_ratio(row: CostRow) -> f64 {
+    row.sharp_grep_bytes.to_f64() / row.bloodcg_total_bytes.to_f64()
+}
+
+priv fn whole_ratio(row: CostRow) -> f64 {
+    row.grep_whole_file_bytes.to_f64() / row.bloodcg_total_bytes.to_f64()
+}
+
+priv fn cg_over_bloodcg(row: CostRow) -> f64 {
+    row.codegraph_bytes.to_f64() / row.bloodcg_total_bytes.to_f64()
+}
+
+/// The other direction of the same cell, for the sentence that says bloodcg cost more.
+priv fn bloodcg_costlier(row: CostRow) -> f64 {
+    row.bloodcg_total_bytes.to_f64() / row.codegraph_bytes.to_f64()
+}
+
+priv fn share_pct(rows: u64, hits: u64) -> u64 {
+    if hits == 0u64 { return 0u64 }
+    (rows * 100u64 + hits / 2u64) / hits
+}
+
+priv fn read_share_pct(row: CostRow) -> u64 { share_pct(row.bloodcg_read_bytes, row.bloodcg_total_bytes) }
+
+pub struct FRange {
+    pub lo: f64
+    pub hi: f64
+}
+
+priv fn lat_range(ds: Dataset, pick: u32) -> FRange {
+    let lo: f64 = 0.0
+    let hi: f64 = 0.0
+    for i in 0..ds.latency_memory.len() {
+        let r = ds.latency_memory[i]
+        let x = if pick == 0u32 { r.bloodcg_ms_per_call }
+            else if pick == 1u32 { r.bloodcg_rss_mb }
+            else if pick == 2u32 { r.codegraph_ms_per_call }
+            else { r.codegraph_rss_mb }
+        if lo == 0.0 || x < lo { lo = x }
+        if x > hi { hi = x }
+    }
+    FRange { lo: lo, hi: hi }
+}
+
+priv fn cost_range(ds: Dataset, pick: u32) -> FRange {
+    let lo: f64 = 0.0
+    let hi: f64 = 0.0
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        let x = if pick == 0u32 { sharp_ratio(r) }
+            else if pick == 1u32 { whole_ratio(r) }
+            else { cg_over_bloodcg(r) }
+        if lo == 0.0 || x < lo { lo = x }
+        if x > hi { hi = x }
+    }
+    FRange { lo: lo, hi: hi }
+}
+
+priv fn recall_pct_range(ds: Dataset, pick: u32) -> FRange {
+    let lo: f64 = 0.0
+    let hi: f64 = 0.0
+    for i in 0..ds.recall.len() {
+        let r = ds.recall[i]
+        let x = if pick == 0u32 { r.before_pct.to_f64() } else { r.after_pct.to_f64() }
+        if lo == 0.0 || x < lo { lo = x }
+        if x > hi { hi = x }
+    }
+    FRange { lo: lo, hi: hi }
+}
+
+priv fn scope_pct_range(ds: Dataset) -> FRange {
+    let lo: f64 = 0.0
+    let hi: f64 = 0.0
+    for i in 0..ds.scope.len() {
+        let x = ds.scope[i].bloodcg_share_pct.to_f64()
+        if lo == 0.0 || x < lo { lo = x }
+        if x > hi { hi = x }
+    }
+    FRange { lo: lo, hi: hi }
+}
+
+pub struct Axis {
+    pub max: u64
+    pub step: u64
+    pub ticks: u64
+}
+
+/// A round axis that contains the largest bar, with gridlines at a step a reader can count. The axis
+/// is derived from the data, so a new corpus cannot silently run past the printed scale.
+priv fn axis_for(hi: f64, ticks: u64) -> Axis {
+    let need = (hi + 0.4999).to_u64()
+    let cand: Vec<u64> = [1u64, 2u64, 3u64, 5u64, 10u64, 15u64, 20u64, 25u64, 50u64, 100u64, 200u64, 500u64, 1000u64]
+    for i in 0..cand.len() {
+        if cand[i] * ticks >= need {
+            return Axis { max: cand[i] * ticks, step: cand[i], ticks: ticks }
+        }
+    }
+    let last = cand[cand.len() - 1u64]
+    Axis { max: last * ticks, step: last, ticks: ticks }
+}
+
+/// Bar width as a percentage of the axis, to two decimals, matching the checker's re-derivation.
+priv fn bar_w(value: f64, axis_max: u64) -> str {
+    if axis_max == 0u64 { return "0.00".clone() }
+    dp(value / axis_max.to_f64() * 100.0, 2u64)
+}
+
+priv fn sums_spans(ds: Dataset) -> u64 {
+    let n: u64 = 0u64
+    for i in 0..ds.pointer_verification.len() { n += ds.pointer_verification[i].spans_ok }
+    n
+}
+
+priv fn sums_spans_checked(ds: Dataset) -> u64 {
+    let n: u64 = 0u64
+    for i in 0..ds.pointer_verification.len() { n += ds.pointer_verification[i].spans_checked }
+    n
+}
+
+priv fn sums_sites(ds: Dataset) -> u64 {
+    let n: u64 = 0u64
+    for i in 0..ds.pointer_verification.len() { n += ds.pointer_verification[i].sites_ok }
+    n
+}
+
+priv fn sums_sites_checked(ds: Dataset) -> u64 {
+    let n: u64 = 0u64
+    for i in 0..ds.pointer_verification.len() { n += ds.pointer_verification[i].sites_checked }
+    n
+}
+
+priv fn sums_files(ds: Dataset) -> u64 {
+    let n: u64 = 0u64
+    for i in 0..ds.corpora.len() { n += ds.corpora[i].files }
+    n
+}
+
+/// The verbs the CLI offers, assembled from the dataset's own query list plus index and mcp.
+priv fn verbs(ds: Dataset) -> Vec<str> {
+    let out: Vec<str> = ["index".clone()]
+    for i in 0..ds.cli_surface.queries.len() { out.push(ds.cli_surface.queries[i].clone()) }
+    out.push("mcp".clone())
+    out
+}
+
+priv fn task_type_count(ds: Dataset) -> u64 { ds.meta.task_types.len() }
