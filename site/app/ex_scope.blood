@@ -1,0 +1,239 @@
+/// Scope exhibit: how much of grep's hit set each tool actually returned, drawn as a field of dots
+/// where one dot is one percent. Both shares are small — that is the honest picture, and it is the
+/// reason the byte counts are small too.
+///
+/// The dots are driven by the same pose as the digits, so a dot can only ever be missing, never added
+/// past the measured share. codegraph's column is drawn as rings, not fills, because its share counts
+/// how often its answer names the symbol: weaker evidence than a row count, and labelled as such.
+namespace cg_app
+
+@derive(std.Json)
+pub struct ScopeRow {
+    pub corpus: str
+    pub share: str
+    pub cg_pct: str
+    pub k_pct: str
+    pub rows: str
+    pub hits: str
+    pub mentions: str
+    pub qual: str
+}
+
+@derive(std.Json)
+pub struct ScopeInit {
+    pub rows: Vec<ScopeRow>
+    pub note: str
+}
+
+pub struct ScopeState {
+    pub init: ScopeInit
+    pub pose: Pose
+    pub total: u32
+    pub armed: bool
+    pub reduced: bool
+    pub focus: u32
+}
+
+@derive(Copy, Eq, Show)
+pub enum ScopeMsg {
+    Focus(u32)
+    Replay
+}
+
+priv const SCOPE_REQ_FRAME: u32 = 1u32
+priv const SCOPE_REQ_VISIBLE: u32 = 2u32
+priv const SCOPE_REQ_MEDIA: u32 = 3u32
+priv const SCOPE_ALL: u32 = 0u32
+priv const SCOPE_DOTS: u64 = 100u64
+
+pub fn scope_new(init: str) -> ScopeState {
+    let decoded = std.json.decode<ScopeInit>(init) ?? ScopeInit { rows: Vec<ScopeRow>.new(), note: "" }
+    let atoms: Vec<Atom> = []
+    for i in 0..decoded.rows.len() {
+        atoms.push(Atom { n: decoded.rows[i].share.clone(), unit: "%", k: "".clone(), q: "".clone() })
+    }
+    ScopeState {
+        init: decoded,
+        pose: Pose.done(),
+        total: cg_total(atoms),
+        armed: false,
+        reduced: false,
+        focus: SCOPE_ALL,
+    }
+}
+
+/// Hydration assumes the client's first draw equals the server's, so this only registers observers.
+pub fn scope_init(mut s: ScopeState, mut cmds: web.Cmds<ScopeMsg>) {
+    cmds.match_media(SCOPE_REQ_MEDIA, "(prefers-reduced-motion: reduce)")
+    cmds.observe_visible(SCOPE_REQ_VISIBLE, "")
+}
+
+pub fn scope_on(mut s: ScopeState, move msg: ScopeMsg, _ev: web.Event, mut cmds: web.Cmds<ScopeMsg>) -> bool {
+    match msg {
+        .Focus(i) => {
+            if i > s.init.rows.len().to_u32() { return false }
+            s.focus = i
+            true
+        }
+        .Replay => scope_arm(mut s, mut cmds),
+    }
+}
+
+priv fn scope_arm(mut s: ScopeState, mut cmds: web.Cmds<ScopeMsg>) -> bool {
+    s.armed = true
+    if s.reduced { return false }
+    Pose_run(mut s.pose, 1.35)
+    scope_request(mut s, mut cmds)
+    true
+}
+
+priv fn scope_request(mut s: ScopeState, mut cmds: web.Cmds<ScopeMsg>) {
+    if s.pose.moving { cmds.raf(SCOPE_REQ_FRAME) }
+}
+
+pub fn scope_notify(mut s: ScopeState, kind: u32, req_id: u32, payload: str, mut cmds: web.Cmds<ScopeMsg>) -> bool {
+    if kind == web.HOST_RAF.to_u32() && req_id == SCOPE_REQ_FRAME {
+        let fe = web.FrameEvent.parse(payload)
+        let moved = Pose_step(mut s.pose, cg_dt(fe.dt_ms), s.reduced)
+        scope_request(mut s, mut cmds)
+        return moved
+    }
+    if kind == web.HOST_MEDIA.to_u32() {
+        if req_id == SCOPE_REQ_MEDIA {
+            let on = payload.trim() == "1"
+            if on != s.reduced {
+                s.reduced = on
+                if on {
+                    s.pose = Pose.done()
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    if kind == web.HOST_VISIBLE.to_u32() {
+        let vv = web.VisibleEvent.parse(payload)
+        if vv.visible && !s.armed { return scope_arm(mut s, mut cmds) }
+        return false
+    }
+    false
+}
+
+pub fn scope_draw(s: ScopeState, mut v: web.View<ScopeMsg>) {
+    v.div { v =>
+        v.class("exhibit ex-scope")
+        v.attr("data-focus", "${s.focus}")
+        v.attr("style", Pose_style(s.pose))
+        v.attr("aria-label", "Share of the grep hit set each tool answered, drawn as one dot per percent")
+        scope_head(s, mut v)
+        let shown = cg_reveal(Pose_p(s.pose), s.total)
+        for i in 0..s.init.rows.len() {
+            scope_row(s, i, shown, mut v)
+        }
+        if s.init.note != "" {
+            v.p { v =>
+                v.class("ex-note")
+                v.text(s.init.note.clone())
+            }
+        }
+    }
+}
+
+priv fn scope_head(s: ScopeState, mut v: web.View<ScopeMsg>) {
+    v.div { v =>
+        v.class("ex-head")
+        v.p { v =>
+            v.class("ex-eye")
+            v.text("Share of the grep hit set · one dot is one percent")
+        }
+        v.div { v =>
+            v.class("scrub")
+            v.attr("role", "group")
+            v.aria_label("Emphasise one corpus")
+            scope_btn(mut v, SCOPE_ALL, "Both", s.focus)
+            for i in 0..s.init.rows.len() {
+                scope_btn(mut v, (i + 1u64).to_u32(), s.init.rows[i].corpus.clone(), s.focus)
+            }
+            v.button { v =>
+                v.type_attr("button")
+                v.class("mini")
+                v.aria_label("Replay the dot field")
+                v.on_click(.Replay)
+                v.text("Replay")
+            }
+        }
+    }
+}
+
+priv fn scope_btn(mut v: web.View<ScopeMsg>, idx: u32, label: str, focus: u32) {
+    v.button { v =>
+        v.type_attr("button")
+        if focus == idx { v.class("mini on") } else { v.class("mini") }
+        v.attr("aria-pressed", if focus == idx { "true" } else { "false" })
+        v.on_click(.Focus(idx))
+        v.text(label.clone())
+    }
+}
+
+priv fn scope_row(s: ScopeState, i: u64, shown: u32, mut v: web.View<ScopeMsg>) {
+    let r = s.init.rows[i]
+    let cg_lit = scope_lit(Pose_len(s.pose, std.num.parse_f32(r.cg_pct) ?? 0.0))
+    let k_lit = scope_lit(Pose_len(s.pose, std.num.parse_f32(r.k_pct) ?? 0.0))
+    let dim = s.focus != SCOPE_ALL && s.focus != (i + 1u64).to_u32()
+    v.div { v =>
+        if dim { v.class("srow dim") } else { v.class("srow") }
+        v.attr("data-i", "${i}")
+        v.div { v =>
+            v.class("strack")
+            scope_dots("bloodcg", "bloodcg rows", cg_lit, "cg", mut v)
+            scope_dots("codegraph", "codegraph mentions", k_lit, "k", mut v)
+            v.p { v =>
+                v.class("smeta")
+                v.text("${r.rows} rows / ${r.hits} grep hits · codegraph ${r.mentions} mentions")
+            }
+        }
+        cg_atom<ScopeMsg>(mut v, Atom {
+            n: r.share.clone(),
+            unit: "%",
+            k: "of the grep hit set answered".clone(),
+            q: r.qual.clone(),
+        }, scope_row_shown(s, i, shown))
+    }
+}
+
+/// One row of 100 dots. Filled dots are bloodcg's rows; ringed dots are codegraph's mention count,
+/// which is a different kind of evidence and is drawn differently rather than made to look equal.
+priv fn scope_dots(cap: str, label: str, lit: u32, kind: str, mut v: web.View<ScopeMsg>) {
+    let field = if kind == "cg" { "dots cg" } else { "dots k" }
+    let lit_dot = if kind == "cg" { "dot cg on" } else { "dot k on" }
+    v.div { v =>
+        v.class("dline")
+        v.span { v =>
+            v.class("dcap")
+            v.text(cap)
+        }
+        v.div { v =>
+            v.class(field)
+            v.attr("role", "img")
+            v.aria_label("${label}: ${lit} of 100 dots")
+            for d in 0..SCOPE_DOTS {
+                let on = d < lit.to_u64()
+                v.span { v =>
+                    if on { v.class(lit_dot) } else { v.class("dot") }
+                }
+            }
+        }
+    }
+}
+
+priv fn scope_lit(x: f32) -> u32 { (x + 0.5).to_u32() }
+
+/// Each row reveals its own digits, so the second corpus starts where the first finished.
+priv fn scope_row_shown(s: ScopeState, i: u64, shown: u32) -> u32 {
+    let off: u32 = 0u32
+    for j in 0..i {
+        off += s.init.rows[j].share.len().to_u32()
+    }
+    if shown <= off { return 0u32 }
+    shown - off
+}

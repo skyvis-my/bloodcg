@@ -1,0 +1,18 @@
+# bloodcg
+
+bloodcg indexes a TypeScript/JavaScript repo once, then answers structural questions over MCP and CLI.
+
+## Published measurements
+
+Every figure below is bytes required to answer, measured on one macOS arm64 machine, one session, with no LLM in the loop. stated as a per-corpus range over the two published corpora; not a peak and not generalised to TypeScript codebases in general
+
+- zod: 45.7x fewer bytes than the sharp grep baseline (120,732 B answered vs 5,519,551 B), answering 5% of the grep hit set, 42 queries over 528 files and 20,583 call sites
+- excalidraw: 10.7x fewer bytes than the sharp grep baseline (1,615,427 B answered vs 17,214,963 B), answering 13% of the grep hit set, 120 queries over 844 files and 47,963 call sites
+
+## Limits
+
+- Call edges are lexer-derived and name/FQN-matched, NOT compiler-verified. It does not replace grep for plain text search.
+- Recall is scored against syntactic roles from the TypeScript parser API, not a type-checker.
+- Corpora whose provenance is not established are withheld in full, not relabelled: three working-tree corpora of unestablished provenance and a large source tree written in Blood.
+
+Machine-readable source: ./data/results.json

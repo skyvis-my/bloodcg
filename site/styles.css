@@ -1,0 +1,441 @@
+/* bloodcg results page. Dark ink hero, light data bands. No remote fonts, no CDN, no imported assets. */
+:root {
+  --bg: #FFFFFF;
+  --panel: #F7F8FA;
+  --text: #20242A;
+  --muted: #525963;
+  --grid: #E2E6EC;
+  --rule: #D4D9E0;
+  --s1: #4852BA;
+  --s2: #C27C1B;
+  --ok: #2AA16E;
+  --warn: #901E66;
+  --ink: #12141A;
+  --ink-2: #1C2029;
+  --ink-text: #F3F5F7;
+  --ink-muted: #A9B1BF;
+  --accent: #6265F4;
+  --step: 25%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #191919;
+    --panel: #202329;
+    --text: #F3F5F7;
+    --muted: #BEC4CD;
+    --grid: #383E46;
+    --rule: #383E46;
+    --s1: #6265F4;
+    --s2: #AD6F24;
+    --ok: #22A28D;
+    --warn: #BC316D;
+  }
+}
+* { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+a { color: var(--s1); text-decoration-thickness: 1px; text-underline-offset: 2px }
+@media (prefers-color-scheme: dark) { a { color: #8F92FF } }
+p { margin: 0 0 1rem }
+h1, h2, h3 { line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 .5rem }
+h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); font-weight: 700; max-width: 34ch }
+h3 { font-size: 1.05rem; font-weight: 650 }
+.wrap { max-width: 68rem; margin-inline: auto; padding-inline: 1.25rem }
+
+.skip {
+  position: absolute; left: -9999px; top: 0; background: var(--text); color: var(--bg);
+  padding: .5rem .75rem; border-radius: 4px
+}
+.skip:focus { left: 1rem; top: .5rem; z-index: 20 }
+
+/* ── header ─────────────────────────────────────────────────────────────── */
+.site-header {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: .7rem 1.25rem;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+}
+.wordmark { font-weight: 800; letter-spacing: -.02em; text-decoration: none; color: var(--text); font-size: 1.05rem }
+.wordmark span { color: var(--muted); font-weight: 500 }
+.site-nav { display: flex; gap: 1rem; font-size: .88rem; flex-wrap: wrap; margin-left: auto }
+.site-nav a { color: var(--muted); text-decoration: none }
+.site-nav a:hover, .site-nav a:focus { color: var(--text); text-decoration: underline }
+
+/* ── hero band ──────────────────────────────────────────────────────────── */
+.band { padding: clamp(2.5rem, 6vw, 4rem) 0; border-top: 1px solid var(--rule); scroll-margin-top: 5.5rem }
+.band:first-of-type { border-top: 0 }
+.band-hero {
+  background:
+    radial-gradient(90rem 40rem at 12% -10%, #2B2F6B 0%, transparent 60%),
+    radial-gradient(70rem 34rem at 88% 8%, #3A1E33 0%, transparent 62%),
+    linear-gradient(180deg, var(--ink) 0%, var(--ink-2) 100%);
+  color: var(--ink-text);
+  border-top: 0;
+  padding: clamp(3rem, 9vw, 6.5rem) 0 clamp(2.5rem, 7vw, 5rem);
+}
+.band-hero > * { max-width: 68rem; margin-inline: auto; padding-inline: 1.25rem }
+.eyebrow {
+  font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 1rem;
+}
+.band-hero .eyebrow { color: var(--ink-muted) }
+.band-hero h1, .band-hero h2 { color: #fff }
+.headline {
+  font-size: clamp(2.1rem, 6.4vw, 4.4rem);
+  font-weight: 780;
+  max-width: 22ch;
+  margin: 0 0 1.5rem;
+}
+.lede { font-size: 1.12rem; color: var(--ink-muted); max-width: 50ch; margin: 0 0 2rem }
+.lede code, .band-hero code {
+  background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 4px; padding: .05rem .3rem; font-size: .88em
+}
+
+/* claims: the number and the sentence that bounds it, rendered together */
+.exhibit { margin: 0 0 1.75rem }
+.claims {
+  display: grid; gap: clamp(1rem, 3vw, 2.25rem);
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  margin: 0;
+}
+.claim { margin: 0 }
+.claim-n {
+  display: flex; align-items: baseline; gap: .02em;
+  font-size: clamp(3.4rem, 13vw, 8rem);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: .92;
+  color: #fff;
+}
+.claim-n .d {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(.34em) scale(.86);
+  filter: blur(6px);
+  transition: opacity .42s ease, transform .5s cubic-bezier(.16,1,.3,1), filter .42s ease;
+}
+.claim-n .d.on { opacity: 1; transform: none; filter: none }
+.claim-n .u { color: var(--accent); font-size: .44em; font-weight: 700 }
+.claim-k {
+  display: block; margin-top: .55rem;
+  font-size: .95rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.claim-q {
+  display: block; margin-top: .35rem;
+  font-size: .84rem; line-height: 1.5; color: #C9CFDA; max-width: 34ch;
+}
+.scope {
+  font-size: .92rem; line-height: 1.6; color: var(--ink-muted);
+  max-width: 78ch; margin: 0 0 1.5rem;
+  padding-left: .9rem; border-left: 2px solid var(--accent);
+}
+.scope b { color: var(--ink-text) }
+.flag { color: #FFD9D9; font-weight: 650 }
+.cta { display: flex; gap: .65rem; flex-wrap: wrap; margin: 0 0 1.75rem }
+.hero-actions { display: flex; gap: .65rem; flex-wrap: wrap; margin: 1.25rem 0 0 }
+.btn {
+  font: inherit; font-size: .88rem; font-weight: 650;
+  color: var(--ink-text); background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.22); border-radius: 999px;
+  padding: .5rem 1.1rem; cursor: pointer; text-decoration: none; display: inline-block;
+}
+.btn:hover { background: rgba(255,255,255,.16); text-decoration: none }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.btn.p { background: var(--accent); border-color: var(--accent); color: #fff }
+.btn.p:hover { background: #4F52E8 }
+
+/* tiles inside the hero read on ink; everywhere else they read on paper */
+.tiles {
+  display: grid; gap: .85rem; margin: 0 0 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+.tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.1rem }
+.band-hero .tile { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14) }
+.tile .n { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; display: block; line-height: 1.1 }
+.band-hero .tile .n { color: #fff }
+.tile .n em { font-style: normal; font-size: 1rem; color: var(--muted); font-weight: 600 }
+.band-hero .tile .n em { color: var(--ink-muted) }
+.tile .k { font-size: .82rem; color: var(--muted); display: block; margin-top: .35rem }
+.band-hero .tile .k { color: var(--ink-muted) }
+
+.callout {
+  background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--s2);
+  border-radius: 8px; padding: 1rem 1.15rem; margin: 0 0 1.5rem; font-size: .93rem
+}
+.callout p:last-child { margin-bottom: 0 }
+.band-hero .callout { background: rgba(0,0,0,.28); border-color: rgba(255,255,255,.14); color: var(--ink-muted) }
+.band-hero .callout b { color: var(--ink-text) }
+
+/* ── data bands ─────────────────────────────────────────────────────────── */
+.band > .wrap > :first-child { margin-top: 0 }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 0 0 1rem }
+caption { text-align: left; font-size: .84rem; color: var(--muted); padding-bottom: .5rem }
+th, td { padding: .5rem .6rem; text-align: right; border-bottom: 1px solid var(--grid) }
+th:first-child, td:first-child { text-align: left }
+thead th {
+  font-size: .78rem; letter-spacing: .03em; text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--rule); vertical-align: bottom; font-weight: 650
+}
+tbody tr:hover { background: var(--panel) }
+td.name { font-weight: 600; white-space: nowrap }
+.good { color: var(--ok); font-weight: 650 }
+.bad { color: var(--warn); font-weight: 650 }
+.scroll { overflow-x: auto }
+td code, th code, caption code {
+  background: var(--panel); border: 1px solid var(--grid); border-radius: 3px;
+  padding: .05rem .3rem; font-size: .86em
+}
+
+/* charts: the axis is printed, so a bar can be checked against it */
+.chart { margin: 0 0 1.75rem }
+.chart-head { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: .9rem }
+.chart-head .t { font-weight: 650; font-size: .95rem }
+.chart-head .ax { color: var(--muted); font-size: .82rem; margin-left: auto }
+.legend { display: flex; gap: 1.15rem; flex-wrap: wrap; font-size: .84rem; color: var(--muted); margin-bottom: 1rem }
+.legend i { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; margin-right: .4rem; vertical-align: -1px }
+.crow { display: grid; grid-template-columns: 8.5rem 1fr; gap: .5rem 1rem; align-items: center; padding: .35rem 0 }
+.crow + .crow { border-top: 1px dashed var(--grid) }
+.crow > .cat { font-size: .88rem; font-weight: 600 }
+.plot { display: grid; gap: .3rem }
+.pair { display: grid; grid-template-columns: 1fr 5.2rem; align-items: center; gap: .6rem }
+.rail {
+  height: .8rem; display: block; border-radius: 2px; background-color: transparent;
+  background-image: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px var(--step));
+}
+.bar { display: block; height: 100%; border-radius: 2px; min-width: 2px }
+.s1 { background: var(--s1) }
+.s2 { background: var(--s2) }
+.num { font-size: .84rem; font-weight: 650; text-align: left }
+.cap { font-size: .84rem; color: var(--muted); margin: .5rem 0 1rem }
+@media (max-width: 40rem) {
+  .crow { grid-template-columns: 1fr; gap: .2rem }
+  .pair { grid-template-columns: 1fr 4.6rem }
+  table { font-size: .84rem }
+  th, td { padding: .45rem .4rem }
+}
+
+ol.constraints { padding-left: 1.4rem; margin: 0 }
+ol.constraints li { margin-bottom: 1rem }
+ol.constraints li::marker { color: var(--muted); font-weight: 700 }
+ol.constraints b { display: block; margin-bottom: .15rem }
+ol.steps { padding-left: 0; list-style: none; counter-reset: step; margin: 0 }
+ol.steps > li { counter-increment: step; margin: 0 0 1.6rem; display: grid; gap: .5rem }
+ol.steps > li::before {
+  content: counter(step); display: inline-flex; align-items: center; justify-content: center;
+  width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--s1); color: var(--bg);
+  font-size: .85rem; font-weight: 700
+}
+ol.steps h3 { margin: 0 }
+ol.steps pre { margin: 0 }
+ul.files { list-style: none; padding: 0; margin: 0 0 1.25rem; font-size: .9rem }
+ul.files li { padding: .4rem 0; border-bottom: 1px solid var(--grid); display: grid; gap: .1rem }
+ul.files b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600 }
+ul.files span { color: var(--muted); font-size: .85rem }
+ul.ticks { padding-left: 1.2rem; margin: 0 0 1.25rem }
+ul.ticks li { margin-bottom: .6rem }
+
+pre {
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px;
+  padding: 1rem; overflow-x: auto; font-size: .82rem; line-height: 1.55; margin: 0 0 1rem
+}
+pre code { background: none; border: 0; padding: 0; font-size: 1em }
+code { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace }
+p code, li code { background: var(--panel); border: 1px solid var(--grid); border-radius: 3px; padding: .05rem .3rem; font-size: .86em }
+
+.site-footer {
+  border-top: 1px solid var(--rule);
+  padding: 2rem 1.25rem 3rem;
+  color: var(--muted); font-size: .85rem; max-width: 68rem; margin: 0 auto;
+}
+.site-footer p { margin: 0 0 .75rem }
+
+/* ── exhibits: wasm islands that resume into this markup ───────────────────── */
+/* Motion is a single normalised --p per exhibit plus per-character .d reveals. At rest --p is 1, so
+   the server-rendered page already shows the finished figure and the island only replays it. */
+.ex-head { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; margin: 0 0 .9rem }
+.ex-eye {
+  font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--muted); margin: 0
+}
+.scrub { display: flex; gap: .35rem; margin-left: auto; flex-wrap: wrap }
+.mini {
+  font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
+  padding: .26rem .62rem; border-radius: 999px;
+  border: 1px solid var(--rule); background: var(--bg); color: var(--muted)
+}
+.mini:hover { color: var(--text); border-color: var(--s1) }
+.mini.on { background: var(--s1); border-color: var(--s1); color: #fff }
+.mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.ex-note { font-size: .82rem; color: var(--muted); margin: .9rem 0 0; max-width: 78ch }
+.exhibit .claim { margin: 0 }
+.exhibit .claim-n {
+  font-size: clamp(2.4rem, 7vw, 4.2rem); font-weight: 800; letter-spacing: -.04em;
+  line-height: .95; color: var(--text); flex-wrap: wrap
+}
+.exhibit .claim-n .u { color: var(--s1) }
+.exhibit .claim-k { color: var(--muted); font-size: .8rem; text-transform: none; letter-spacing: 0 }
+.exhibit .claim-q { color: var(--muted); font-size: .8rem; max-width: 46ch }
+
+/* byte collapse. The rail is a measured byte count, so it never moves: only the wedge grows into it.
+   Clipping the rail would understate the baseline mid-animation, which is the one thing this
+   instrument must not do. */
+.ex-ratio {
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--panel);
+  padding: 1.1rem 1.15rem 1.2rem; margin: 0 0 1.75rem
+}
+.rrow {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 15rem);
+  gap: 1.5rem; align-items: center; padding: 1rem 0; transition: opacity .3s ease
+}
+.rrow + .rrow { border-top: 1px dashed var(--grid) }
+.rrow.dim { opacity: .45 }
+.rrow .claim { grid-column: 2 }
+.rtrack { grid-column: 1; display: grid; gap: .55rem }
+.collapse { position: relative; height: 3.4rem }
+.base {
+  position: absolute; inset: 0; border: 1px solid var(--rule); border-radius: 5px;
+  background-color: color-mix(in srgb, var(--s2) 10%, transparent);
+  background-image: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--s2) 34%, transparent) 0 4px, transparent 4px 10px);
+  opacity: calc(.42 + .58 * var(--p, 1))
+}
+.wedge {
+  position: absolute; left: 0; top: 0; bottom: 0; min-width: 3px; border-radius: 4px;
+  background: var(--s1);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--s1) 45%, transparent),
+    0 0 20px color-mix(in srgb, var(--s1) 38%, transparent);
+  transition: width .12s linear
+}
+.wedge span {
+  position: absolute; left: 100%; top: 50%; transform: translateY(-50%);
+  padding-left: .45rem; font-size: .82rem; font-weight: 700; color: var(--s1); white-space: nowrap
+}
+/* A hairline at the true edge, so a 2% wedge is still locatable inside a 745px rail. */
+.wedge::after {
+  content: ""; position: absolute; left: 100%; top: -.9rem; bottom: -.9rem; width: 1px;
+  background: color-mix(in srgb, var(--s1) 55%, transparent)
+}
+.rmeta { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap }
+.rm-name { font-weight: 700; font-size: .95rem }
+.rm-facts { color: var(--muted); font-size: .82rem }
+@media (max-width: 48rem) {
+  .rrow { grid-template-columns: 1fr; gap: 1rem }
+  .rrow .claim { grid-column: 1 }
+  .collapse { height: 2.6rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wedge, .rrow, .base { transition: none }
+  .base { opacity: 1 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claim-n .d { opacity: 1; transform: none; filter: none; transition: none }
+  html { scroll-behavior: auto }
+}
+
+
+/* ── scope: dot fields, one dot = one percent of the grep hit set ───────────── */
+.exhibit-box,
+.ex-scope, .ex-verify, .ex-recall, .ex-lat {
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--panel);
+  padding: 1.1rem 1.15rem 1.2rem; margin: 0 0 1.75rem
+}
+.srow, .vrow, .rcell, .lrow {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 15rem);
+  gap: 1.5rem; align-items: center; padding: 1rem 0; transition: opacity .3s ease
+}
+.srow + .srow, .vrow + .vrow, .rcell + .rcell, .lrow + .lrow { border-top: 1px dashed var(--grid) }
+.srow.dim, .vrow.dim, .rcell.dim, .lrow.dim { opacity: .45 }
+.srow .claim, .vrow .claim, .rcell .claim, .lrow .claim { grid-column: 2 }
+.strack, .vtrack, .ltrack { grid-column: 1; display: grid; gap: .55rem }
+.dline { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: .7rem; align-items: center }
+.dots { display: grid; grid-template-columns: repeat(50, 1fr); gap: .17rem }
+.dot { aspect-ratio: 1; border-radius: 50%; background: var(--grid) }
+.dot.cg.on {
+  background: var(--s1);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--s1) 40%, transparent),
+    0 0 6px color-mix(in srgb, var(--s1) 45%, transparent)
+}
+/* codegraph's share is a mention count, so it is drawn as a ring, not a fill. */
+.dot.k.on { background: transparent; box-shadow: inset 0 0 0 1.5px var(--s2) }
+.smeta { font-size: .8rem; color: var(--muted); line-height: 1.5; margin: .2rem 0 0 }
+
+/* ── recall: two rails on a 100% ground-truth axis ─────────────────────────── */
+.rbelt { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) 3.6rem; align-items: center; gap: .6rem }
+.rcap, .dcap { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted) }
+.rrail {
+  position: relative; height: 1.5rem; border: 1px solid var(--rule); border-radius: 5px;
+  background: color-mix(in srgb, var(--s2) 7%, transparent)
+}
+.rfill { position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px; border-radius: 4px }
+.rfill.s2 {
+  background-color: color-mix(in srgb, var(--s2) 22%, transparent);
+  background-image: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--s2) 55%, transparent) 0 4px, transparent 4px 10px)
+}
+.rfill.s1 { background: var(--s1); box-shadow: 0 0 14px color-mix(in srgb, var(--s1) 40%, transparent) }
+.rnum { font-size: .92rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums }
+.rbelt.grow .rfill { transition: width .12s linear }
+
+/* ── verify: seal grids, one cell = one percent checked ────────────────────── */
+.vtrack { gap: .7rem }
+.vgrid { display: grid; grid-template-columns: minmax(6.5rem, 8rem) minmax(0, 1fr) auto; align-items: center; gap: .65rem }
+.vgcap { font-size: .76rem; font-weight: 650; color: var(--muted) }
+.vcells { display: grid; grid-template-columns: repeat(50, 1fr); gap: .15rem }
+.vcell { aspect-ratio: 1; border-radius: 2px }
+.vcell.on { background: var(--ok); box-shadow: 0 0 5px color-mix(in srgb, var(--ok) 40%, transparent) }
+.vcell.miss { background: var(--warn) }
+.vgnum { font-size: .82rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums }
+
+/* ── latency: two rails per metric, each metric on its own printed axis ─────── */
+.ltrack { gap: .34rem }
+.lmetric {
+  font-size: .71rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--muted); margin: .5rem 0 .1rem; font-variant-numeric: tabular-nums
+}
+.lmetric:first-child { margin-top: 0 }
+.lpair {
+  display: grid; grid-template-columns: minmax(5.5rem, 7rem) minmax(0, 1fr) minmax(3.4rem, 4.4rem);
+  align-items: center; gap: .6rem
+}
+.lcap { font-size: .78rem; color: var(--muted); white-space: nowrap }
+.lrail {
+  position: relative; height: 1.05rem; border: 1px solid var(--rule); border-radius: 4px;
+  background: color-mix(in srgb, var(--s2) 7%, transparent)
+}
+.lfill { position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px; border-radius: 3px; transition: width .12s linear }
+.lfill.s1 { background: var(--s1); box-shadow: 0 0 12px color-mix(in srgb, var(--s1) 45%, transparent) }
+.lfill.s2 { background: color-mix(in srgb, var(--s2) 62%, transparent) }
+.lnum { font-size: .9rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums }
+
+/* ── hero chips: the caveat beside the headline, not a paragraph under it ──── */
+.chips { display: flex; flex-wrap: wrap; gap: .4rem .5rem; margin: 0 0 1.75rem }
+.chip {
+  font-size: .79rem; line-height: 1.4; color: var(--ink-muted);
+  background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 6px; padding: .3rem .6rem
+}
+.chip b { color: #fff; font-weight: 650; letter-spacing: .01em }
+
+@media (max-width: 48rem) {
+  .srow, .vrow, .rcell, .lrow { grid-template-columns: 1fr; gap: 1rem }
+  .srow .claim, .vrow .claim, .rcell .claim, .lrow .claim { grid-column: 1 }
+  .dots, .vcells { grid-template-columns: repeat(25, 1fr); gap: .22rem }
+  .dline { grid-template-columns: 4.6rem minmax(0, 1fr) }
+  .rbelt { grid-template-columns: 3.4rem minmax(0, 1fr) 3.2rem }
+  .lpair { grid-template-columns: minmax(5rem, 6.5rem) minmax(0, 1fr) 3.2rem }
+  .vgrid { grid-template-columns: minmax(5rem, 6rem) minmax(0, 1fr) auto }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rfill, .lfill, .dot, .vcell, .srow, .vrow, .rcell, .lrow { transition: none }
+}

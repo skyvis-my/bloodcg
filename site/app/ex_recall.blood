@@ -1,0 +1,237 @@
+/// Recall exhibit: how much of a parsed ground truth bloodcg found before and after this session's
+/// indexer fixes. The before rail is a measured value and never moves; only the after rail grows, so
+/// the animation shows the gain without ever drawing past the measured recall.
+///
+/// The ground truth is syntactic — roles from the TypeScript parser API, not a type-checker — and that
+/// is printed with the number, not only in the section above it.
+namespace cg_app
+
+@derive(std.Json)
+pub struct RecallRow {
+    pub corpus: str
+    pub before: str
+    pub after: str
+    pub before_pct: str
+    pub after_pct: str
+    pub found: str
+    pub true_refs: str
+    pub missing: str
+    pub qual: str
+}
+
+@derive(std.Json)
+pub struct RecallInit {
+    pub rows: Vec<RecallRow>
+    pub note: str
+}
+
+pub struct RecallState {
+    pub init: RecallInit
+    pub pose: Pose
+    pub total: u32
+    pub armed: bool
+    pub reduced: bool
+    pub focus: u32
+}
+
+@derive(Copy, Eq, Show)
+pub enum RecallMsg {
+    Focus(u32)
+    Replay
+}
+
+priv const RECALL_REQ_FRAME: u32 = 1u32
+priv const RECALL_REQ_VISIBLE: u32 = 2u32
+priv const RECALL_REQ_MEDIA: u32 = 3u32
+priv const RECALL_ALL: u32 = 0u32
+
+pub fn recall_new(init: str) -> RecallState {
+    let decoded = std.json.decode<RecallInit>(init) ?? RecallInit { rows: Vec<RecallRow>.new(), note: "" }
+    let atoms: Vec<Atom> = []
+    for i in 0..decoded.rows.len() {
+        atoms.push(Atom { n: decoded.rows[i].after.clone(), unit: "%", k: "".clone(), q: "".clone() })
+    }
+    RecallState {
+        init: decoded,
+        pose: Pose.done(),
+        total: cg_total(atoms),
+        armed: false,
+        reduced: false,
+        focus: RECALL_ALL,
+    }
+}
+
+/// Hydration assumes the client's first draw equals the server's, so this only registers observers.
+pub fn recall_init(mut s: RecallState, mut cmds: web.Cmds<RecallMsg>) {
+    cmds.match_media(RECALL_REQ_MEDIA, "(prefers-reduced-motion: reduce)")
+    cmds.observe_visible(RECALL_REQ_VISIBLE, "")
+}
+
+pub fn recall_on(mut s: RecallState, move msg: RecallMsg, _ev: web.Event, mut cmds: web.Cmds<RecallMsg>) -> bool {
+    match msg {
+        .Focus(i) => {
+            if i > s.init.rows.len().to_u32() { return false }
+            s.focus = i
+            true
+        }
+        .Replay => recall_arm(mut s, mut cmds),
+    }
+}
+
+priv fn recall_arm(mut s: RecallState, mut cmds: web.Cmds<RecallMsg>) -> bool {
+    s.armed = true
+    if s.reduced { return false }
+    Pose_run(mut s.pose, 1.25)
+    recall_request(mut s, mut cmds)
+    true
+}
+
+priv fn recall_request(mut s: RecallState, mut cmds: web.Cmds<RecallMsg>) {
+    if s.pose.moving { cmds.raf(RECALL_REQ_FRAME) }
+}
+
+pub fn recall_notify(mut s: RecallState, kind: u32, req_id: u32, payload: str, mut cmds: web.Cmds<RecallMsg>) -> bool {
+    if kind == web.HOST_RAF.to_u32() && req_id == RECALL_REQ_FRAME {
+        let fe = web.FrameEvent.parse(payload)
+        let moved = Pose_step(mut s.pose, cg_dt(fe.dt_ms), s.reduced)
+        recall_request(mut s, mut cmds)
+        return moved
+    }
+    if kind == web.HOST_MEDIA.to_u32() {
+        if req_id == RECALL_REQ_MEDIA {
+            let on = payload.trim() == "1"
+            if on != s.reduced {
+                s.reduced = on
+                if on {
+                    s.pose = Pose.done()
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    if kind == web.HOST_VISIBLE.to_u32() {
+        let vv = web.VisibleEvent.parse(payload)
+        if vv.visible && !s.armed { return recall_arm(mut s, mut cmds) }
+        return false
+    }
+    false
+}
+
+pub fn recall_draw(s: RecallState, mut v: web.View<RecallMsg>) {
+    v.div { v =>
+        v.class("exhibit ex-recall")
+        v.attr("data-focus", "${s.focus}")
+        v.attr("style", Pose_style(s.pose))
+        v.attr("aria-label", "Recall of a parsed ground truth, before and after this session's indexer fixes")
+        recall_head(s, mut v)
+        let shown = cg_reveal(Pose_p(s.pose), s.total)
+        for i in 0..s.init.rows.len() {
+            recall_row(s, i, shown, mut v)
+        }
+        if s.init.note != "" {
+            v.p { v =>
+                v.class("ex-note")
+                v.text(s.init.note.clone())
+            }
+        }
+    }
+}
+
+priv fn recall_head(s: RecallState, mut v: web.View<RecallMsg>) {
+    v.div { v =>
+        v.class("ex-head")
+        v.p { v =>
+            v.class("ex-eye")
+            v.text("Recall of parsed true references · a full rail is every reference the parser found")
+        }
+        v.div { v =>
+            v.class("scrub")
+            v.attr("role", "group")
+            v.aria_label("Emphasise one corpus")
+            recall_btn(mut v, RECALL_ALL, "Both", s.focus)
+            for i in 0..s.init.rows.len() {
+                recall_btn(mut v, (i + 1u64).to_u32(), s.init.rows[i].corpus.clone(), s.focus)
+            }
+            v.button { v =>
+                v.type_attr("button")
+                v.class("mini")
+                v.aria_label("Replay the recall gain")
+                v.on_click(.Replay)
+                v.text("Replay")
+            }
+        }
+    }
+}
+
+priv fn recall_btn(mut v: web.View<RecallMsg>, idx: u32, label: str, focus: u32) {
+    v.button { v =>
+        v.type_attr("button")
+        if focus == idx { v.class("mini on") } else { v.class("mini") }
+        v.attr("aria-pressed", if focus == idx { "true" } else { "false" })
+        v.on_click(.Focus(idx))
+        v.text(label.clone())
+    }
+}
+
+priv fn recall_row(s: RecallState, i: u64, shown: u32, mut v: web.View<RecallMsg>) {
+    let r = s.init.rows[i]
+    let before = std.num.parse_f32(r.before_pct) ?? 0.0
+    let after = std.num.parse_f32(r.after_pct) ?? 0.0
+    let dim = s.focus != RECALL_ALL && s.focus != (i + 1u64).to_u32()
+    v.div { v =>
+        if dim { v.class("rcell dim") } else { v.class("rcell") }
+        v.attr("data-i", "${i}")
+        v.div { v =>
+            v.class("rtrack")
+            recall_bar("before", r.before.clone(), before, false, mut v)
+            recall_bar("after", r.after.clone(), Pose_len(s.pose, after), true, mut v)
+            v.p { v =>
+                v.class("smeta")
+                v.text("${r.found} of ${r.true_refs} refs found · ${r.missing} missing")
+            }
+        }
+        cg_atom<RecallMsg>(mut v, Atom {
+            n: r.after.clone(),
+            unit: "%",
+            k: "of parsed true references found".clone(),
+            q: r.qual.clone(),
+        }, recall_row_shown(s, i, shown))
+    }
+}
+
+/// One rail at 100% of the ground truth with the measured recall drawn inside it. `growing` is true only
+/// for the after rail: the before figure is history and must not animate.
+priv fn recall_bar(label: str, value: str, pct: f32, growing: bool, mut v: web.View<RecallMsg>) {
+    v.div { v =>
+        v.class(if growing { "rbelt grow" } else { "rbelt" })
+        v.span { v =>
+            v.class("rcap")
+            v.text(label)
+        }
+        v.div { v =>
+            v.class("rrail")
+            v.div { v =>
+                v.class(if growing { "rfill s1" } else { "rfill s2" })
+                v.attr("style", "width:${recall_pct_str(pct)}%")
+            }
+        }
+        v.span { v =>
+            v.class("rnum")
+            v.text("${value}%")
+        }
+    }
+}
+
+priv fn recall_pct_str(p: f32) -> str {
+    std.text.fmt_f32_fixed(std.f32.clamp(p, 0.0, 100.0), 2u64)
+}
+
+priv fn recall_row_shown(s: RecallState, i: u64, shown: u32) -> u32 {
+    let off: u32 = 0u32
+    for j in 0..i {
+        off += s.init.rows[j].after.len().to_u32()
+    }
+    if shown <= off { return 0u32 }
+    shown - off
+}

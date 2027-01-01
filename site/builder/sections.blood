@@ -1,0 +1,302 @@
+/// The hero band and the two bands that carry the primary comparison: indexing and token cost, plus
+/// the scope band that bounds them. Every figure is read from `ds` through data.blood.
+namespace cg_site
+
+priv fn num_word(n: u64) -> str {
+    if n == 0u64 { return "no".clone() }
+    if n == 1u64 { return "one".clone() }
+    if n == 2u64 { return "two".clone() }
+    if n == 3u64 { return "three".clone() }
+    if n == 4u64 { return "four".clone() }
+    if n == 5u64 { return "five".clone() }
+    "${n}"
+}
+
+priv const REPO: str = "https://github.com/skyvis-my/bloodcg"
+priv const DATASET_HREF: str = "./data/results.json"
+priv const NOTICE_HREF: str = "./NOTICE.md"
+priv const BLOOD_WEB_PIN: str = "3f1b259"
+
+priv fn join_pct(rows: Vec<u64>) -> str {
+    let out: Vec<str> = []
+    for i in 0..rows.len() { out.push("${rows[i]}%") }
+    and_list(out)
+}
+
+// ── hero ──────────────────────────────────────────────────────────────────────
+
+priv fn sec_hero(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
+    v.section { v =>
+        v.class("band band-hero")
+        v.id("top")
+        v.p { v =>
+            v.class("eyebrow")
+            v.text("Measured ${ds.meta.measured_on} · ${num_word(ds.meta.published_corpus_count)} public TypeScript repos · ${ds.meta.machine} · no model in the loop")
+        }
+        v.h1 { v =>
+            v.class("headline")
+            v.text("Your agent is paying for text it never reads.")
+        }
+        v.p { v =>
+            v.class("lede")
+            inline_into(mut v, "An agent asking “who calls this?” runs `grep`, gets thousands of lines, and pays its context window for all of them. bloodcg indexes the repo once and answers with *pointers* over MCP and CLI. No server, no daemon, no language server.")
+        }
+        mount(mut v, isl, "hero", true, std.json.encode<cg_app.HeroInit>(isl.hero),
+            cg_app.hero_new, cg_app.hero_draw)
+        chips(mut v, hero_chips(ds))
+        v.div { v =>
+            v.class("cta")
+            v.a("#start", { a =>
+                a.class("btn p")
+                a.text("Get started")
+            })
+            v.a("#skills", { a =>
+                a.class("btn")
+                a.text("Skill for your agent")
+            })
+            v.a(DATASET_HREF, { a =>
+                a.class("btn")
+                a.text("Dataset (JSON)")
+            })
+            v.a(REPO, { a =>
+                a.class("btn")
+                a.text("Source on GitHub")
+            })
+        }
+        tiles(mut v, hero_tiles(ds))
+        callout(mut v, "**Not measured:** ${ds.meta.model_in_loop_note} **Excluded:** ${and_list(excluded_labels(ds))} — withheld in full, not relabelled. Full list in [limits](#limits).")
+    }
+}
+
+priv fn excluded_labels(ds: Dataset) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..ds.meta.excluded_runs.len() { out.push(ds.meta.excluded_runs[i].label.clone()) }
+    out
+}
+
+priv fn hero_chips(ds: Dataset) -> Vec<str> {
+    let sr = scope_pct_range(ds)
+    [
+        "**scope** answers ${dp(sr.lo, 0u64)}–${dp(sr.hi, 0u64)}% of the grep hit set",
+        "**sample** ${num_word(ds.meta.published_corpus_count)} public repos · ${ds.meta.machine}",
+        "**edges** ${ds.meta.edge_semantics}",
+        "**not measured** agent task outcomes",
+    ]
+}
+
+priv fn hero_tiles(ds: Dataset) -> Vec<Tile> {
+    let ids: Vec<str> = []
+    let afters: Vec<u64> = []
+    let befores: Vec<u64> = []
+    for i in 0..ds.corpora.len() {
+        let id = ds.corpora[i].id.clone()
+        let r = recall_of(ds, id)
+        ids.push(id)
+        afters.push(r.after_pct)
+        befores.push(r.before_pct)
+    }
+    let ms = lat_range(ds, 0u32)
+    let rss = lat_range(ds, 1u32)
+    let bs = build_range(ds)
+    let out: Vec<Tile> = [
+        tile("${two_dp(ms.lo)}–${two_dp(ms.hi)} ${NBSP}ms",
+            "per MCP call, at ${mb_short(rss.lo)}–${mb_short(rss.hi)} ${NBSP}MB resident, on an already-built index"),
+        tile("~${two_dp(bs.lo)}–${two_dp(bs.hi)} ${NBSP}s",
+            "to index ${and_list(files_list(ds))} files into ${and_list(index_list(ds))} on disk"),
+        tile("${group(sums_spans(ds))} / ${group(sums_spans_checked(ds))}",
+            "symbol spans verified to contain their symbol across ${and_list(ids)}; ${group(sums_sites(ds))} / ${group(sums_sites_checked(ds))} reference sites"),
+        tile("${join_pct(afters)}",
+            "recall of a parsed ground truth on ${and_list(ids)}, up from ${join_pct(befores)} before three indexer fixes"),
+    ]
+    out
+}
+
+priv fn files_list(ds: Dataset) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..ds.corpora.len() { out.push(group(ds.corpora[i].files)) }
+    out
+}
+
+priv fn index_list(ds: Dataset) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..ds.corpora.len() { out.push("${index_mb(ds.corpora[i].index_bytes)} ${NBSP}MB") }
+    out
+}
+
+priv fn build_range(ds: Dataset) -> FRange {
+    let lo: f64 = 0.0
+    let hi: f64 = 0.0
+    for i in 0..ds.corpora.len() {
+        let x = ds.corpora[i].build_seconds
+        if lo == 0.0 || x < lo { lo = x }
+        if x > hi { hi = x }
+    }
+    FRange { lo: lo, hi: hi }
+}
+
+// ── indexing ──────────────────────────────────────────────────────────────────
+
+priv fn sec_index(mut v: web.View<web.NoMsg>, ds: Dataset) {
+    band(mut v, "index", "Indexing",
+        "Every published corpus indexed in under a third of a second",
+        "One pass, one file: flat sections, 32-byte symbol rows, CSR adjacency, BLAKE3 seal. Disk size and wall time, from the same session as the query numbers.",
+        { v =>
+            let rows: Vec<Vec<Cell>> = []
+            for i in 0..ds.corpora.len() {
+                let c = ds.corpora[i]
+                rows.push([
+                    td_c(c.id.clone(), "name"),
+                    td(group(c.files)),
+                    td(group(c.index_edges)),
+                    td(group(c.index_sites)),
+                    td(unit_mb(index_mb(c.index_bytes))),
+                    td("~${two_dp(c.build_seconds)}${NBSP}s"),
+                ])
+            }
+            table(mut v,
+                "Index build, ${ds.meta.toolchain}. Build time is approximate to the reported resolution.",
+                ["Corpus", "Files", "Index edges", "Index sites", "Index size", "Build time"],
+                rows)
+            let kinds: Vec<str> = []
+            for i in 0..ds.corpora.len() { kinds.push("${ds.corpora[i].id} is a ${ds.corpora[i].kind}") }
+            cap(mut v, "${and_list(kinds)} — both public, so you can assemble the same corpus. The index files are not published.")
+        })
+}
+
+// ── token cost ────────────────────────────────────────────────────────────────
+
+priv fn sec_cost(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
+    band(mut v, "cost", "Token cost",
+        "A mixed agent workload: ${task_type_count(ds)} task types × ${ds.meta.seeds_per_corpus} seeds, per corpus",
+        "",
+        { v =>
+            let types: Vec<str> = []
+            for i in 0..ds.meta.task_types.len() { types.push(ds.meta.task_types[i].clone()) }
+            para(mut v, "${task_type_count(ds)} kinds of question × ${ds.meta.seeds_per_corpus} seeds per corpus — ${and_list(types)} — with seeds picked from the corpus text, not from the index.")
+            mount(mut v, isl, "ratio", false, std.json.encode<cg_app.RatioInit>(isl.ratio),
+                cg_app.ratio_new, cg_app.ratio_draw)
+            para(mut v, "**Cost is not only the response.** bloodcg returns pointers, so each task also charges the source an agent reads to act on them — a merged ±3-line window per site, no byte charged twice. Baseline: ${ds.meta.baseline}.")
+            let rows: Vec<Vec<Cell>> = []
+            for i in 0..ds.token_cost.len() {
+                let r = ds.token_cost[i]
+                let sc = scope_of(ds, r.corpus.clone())
+                rows.push([
+                    td_c(r.corpus.clone(), "name"),
+                    td(unit_b(r.bloodcg_total_bytes)),
+                    td(approx_k(r.bloodcg_total_bytes, ds.meta.bytes_per_token)),
+                    td(unit_b(r.sharp_grep_bytes)),
+                    td_c(unit_x(one_dp(sharp_ratio(r))), "good"),
+                    td(unit_b(r.grep_whole_file_bytes)),
+                    td(unit_x(one_dp(whole_ratio(r)))),
+                    td("${sc.bloodcg_share_pct}%"),
+                ])
+            }
+            table(mut v,
+                "Complete workload cost in bytes (primary) and estimated tokens (secondary, dense source at ~${dp(ds.meta.bytes_per_token, 2u64)} bytes/token). bloodcg total = full paginated response + source bytes read. Scope column repeats the share of grep hits the same seeds returned.",
+                ["Corpus", "bloodcg total", "≈ tokens", "sharp grep", "ratio", "grep + whole file", "ratio", "scope covered"],
+                rows)
+            cap(mut v, cost_cap(ds))
+        })
+}
+
+priv fn cost_cap(ds: Dataset) -> str {
+    let splits: Vec<str> = []
+    let top: str = "".clone()
+    let top_pct: u64 = 0u64
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        let rs = read_share_pct(r)
+        splits.push("${group(r.bloodcg_response_bytes)} + ${group(r.bloodcg_read_bytes)} for ${r.corpus} (${rs}% read)")
+        if rs > top_pct {
+            top_pct = rs
+            top = r.corpus.clone()
+        }
+    }
+    "Bytes are the measurement; tokens are derived at ${dp(ds.meta.bytes_per_token, 2u64)} B/token. Read the ratio column with the scope column, never alone. Split: ${and_list(splits)} — on ${top}, ${top_pct}% of the cost is source an agent still has to read."
+}
+
+priv fn cost_groups(ds: Dataset) -> Vec<BarGroup> {
+    let out: Vec<BarGroup> = []
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        out.push(BarGroup {
+            cat: r.corpus.clone(),
+            bars: [
+                bar("s1", sharp_ratio(r), one_dp(sharp_ratio(r))),
+                bar("s2", whole_ratio(r), one_dp(whole_ratio(r))),
+            ],
+        })
+    }
+    out
+}
+
+priv fn cost_aria(ds: Dataset, ax: Axis) -> str {
+    let parts: Vec<str> = []
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        parts.push("${r.corpus} ${one_dp(sharp_ratio(r))} times fewer bytes than the sharp grep baseline and ${one_dp(whole_ratio(r))} than grep plus whole-file reads")
+    }
+    "Horizontal grouped bar chart. Times fewer bytes than the grep baseline, per corpus. Axis 0 to ${ax.max} times, gridlines every ${ax.step}. ${and_list(parts)}."
+}
+
+// ── scope ─────────────────────────────────────────────────────────────────────
+
+priv fn sec_scope(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
+    band(mut v, "scope", "Scope",
+        "What each tool actually returned for the same seeds",
+        "bloodcg's rows against the hits `grep -rnw` produced for the same seeds. Fewer rows is where the byte saving comes from — and it is a limitation as well as a feature.",
+        { v =>
+            mount(mut v, isl, "scope", false, std.json.encode<cg_app.ScopeInit>(isl.scope),
+                cg_app.scope_new, cg_app.scope_draw)
+            let rows: Vec<Vec<Cell>> = []
+            for i in 0..ds.scope.len() {
+                let s = ds.scope[i]
+                rows.push([
+                    td_c(s.corpus.clone(), "name"),
+                    td(group(s.bloodcg_rows)),
+                    td(group(s.grep_hits)),
+                    td("${s.bloodcg_share_pct}%"),
+                    td(group(s.codegraph_mentions)),
+                    td("${s.codegraph_share_pct}%"),
+                ])
+            }
+            table(mut v,
+                "Exact row and hit counts behind the chart. Rows are bloodcg's complete, paginated answer; hits are textual matches.",
+                ["Corpus", "bloodcg rows", "grep hits", "share", "codegraph mentions", "share"],
+                rows)
+            callout(mut v, "codegraph's share counts **how often its answer names the symbol** — its response carries no row count and no completeness signal, so that column is weaker evidence, not an equivalent measurement. bloodcg prints `total=`, `returned=`, `truncated=` and a resumable `cursor=` on every page.")
+        })
+}
+
+priv fn codegraph_pct_max(ds: Dataset) -> f64 {
+    let hi: f64 = 0.0
+    for i in 0..ds.scope.len() {
+        let x = ds.scope[i].codegraph_share_pct.to_f64()
+        if x > hi { hi = x }
+    }
+    hi
+}
+
+priv fn scope_groups(ds: Dataset) -> Vec<BarGroup> {
+    let out: Vec<BarGroup> = []
+    for i in 0..ds.scope.len() {
+        let s = ds.scope[i]
+        out.push(BarGroup {
+            cat: s.corpus.clone(),
+            bars: [
+                bar("s1", s.bloodcg_share_pct.to_f64(), "${s.bloodcg_share_pct}"),
+                bar("s2", s.codegraph_share_pct.to_f64(), "${s.codegraph_share_pct}"),
+            ],
+        })
+    }
+    out
+}
+
+priv fn scope_aria(ds: Dataset, ax: Axis) -> str {
+    let parts: Vec<str> = []
+    for i in 0..ds.scope.len() {
+        let s = ds.scope[i]
+        parts.push("${s.corpus} bloodcg ${s.bloodcg_share_pct} percent, codegraph ${s.codegraph_share_pct} percent")
+    }
+    "Horizontal grouped bar chart on a 0 to ${ax.max} percent axis. Share of grep hits covered. ${and_list(parts)}."
+}

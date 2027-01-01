@@ -1,0 +1,12 @@
+/// One shared zero-import wasm32 module for the bloodcg results page. Every exhibit is a
+/// `web.IslandHost` slot selected by `bw_open_entry(entry, state)`, so the whole page downloads
+/// this module once instead of one module per widget.
+Package {
+    name: "cg_app"
+    src: "."
+    entry: "cg_app.root"
+    deps: [Dep { name: "web", caps: [] }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["bw_*"] }
+}

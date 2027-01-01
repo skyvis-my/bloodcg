@@ -1,0 +1,346 @@
+/// Builds the bloodcg results page. Usage: `site-build [out_dir] [dataset] [base_path]`.
+/// Defaults: `target/site-dist`, `../docs/data/results.json`, `/bloodcg`.
+///
+/// The page has two halves: the hero claims, which are an island so they can animate, and everything
+/// else, which is static DOM the builder emits. Both read the same functions from data.blood, so a
+/// number appears once in the source no matter which half renders it.
+namespace cg_site
+
+pub struct NavLink {
+    pub href: str
+    pub text: str
+}
+
+/// Every exhibit's build-time state, assembled once from the dataset. A section that mounts an island
+/// reads its numbers from here, so an island cannot be handed a figure the page does not also print.
+pub struct Islands {
+    pub wasm: str
+    pub hero: cg_app.HeroInit
+    pub ratio: cg_app.RatioInit
+    pub scope: cg_app.ScopeInit
+    pub recall: cg_app.RecallInit
+    pub verify: cg_app.VerifyInit
+    pub latency: cg_app.LatInit
+}
+
+priv fn nav_links() -> Vec<NavLink> {
+    [
+        NavLink { href: "#cost", text: "Token cost" },
+        NavLink { href: "#scope", text: "Scope" },
+        NavLink { href: "#recall", text: "Recall" },
+        NavLink { href: "#start", text: "Get started" },
+        NavLink { href: "#skills", text: "Skills" },
+        NavLink { href: "#limits", text: "Limits" },
+        NavLink { href: "#reproduce", text: "Reproduce" },
+    ]
+}
+
+priv fn head(css_url: str, canonical: str) -> web.Head {
+    let h = web.Head.new("bloodcg — code-graph answers for coding agents, measured")
+    h.description = "Measured token cost, scope, recall, latency and memory for bloodcg on two public TypeScript repos, with the scope of every number printed beside it."
+    h.canonical = canonical.clone()
+    h.theme_color = "#0b0909"
+    h.color_scheme = "dark light"
+    h.stylesheet(css_url)
+    h.favicon_svg("./favicon.svg")
+    h.llms_txt("./llms.txt")
+    h.links.push(web.LinkTag { rel: "license", href: NOTICE_HREF })
+    h.og = web.OgMeta {
+        kind: "website",
+        site_name: "bloodcg",
+        title: "bloodcg benchmark results",
+        description: h.description.clone(),
+        url: canonical.clone(),
+    }
+    h
+}
+
+priv fn page(ds: Dataset, isl: Islands, css_url: str, canonical: str) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.a("#main", { a =>
+        a.class("skip")
+        a.text("Skip to content")
+    })
+    v.header { v =>
+        v.class("site-header")
+        v.a(REPO, { a =>
+            a.class("wordmark")
+            a.text("bloodcg ${NBSP}/ benchmarks")
+        })
+        v.nav { v =>
+            v.class("site-nav")
+            v.aria_label("Sections")
+            let links = nav_links()
+            for i in 0..links.len() {
+                let href = links[i].href.clone()
+                let text = links[i].text.clone()
+                v.a(href, { a => a.text(text) })
+            }
+        }
+    }
+    v.main_el { v =>
+        v.id("main")
+        v.class("page")
+        sec_hero(mut v, ds, isl)
+        sec_index(mut v, ds)
+        sec_cost(mut v, ds, isl)
+        sec_scope(mut v, ds, isl)
+        sec_recall(mut v, ds, isl)
+        sec_verified(mut v, ds, isl)
+        sec_latency(mut v, ds, isl)
+        sec_competitor(mut v, ds)
+        sec_start(mut v, ds)
+        sec_skills(mut v, ds)
+        sec_limits(mut v, ds)
+        sec_reproduce(mut v, ds)
+    }
+    site_footer(mut v, ds)
+    web.Document.from_view(move head(css_url, canonical), v)
+}
+
+/// The exhibits' build-time state. Each one is derived from the same rows the tables print.
+priv fn islands(ds: Dataset, wasm: str) -> Islands {
+    Islands {
+        wasm: wasm.clone(),
+        hero: hero_init(ds),
+        ratio: ratio_init(ds),
+        scope: scope_init(ds),
+        recall: recall_init(ds),
+        verify: verify_init(ds),
+        latency: lat_init(ds),
+    }
+}
+
+/// The hero claims the island animates. One per published corpus, and each one carries its scope
+/// qualifier in the same atom, so a number cannot be shown without it. Values are ASCII digits only:
+/// the island reveals one character at a time and must never show an interpolated intermediate.
+priv fn hero_init(ds: Dataset) -> cg_app.HeroInit {
+    let ratios: Vec<cg_app.HeroRatio> = []
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        let c = corpus_of(ds, r.corpus.clone())
+        let s = scope_of(ds, r.corpus.clone())
+        ratios.push(cg_app.HeroRatio {
+            corpus: r.corpus.clone(),
+            value: one_dp(sharp_ratio(r)),
+            qualifier: "${s.bloodcg_share_pct}% of grep hits · ${group(r.bloodcg_total_bytes)} B vs ${group(r.sharp_grep_bytes)} B · ${group(c.files)} files · ${ds.meta.machine} · no LLM",
+        })
+    }
+    cg_app.HeroInit { unit: "×", ratios: ratios }
+}
+
+/// The token-cost exhibit: for each published corpus, the byte counts the collapse is drawn from, the
+/// share of the baseline they represent, and the same figure's scope qualifier. `cg_pct` is
+/// bloodcg bytes ÷ baseline bytes, which is the mirror of the ratio, so the wedge and the number agree.
+priv fn ratio_init(ds: Dataset) -> cg_app.RatioInit {
+    let rows: Vec<cg_app.RatioRow> = []
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        let s = scope_of(ds, r.corpus.clone())
+        let pct = dp(r.bloodcg_total_bytes.to_f64() / r.sharp_grep_bytes.to_f64() * 100.0, 2u64)
+        rows.push(cg_app.RatioRow {
+            corpus: r.corpus.clone(),
+            ratio: one_dp(sharp_ratio(r)),
+            cg_bytes: group(r.bloodcg_total_bytes),
+            grep_bytes: group(r.sharp_grep_bytes),
+            cg_pct: pct.clone(),
+            share: "${s.bloodcg_share_pct}",
+            calls: "${r.calls}",
+            tokens: approx_k(r.bloodcg_total_bytes, ds.meta.bytes_per_token),
+            qual: "${group(r.bloodcg_response_bytes)} B answer + ${group(r.bloodcg_read_bytes)} B read · ${s.bloodcg_share_pct}% of grep hits answered · ${ds.meta.machine} · no LLM",
+        })
+    }
+    cg_app.RatioInit {
+        rows: rows,
+        note: "Full rail is the baseline for the same seeds; the wedge is bloodcg's, at its true share of it.",
+    }
+}
+
+/// The scope exhibit: per corpus, the two shares drawn as dot fields, the counts they come from, and
+/// the qualifier that says the codegraph column is a mention count rather than a row count.
+priv fn scope_init(ds: Dataset) -> cg_app.ScopeInit {
+    let rows: Vec<cg_app.ScopeRow> = []
+    for i in 0..ds.scope.len() {
+        let s = ds.scope[i]
+        rows.push(cg_app.ScopeRow {
+            corpus: s.corpus.clone(),
+            share: "${s.bloodcg_share_pct}",
+            cg_pct: "${s.bloodcg_share_pct}",
+            k_pct: "${s.codegraph_share_pct}",
+            rows: group(s.bloodcg_rows),
+            hits: group(s.grep_hits),
+            mentions: group(s.codegraph_mentions),
+            qual: "${s.bloodcg_share_pct}% of the grep hit set · ${group(s.bloodcg_rows)} rows ÷ ${group(s.grep_hits)} hits · codegraph column counts mentions · no LLM",
+        })
+    }
+    cg_app.ScopeInit {
+        rows: rows,
+        note: "A small share is a selective answer, not a broken one: most grep hits are comments, strings and duplicated names.",
+    }
+}
+
+/// The recall exhibit: the two printed percentages, the raw counts behind them, and the gap between
+/// them, which is itself a difference of the two figures rather than a third measurement.
+priv fn recall_init(ds: Dataset) -> cg_app.RecallInit {
+    let rows: Vec<cg_app.RecallRow> = []
+    for i in 0..ds.recall.len() {
+        let r = ds.recall[i]
+        let missing = r.true_refs - r.found
+        rows.push(cg_app.RecallRow {
+            corpus: r.corpus.clone(),
+            before: "${r.before_pct}",
+            after: "${r.after_pct}",
+            before_pct: "${r.before_pct}",
+            after_pct: "${r.after_pct}",
+            found: group(r.found),
+            true_refs: group(r.true_refs),
+            missing: group(missing),
+            qual: "${r.after_pct}% of ${group(r.true_refs)} parsed refs found · syntactic truth, not a type-checker · ${ds.meta.machine} · no LLM",
+        })
+    }
+    cg_app.RecallInit {
+        rows: rows,
+        note: "Only the after rail animates; the before figure is drawn at its length from the first frame.",
+    }
+}
+
+/// The pointer-integrity exhibit: the published fractions plus the percent of each that is filled,
+/// derived from the same two counts the table prints.
+priv fn verify_init(ds: Dataset) -> cg_app.VerifyInit {
+    let rows: Vec<cg_app.VerifyRow> = []
+    for i in 0..ds.pointer_verification.len() {
+        let p = ds.pointer_verification[i]
+        let sp_pct = dp(p.spans_ok.to_f64() / p.spans_checked.to_f64() * 100.0, 2u64)
+        let si_pct = dp(p.sites_ok.to_f64() / p.sites_checked.to_f64() * 100.0, 2u64)
+        let spans_frac = "${group(p.spans_ok)} / ${group(p.spans_checked)}"
+        let sites_frac = "${group(p.sites_ok)} / ${group(p.sites_checked)}"
+        rows.push(cg_app.VerifyRow {
+            corpus: p.corpus.clone(),
+            sites: group(p.sites_ok),
+            sites_pct: si_pct,
+            spans_pct: sp_pct,
+            spans_frac: spans_frac.clone(),
+            sites_frac: sites_frac.clone(),
+            qual: "${si_pct}% of returned pointers resolve: ${sites_frac} sites, ${spans_frac} spans · one bad pointer fails the run · offset check, not a type check",
+        })
+    }
+    cg_app.VerifyInit {
+        rows: rows,
+        note: "Every cell is filled because a run where one was not publishes no number at all.",
+    }
+}
+
+/// The latency and memory exhibit. Each pair of rails shares one axis, set to the larger of the two
+/// printed cells, so a rail length can be checked as value ÷ axis against figures already on the page.
+priv fn lat_init(ds: Dataset) -> cg_app.LatInit {
+    let rows: Vec<cg_app.LatRow> = []
+    for i in 0..ds.latency_memory.len() {
+        let r = ds.latency_memory[i]
+        let ms_axis = if r.codegraph_ms_per_call > r.bloodcg_ms_per_call { r.codegraph_ms_per_call } else { r.bloodcg_ms_per_call }
+        let rss_axis = if r.codegraph_rss_mb > r.bloodcg_rss_mb { r.codegraph_rss_mb } else { r.bloodcg_rss_mb }
+        rows.push(cg_app.LatRow {
+            corpus: r.corpus.clone(),
+            ms: two_dp(r.bloodcg_ms_per_call),
+            ms_pct: dp(r.bloodcg_ms_per_call / ms_axis * 100.0, 3u64),
+            cms: two_dp(r.codegraph_ms_per_call),
+            cms_pct: dp(r.codegraph_ms_per_call / ms_axis * 100.0, 3u64),
+            ms_axis: two_dp(ms_axis),
+            rss: dp(r.bloodcg_rss_mb, 1u64),
+            rss_pct: dp(r.bloodcg_rss_mb / rss_axis * 100.0, 3u64),
+            crss: dp(r.codegraph_rss_mb, 1u64),
+            crss_pct: dp(r.codegraph_rss_mb / rss_axis * 100.0, 3u64),
+            rss_axis: dp(rss_axis, 1u64),
+            ms_ratio: one_dp(r.codegraph_ms_per_call / r.bloodcg_ms_per_call),
+            rss_ratio: one_dp(r.codegraph_rss_mb / r.bloodcg_rss_mb),
+            qual: "${dp(r.bloodcg_ms_per_call / ms_axis * 100.0, 3u64)}% of the ${two_dp(ms_axis)} ${NBSP}ms axis · warm index, ${ds.meta.machine} · an order of magnitude, not a transferable figure",
+        })
+    }
+    cg_app.LatInit {
+        rows: rows,
+        note: "Each pair is drawn on its own printed axis — the larger of the two cells.",
+    }
+}
+
+priv fn favicon_svg() -> str {
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"7\" fill=\"#12141A\"></rect><path d=\"M12.4 13.2 20.4 19.6\" stroke=\"#F3F5F7\" stroke-width=\"2.2\" stroke-linecap=\"round\"></path><circle cx=\"11\" cy=\"11.6\" r=\"3.6\" fill=\"#6265F4\"></circle><circle cx=\"21.6\" cy=\"20.8\" r=\"3.1\" fill=\"#C27C1B\"></circle></svg>"
+}
+
+priv fn llms_text(ds: Dataset) -> str {
+    let out: str = "# bloodcg\n\nbloodcg indexes a TypeScript/JavaScript repo once, then answers structural questions over MCP and CLI.\n\n## Published measurements\n\nEvery figure below is bytes required to answer, measured on ${ds.meta.machine}, with no LLM in the loop. ${ds.meta.headline_range.note}\n\n"
+    for i in 0..ds.token_cost.len() {
+        let row = ds.token_cost[i]
+        let c = corpus_of(ds, row.corpus.clone())
+        let line = "- ${row.corpus}: ${one_dp(sharp_ratio(row))}x fewer bytes than the sharp grep baseline (${group(row.bloodcg_total_bytes)} B answered vs ${group(row.sharp_grep_bytes)} B), answering ${scope_share(row, ds)} of the grep hit set, ${row.calls} queries over ${group(c.files)} files and ${group(c.index_sites)} call sites\n"
+        out = "${out}${line}"
+    }
+    let tail = "\n## Limits\n\n- Call edges are ${ds.meta.edge_semantics}. It does not replace grep for plain text search.\n- Recall is scored against ${ds.meta.recall_ground_truth}.\n- Corpora whose provenance is not established are withheld in full, not relabelled: ${and_list(excluded_labels(ds))}.\n\nMachine-readable source: ./data/results.json\n"
+    "${out}${tail}"
+}
+
+priv fn scope_share(row: CostRow, ds: Dataset) -> str {
+    let s = scope_of(ds, row.corpus.clone())
+    "${s.bloodcg_share_pct}%"
+}
+
+priv fn require_file(path: str, hint: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    if std.sys.Fs.exists(path)? {
+        return true
+    }
+    std.sys.Stdio.eprintln("cg build failed: missing required file '${path}'")
+    std.sys.Stdio.eprintln("  hint: ${hint}")
+    false
+}
+
+priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let args = std.os.args()
+    let out_dir = if args.len() > 0u64 { args[0].clone() } else { "target/site-dist" }
+    let dataset = if args.len() > 1u64 { args[1].clone() } else { "../docs/data/results.json" }
+    let base_path = if args.len() > 2u64 { args[2].clone() } else { "/bloodcg" }
+
+    if !require_file(dataset, "the published benchmark JSON")? { return false }
+    if !require_file("styles.css", "site stylesheet")? { return false }
+    if !require_file("target/page.wasm", "blood build cg_app.root -o target/page.wasm --emit cdylib --target wasm32-unknown-unknown --opt z")? { return false }
+    if !require_file(".blood-web/js/blood-dom.min.js", "cd .blood-web && bun build js/blood-dom.js --minify --outfile js/blood-dom.min.js")? { return false }
+    if !require_file("../NOTICE.md", "third-party notices for the pinned upstream commits")? { return false }
+
+    let text = std.sys.Fs.read_text(dataset)?
+    let ds = std.json.decode<Dataset>(text)?
+
+    let site = web_build.Site.for_subpath(out_dir, base_path)
+    site.origin = "https://skyvis-my.github.io"
+    site.runtime_file = ".blood-web/js/blood-dom.min.js"
+
+    let css_url = site.add_asset("styles.css", "styles.css")?
+    let wasm_url = site.add_asset("page.wasm", "target/page.wasm")?
+    site.add_raw_file("data/results.json", dataset)?
+    site.add_raw_file("NOTICE.md", "../NOTICE.md")?
+    site.add_raw("favicon.svg", favicon_svg())
+    site.add_raw("llms.txt", llms_text(ds))
+
+    let isl = islands(ds, wasm_url)
+    site.add_page("/", page(ds, isl, css_url, site.canonical("/")))
+
+    let rep = site.build()?
+    std.sys.Stdio.write_out(rep.format_table())?
+    true
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let ok = try { run_build()? } catch {
+            std.json.Bad { .. } => {
+                std.sys.Stdio.eprintln("cg build failed: results.json is missing or mis-typing a field this page renders")
+                false
+            }
+            std.Malformed { .. } => {
+                std.sys.Stdio.eprintln("cg build failed: results.json is missing a field this page renders, or is malformed")
+                false
+            }
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("cg build failed: could not read or write the site files")
+                false
+            }
+        }
+        if ok { 0u8 } else { 1u8 }
+    }
+}

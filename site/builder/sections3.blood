@@ -1,0 +1,214 @@
+/// Get started, the skill file, the limits list and how to re-measure. The command blocks are the
+/// harness as it exists in the repo; the figures inside the prose come from `ds`.
+namespace cg_site
+
+priv fn sec_start(mut v: web.View<web.NoMsg>, ds: Dataset) {
+    let c0 = corpus_of(ds, ds.corpora[0].id.clone())
+    let b0 = lat_of(ds, ds.corpora[0].id.clone())
+    band(mut v, "start", "Get started",
+        "Build it, index a repo, ask a structural question",
+        "Not published as a package yet: you build it from source with the pinned toolchain. Three commands from clone to answer — index in ${two_dp(c0.build_seconds)} ${NBSP}s, query in ${two_dp(b0.bloodcg_ms_per_call)} ${NBSP}ms on a ${group(c0.files)}-file repo.",
+        { v =>
+            steps(mut v, [
+                Step {
+                    title: "Build the binary",
+                    body: "Toolchain pinned at 0.0.29; dependencies come from the public `anomalyco/blood` repo at a recorded commit.",
+                    code: "git clone ${REPO} && cd bloodcg\n~/.blood/toolchains/v0.0.29/blood build -o /tmp/bc29/bin   # ${ds.meta.toolchain}",
+                    note: "Do not run `blood pkg update` or `blood toolchain use` — both move the pin this build depends on.",
+                },
+                Step {
+                    title: "Index the repo you are working in",
+                    body: "",
+                    code: "cd /path/to/your/repo\n/tmp/bc29/bin index .            # writes .bloodcg/index.bin",
+                    note: "Add `.bloodcg/` to `.gitignore`. **Files added after indexing are invisible**, and every response says so.",
+                },
+                Step {
+                    title: "Ask, with a budget",
+                    body: "",
+                    code: "/tmp/bc29/bin callers parse --budget 300 --brief\n/tmp/bc29/bin context parse --budget 400\n/tmp/bc29/bin refs parse --kinds all --budget 500\n/tmp/bc29/bin stats",
+                    note: "${num_word(verbs(ds).len())} verbs: ${and_list(verbs(ds))}. Read `total= returned= truncated=` before the rows.",
+                },
+                Step {
+                    title: "Wire it into your agent over MCP",
+                    body: "",
+                    code: mcp_json(),
+                    note: "One listed tool, `${ds.mcp_surface.listed_tools[0]}`, plus ${num_word(ds.mcp_surface.unlisted_aliases.len())} unlisted aliases (${and_list(ds.mcp_surface.unlisted_aliases.clone())}). One permissive schema costs a fraction of the fixed context of several large tools. ${ds.mcp_surface.notes}",
+                },
+            ])
+        })
+}
+
+priv fn mcp_json() -> str {
+"""
+{
+  "mcpServers": {
+    "bloodcg": {
+      "command": "/tmp/bc29/bin",
+      "args": ["mcp", "--index", "/path/to/your/repo/.bloodcg/index.bin"]
+    }
+  }
+}
+"""
+}
+
+// ── skills ────────────────────────────────────────────────────────────────────
+
+priv fn sec_skills(mut v: web.View<web.NoMsg>, ds: Dataset) {
+    let c0 = corpus_of(ds, ds.corpora[0].id.clone())
+    band(mut v, "skills", "Skills",
+        "A skill file, so your agent stops using it wrong",
+        "Bytes are half the story. bloodcg returns pointers, and an agent that ignores `truncated=true` reports one page as the whole answer. [skills/bloodcg/SKILL.md](${REPO}/blob/main/skills/bloodcg/SKILL.md) prevents that — the layout Blood uses for its own skill.",
+        { v =>
+            tiles(mut v, [
+                tile("When not to", "literals, comments, log messages, config keys. Grep wins; the skill says so first."),
+                tile("Read counters", "the truncation, staleness and ambiguity lines come before the rows, always."),
+                tile("Byte offsets", "`from=sym@f0:8905` — bytes into hashed content, not line numbers."),
+                tile("Blind spots", "JSX, decorators, template-literal interpolation: verify with grep."),
+            ])
+            h3s(mut v, "What it teaches, in its own words")
+            code_block(mut v, SKILL_HIT)
+            para(mut v, "And a miss is explicit about what to do instead:")
+            code_block(mut v, SKILL_MISS)
+            cap(mut v, "Real output from the 0.0.29 binary on ${c0.id}, captured for this page. Its `index:` line is a different build than the [indexing](#index) table; the table carries the published figures.")
+            callout(mut v, "**Drop the folder into your agent's skills directory** — one Markdown file, `name` and `description` frontmatter, imperative body: the convention coding agents read. Repo-local, for agents that look there, `.claude/skills/bloodcg/SKILL.md`; check your agent's docs for its path. The MCP wiring is separate and is what makes the tool callable.")
+        })
+}
+
+priv const SKILL_HIT: str = """
+bloodcg callers parse --index ../zod.idx --budget 260 --limit 2
+
+bloodcg callers parse
+note: edges are lexer-derived and name/FQN-matched; NOT compiler-verified
+position_encoding: byte_offset (offsets into the exact hashed bytes)
+index: 528 files / 4750 symbols / 8274 edges
+edge_kinds=calls
+total=6 returned=2 truncated=true remaining=4 cursor=4:2
+unresolved_sites=849 shown=2
+d=/abs/path/to/zod/packages/zod/src/
+f0=v4/core/parse.ts
+---
+from=_encode@f0:8905 to=parse@f0:1445..1517
+from=_decode@f0:9429 to=parse@f0:1445..1517
+"""
+
+priv const SKILL_MISS: str = """
+not found: isString
+index has 4750 symbols in 528 files; nothing declares that name
+try: bloodcg find <exact-simple-name>  |  grep -rn 'isString' .
+"""
+
+// ── limits ────────────────────────────────────────────────────────────────────
+
+priv fn sec_limits(mut v: web.View<web.NoMsg>, ds: Dataset) {
+    let lo = cost_range(ds, 0u32)
+    let sr = scope_pct_range(ds)
+    let items = limit_items(ds, lo, sr, first_cmp(ds, true), first_cmp(ds, false))
+    band(mut v, "limits", "Limits",
+        "What these numbers do not say",
+        "${num_word(items.len())} things to hold against every figure above. A benchmark page that omits them is not worth trusting.",
+        { v =>
+            ordered(mut v, "constraints", items)
+        })
+}
+
+/// The corpus where bloodcg beats codegraph, and the one where it does not, stated as the dataset
+/// states them rather than as a headline.
+priv fn first_cmp(ds: Dataset, win: bool) -> str {
+    for i in 0..ds.token_cost.len() {
+        let r = ds.token_cost[i]
+        let q = cg_over_bloodcg(r)
+        if win && q >= 1.0 { return "${r.corpus} by ${cmp_ratio(q)}×" }
+        if !win && q < 1.0 { return "${r.corpus} where it costs ${cmp_ratio(bloodcg_costlier(r))}× more" }
+    }
+    "none"
+}
+
+priv fn diversity(ds: Dataset) -> str {
+    if ds.corpora.len() < 2u64 {
+        return "${ds.corpora[0].id} is a ${ds.corpora[0].kind}, and it is the only corpus published here. "
+    }
+    "${ds.corpora[0].id} is a ${ds.corpora[0].kind}, ${ds.corpora[1].id} is a ${ds.corpora[1].kind}, and that is the extent of the diversity published here. "
+}
+
+priv fn limit_items(ds: Dataset, lo: FRange, sr: FRange, win: str, lose: str) -> Vec<str> {
+    let hi = cost_range(ds, 0u32)
+    let best = cost_range(ds, 1u32)
+    let out: Vec<str> = [
+        "**Edges are lexer-derived, not compiler-verified.** ${ds.meta.edge_semantics} No type-checker runs, every response carries a line saying so, and bloodcg does not replace `grep`: strings, comments, config and generated files are outside what it answers.",
+        "**A second language was tested and excluded.** ${run_reason(ds, "Blood")} Coverage beyond TypeScript/JavaScript is **unverified**.",
+        "**Withheld corpora were withheld, not relabelled.** ${run_reason(ds, "provenance")} That is why this page reports ${num_word(ds.meta.published_corpus_count)} corpora rather than more.",
+        "**${num_word(ds.corpora.len())} corpora is a small sample.** ${diversity(ds)} The two disagree: bloodcg beats codegraph on ${win} and loses on ${lose}. Nothing here is a property of “TypeScript codebases in general”.",
+        "**No model ran in any measurement.** ${ds.meta.model_in_loop_note} No LLM chose seeds, wrote queries or judged results. Task pass rate, turns saved and tokens billed are **not measured**, and a byte ratio is not one.",
+        "**Recall is syntactic, not semantic.** ${ds.meta.recall_ground_truth} A reasonable proxy, not the question “did bloodcg find every reference that resolves to this symbol”.",
+        "**One machine, one session, no repeats.** ${ds.meta.machine}, ${ds.meta.toolchain} binary. Timings and RSS are not expected to transfer to other hardware or load; byte counts are more portable than the millisecond columns.",
+        "**No testimonial, no logo, no hero multiplier.** The strongest defensible claim is a range next to its scope: **${one_dp(lo.lo)}× to ${one_dp(lo.hi)}× fewer bytes than sharp grep, answering ${dp(sr.lo, 0u64)}–${dp(sr.hi, 0u64)}% of the grep hit set, on ${num_word(ds.meta.published_corpus_count)} public repos.** The ${one_dp(best.hi)}× cell is against a deliberately weaker second baseline, on one corpus.",
+    ]
+    out
+}
+
+priv fn run_reason(ds: Dataset, needle: str) -> str {
+    for i in 0..ds.meta.excluded_runs.len() {
+        let e = ds.meta.excluded_runs[i]
+        if index_of(e.label, needle, 0u64) < e.label.len() || index_of(e.reason, needle, 0u64) < e.reason.len() {
+            return "${e.label}: ${e.reason}"
+        }
+    }
+    "Nothing is recorded as excluded."
+}
+
+// ── reproduce ─────────────────────────────────────────────────────────────────
+
+priv fn sec_reproduce(mut v: web.View<web.NoMsg>, ds: Dataset) {
+    band(mut v, "reproduce", "Reproduce",
+        "How to re-measure this",
+        "Build the binary, index a corpus, run the harnesses. The corpora named here are public projects, so every figure is checkable rather than quoted.",
+        { v =>
+            code_block(mut v, "${ds.meta.binary_build}   # ${ds.meta.toolchain}\n# do not run `blood pkg update` or `blood toolchain use`")
+            h3s(mut v, "Harness files")
+            file_list(mut v, [
+                FileRow { path: "bench/task_bench.py", note: "The workload: ${task_type_count(ds)} task types, both grep baselines, the codegraph comparison. Writes the cost and scope tables. **Exits non-zero if pointer verification fails.**" },
+                FileRow { path: "bench/recall_bench.py", note: "Recall against the parsed ground truth; imports seed selection and name resolution from `task_bench.py`." },
+                FileRow { path: "bench/occs.js", note: "Ground truth: buckets every occurrence by syntactic role with the TypeScript compiler API, marking shadowing." },
+                FileRow { path: "bench/agent_bench.py", note: "CLI and MCP surface, per-call latency, RSS, output-contract checks. Source of the latency and memory figures." },
+                FileRow { path: "bench/perf_bench.py", note: "Query and build performance against codegraph; the MCP `Rpc` client `task_bench.py` uses." },
+                FileRow { path: "bench/bloodindex.py", note: "Reader for the binary index format, used by `perf_bench.py` and `agent_bench.py`." },
+            ])
+            h3s(mut v, "Commands")
+            code_block(mut v, REPRO_CMDS)
+            let nym: Vec<str> = []
+            for i in 0..ds.meta.not_yet_measured.len() { nym.push(ds.meta.not_yet_measured[i].clone()) }
+            cap(mut v, "`--cg-corpus` is the codegraph-built view of the same tree; `TS_DIR` holds `node_modules/typescript`. `recall_bench.py` has no `--cg-corpus` by design — ground truth comes from the corpus text alone. Index files are not published; [data/results.json](${DATASET_HREF}) carries the figures. Not yet measured: ${and_list(nym)}")
+        })
+}
+
+priv const REPRO_CMDS: str = """
+# cost, scope, codegraph comparison, pointer verification
+python3 bench/task_bench.py --bin /tmp/bc29/bin --index /tmp/zod-bc29.idx \\
+    --corpus /path/to/zod --cg-corpus /path/to/zod-cg \\
+    --seeds 6 --out /tmp/task-zod.json
+
+# recall against the TypeScript-parser ground truth
+TS_DIR=/tmp/tsparse python3 bench/recall_bench.py --bin /tmp/bc29/bin \\
+    --index /tmp/zod-bc29.idx --corpus /path/to/zod --seeds 6
+
+# latency, RSS, output-contract checks
+python3 bench/agent_bench.py --bin /tmp/bc29/bin --index /tmp/zod-bc29.idx \\
+    --corpus /path/to/zod --queries 10 --out /tmp/agent-zod.json
+"""
+
+// ── footer ────────────────────────────────────────────────────────────────────
+
+priv fn site_footer(mut v: web.View<web.NoMsg>, ds: Dataset) {
+    v.footer { v =>
+        v.class("site-footer")
+        v.p { v =>
+            inline_into(mut v, "**bloodcg** — code-graph queries for coding agents, written in Blood. [skyvis-my/bloodcg](${REPO}) · [build it](#start) · [skill file](#skills)")
+        }
+        v.p { v =>
+            inline_into(mut v, "Measured ${ds.meta.measured_on} on ${ds.meta.machine}, ${ds.meta.toolchain}, no model in the loop. Edges are ${ds.meta.edge_semantics}. Dataset: [data/results.json](${DATASET_HREF}). No analytics, no CDN, no remote fonts — it renders offline and sends visitors nothing.")
+        }
+        v.p { v =>
+            inline_into(mut v, "Built in Blood on [anomalyco/blood-web](https://github.com/anomalyco/blood-web) ${NBSP}@ ${BLOOD_WEB_PIN}, MIT — [third-party notices](${NOTICE_HREF}).")
+        }
+    }
+}
