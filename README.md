@@ -13,7 +13,7 @@ page actually work. Served by GitHub Pages from `docs/` on the default branch.
 
 ```
 docs/                       the published page, copied verbatim from site/target/site-dist
-site/app/*.blood            the six animated islands, compiled into one page.wasm
+site/app/*.blood            the five animated islands, compiled into one page.wasm
 site/builder/*.blood        the static DOM, generated from docs/data/results.json
 site/styles.css             the page's stylesheet
 site/build.sh               the whole build (pins blood-web @ 3f1b259, toolchain 0.0.29)

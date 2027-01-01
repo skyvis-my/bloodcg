@@ -152,22 +152,6 @@ def cost_pair(data, corpus):
     return {}
 
 
-def island_hero(state, data, body):
-    """The headline claims: one per published corpus, each with its byte figures and call count."""
-    ratios = state.get("ratios", [])
-    if len(ratios) != len(data["token_cost"]):
-        fails.append(f"hero island state carries {len(ratios)} claims, dataset has "
-                     f"{len(data['token_cost'])} corpora")
-        return
-    for row, claim in zip(data["token_cost"], ratios):
-        want = round(row["sharp_grep_bytes"] / row["bloodcg_total_bytes"], 1)
-        if claim.get("corpus") != row["corpus"] or claim.get("value") != f"{want:.1f}":
-            fails.append(f"island claim {claim.get('corpus')} {claim.get('value')} "
-                         f"!= derived {row['corpus']} {want:.1f}")
-        for must in (f"{row['bloodcg_total_bytes']:,}", "no LLM"):
-            if must not in claim.get("qualifier", ""):
-                fails.append(f"claim {row['corpus']} qualifier omits {must!r}")
-
 
 def island_ratio(state, data, body):
     """The byte collapse: the wedge width must be the same fact as the printed ratio."""
@@ -186,6 +170,9 @@ def island_ratio(state, data, body):
             "cg_bytes": f"{total:,}",
             "grep_bytes": f"{base:,}",
             "cg_pct": f"{total / base * 100:.2f}",
+            "resp_bytes": f"{row['bloodcg_response_bytes']:,}",
+            "read_bytes": f"{row['bloodcg_read_bytes']:,}",
+            "resp_pct": f"{row['bloodcg_response_bytes'] / total * 100:.1f}",
             "share": f"{sc.get('bloodcg_share_pct', '')}",
             "calls": f"{row['calls']}",
             "tokens": f"~{round(total / bpt / 1000)}k",
@@ -199,6 +186,16 @@ def island_ratio(state, data, body):
                 fails.append(f"ratio island {row['corpus']} qualifier omits {must!r}")
         if f'width:{want["cg_pct"]}%' not in body:
             fails.append(f"ratio island {row['corpus']}: no wedge at width:{want['cg_pct']}%")
+        # The composition bar: the answer segment at its printed share of bloodcg's own total, inside a
+        # bar that rests at 100% of that axis. Both cells, never a third invented number.
+        comp = f"width:{float(want['resp_pct']):.2f}%"
+        if comp not in body:
+            fails.append(f"ratio island {row['corpus']}: no answer segment at {comp}")
+        if f"{want['resp_bytes']} B" not in body or f"{want['read_bytes']} B" not in body:
+            fails.append(f"ratio island {row['corpus']}: composition bar prints neither cell")
+        for axis in (f"axis 0–{want['grep_bytes']} B", f"axis 0–{want['cg_bytes']} B"):
+            if axis not in body:
+                fails.append(f"ratio island {row['corpus']}: a rail is drawn without its axis ({axis!r})")
 
 
 def _aria_counts(body, needle):
@@ -340,7 +337,7 @@ def island_latency(state, data, body):
                 fails.append(f"latency island {row['corpus']}: no rail at width:{r.get(key)}%")
 
 
-ISLAND_CHECKS = {"hero": island_hero, "ratio": island_ratio, "scope": island_scope,
+ISLAND_CHECKS = {"ratio": island_ratio, "scope": island_scope,
                  "recall": island_recall, "verify": island_verify, "latency": island_latency}
 
 
@@ -417,7 +414,7 @@ def check_islands(html, data, island_tags):
         hidden = len(re.findall(r'class="d"', body))
         if hidden:
             fails.append(f"island {name} hides {hidden} figure character(s) from a no-wasm reader")
-        for m in re.finditer(r'class="claims"[^>]*data-reveal="(\d+)/(\d+)"', body):
+        for m in re.finditer(r'data-reveal="(\d+)/(\d+)"', body):
             if m.group(1) != m.group(2):
                 fails.append(f"island {name} reveal {m.group(1)}/{m.group(2)} is incomplete in SSR")
 
@@ -699,7 +696,7 @@ def check(page, dataset_path, root, check_tree):
     check_islands(html, data, island_tags)
     islands = [m.group(1) for m in island_tags]
     if islands:
-        dr = re.search(r'class="claims"[^>]*data-reveal="(\d+)/(\d+)"', html)
+        dr = re.search(r'data-reveal="(\d+)/(\d+)"', html)
         if not dr:
             fails.append("no .claims[data-reveal] rendered (island SSR did not run)")
         elif dr.group(1) != dr.group(2):
