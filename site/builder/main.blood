@@ -15,7 +15,6 @@ pub struct NavLink {
 /// reads its numbers from here, so an island cannot be handed a figure the page does not also print.
 pub struct Islands {
     pub wasm: str
-    pub hero: cg_app.HeroInit
     pub ratio: cg_app.RatioInit
     pub scope: cg_app.ScopeInit
     pub recall: cg_app.RecallInit
@@ -102,7 +101,6 @@ priv fn page(ds: Dataset, isl: Islands, css_url: str, canonical: str) -> web.Doc
 priv fn islands(ds: Dataset, wasm: str) -> Islands {
     Islands {
         wasm: wasm.clone(),
-        hero: hero_init(ds),
         ratio: ratio_init(ds),
         scope: scope_init(ds),
         recall: recall_init(ds),
@@ -111,39 +109,27 @@ priv fn islands(ds: Dataset, wasm: str) -> Islands {
     }
 }
 
-/// The hero claims the island animates. One per published corpus, and each one carries its scope
-/// qualifier in the same atom, so a number cannot be shown without it. Values are ASCII digits only:
-/// the island reveals one character at a time and must never show an interpolated intermediate.
-priv fn hero_init(ds: Dataset) -> cg_app.HeroInit {
-    let ratios: Vec<cg_app.HeroRatio> = []
-    for i in 0..ds.token_cost.len() {
-        let r = ds.token_cost[i]
-        let c = corpus_of(ds, r.corpus.clone())
-        let s = scope_of(ds, r.corpus.clone())
-        ratios.push(cg_app.HeroRatio {
-            corpus: r.corpus.clone(),
-            value: one_dp(sharp_ratio(r)),
-            qualifier: "${s.bloodcg_share_pct}% of grep hits · ${group(r.bloodcg_total_bytes)} B vs ${group(r.sharp_grep_bytes)} B · ${group(c.files)} files · ${ds.meta.machine} · no LLM",
-        })
-    }
-    cg_app.HeroInit { unit: "×", ratios: ratios }
-}
-
-/// The token-cost exhibit: for each published corpus, the byte counts the collapse is drawn from, the
-/// share of the baseline they represent, and the same figure's scope qualifier. `cg_pct` is
-/// bloodcg bytes ÷ baseline bytes, which is the mirror of the ratio, so the wedge and the number agree.
+/// The byte-collapse poster, and the page's headline figure. For each published corpus: the byte
+/// counts the collapse is drawn from, the wedge's true share of the rail, how bloodcg's own total
+/// splits into answer and source read, and the same figure's scope qualifier. `cg_pct` is bloodcg
+/// bytes ÷ baseline bytes — the mirror of the ratio, so the wedge and the number agree. `resp_pct` is
+/// a quotient of two published cells, so the rail prints the cells and not the quotient.
 priv fn ratio_init(ds: Dataset) -> cg_app.RatioInit {
     let rows: Vec<cg_app.RatioRow> = []
     for i in 0..ds.token_cost.len() {
         let r = ds.token_cost[i]
         let s = scope_of(ds, r.corpus.clone())
         let pct = dp(r.bloodcg_total_bytes.to_f64() / r.sharp_grep_bytes.to_f64() * 100.0, 2u64)
+        let resp_pct = dp(r.bloodcg_response_bytes.to_f64() / r.bloodcg_total_bytes.to_f64() * 100.0, 1u64)
         rows.push(cg_app.RatioRow {
             corpus: r.corpus.clone(),
             ratio: one_dp(sharp_ratio(r)),
             cg_bytes: group(r.bloodcg_total_bytes),
             grep_bytes: group(r.sharp_grep_bytes),
             cg_pct: pct.clone(),
+            resp_bytes: group(r.bloodcg_response_bytes),
+            read_bytes: group(r.bloodcg_read_bytes),
+            resp_pct: resp_pct.clone(),
             share: "${s.bloodcg_share_pct}",
             calls: "${r.calls}",
             tokens: approx_k(r.bloodcg_total_bytes, ds.meta.bytes_per_token),
@@ -152,7 +138,7 @@ priv fn ratio_init(ds: Dataset) -> cg_app.RatioInit {
     }
     cg_app.RatioInit {
         rows: rows,
-        note: "Full rail is the baseline for the same seeds; the wedge is bloodcg's, at its true share of it.",
+        note: "The full rail is what the same seeds cost through sharp grep. The wedge is bloodcg's answer at its true share of that rail, then blown up on its own axis.",
     }
 }
 

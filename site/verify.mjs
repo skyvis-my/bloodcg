@@ -82,7 +82,7 @@ const PROBE = `JSON.stringify([...document.querySelectorAll('[data-bw-island]')]
   });
   return { n: el.dataset.bwIsland, on: d.filter(e => e.classList.contains('on')).length,
            total: d.length, p: getComputedStyle(ex).getPropertyValue('--p').trim(),
-           reveal: el.querySelector('.claims')?.dataset.reveal || '',
+           reveal: (el.querySelector('[data-reveal]') || {}).dataset?.reveal || '',
            nodes: el.querySelectorAll('*').length, bars };
 }))`;
 

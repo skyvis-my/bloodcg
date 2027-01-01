@@ -8,7 +8,7 @@ redistributed here as source; what reaches the published page from them is liste
 
 Pinned at commit `3f1b2592314d5529a44578bd515bc5dcc8f164f1`.
 
-Ships: `js/blood-dom.js`, minified into `assets/blood-dom.<hash>.js` (39,338 B) — the island runtime
+Ships: `js/blood-dom.js`, minified into `assets/blood-dom.<hash>.js` — the island runtime
 that fetches `page.wasm` and resumes the server-rendered DOM. The rest of that repository
 (`pkg/web_build`, the site builder's own dependencies) is used at build time only.
 
@@ -16,7 +16,7 @@ that fetches `page.wasm` and resumes the server-rendered DOM. The rest of that r
 
 Used through the pinned toolchain `blood 0.0.29 (#c8e66b85)`, which compiles `site/app` to
 `page.wasm` and `site/builder` to the site-build binary. The compiler itself is not published here.
-`page.wasm` (442,821 B) contains compiled code from `site/app` plus the standard-library and web-runtime
+`page.wasm` contains compiled code from `site/app` plus the standard-library and web-runtime
 support the compiler links in, so it carries this notice as a work that includes Blood sources.
 
 Both projects are MIT licensed, Copyright (c) 2026 Anomaly:

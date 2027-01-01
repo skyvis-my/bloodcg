@@ -80,13 +80,17 @@ h3 { font-size: 1.05rem; font-weight: 650 }
   color: var(--ink-text);
   border-top: 0;
   padding: clamp(3rem, 9vw, 6.5rem) 0 clamp(2.5rem, 7vw, 5rem);
+  /* Series and surface tokens for the ink half, so an exhibit mounted here needs no per-colour
+     overrides and reads the same in either scheme. */
+  --s1: #6265F4; --s2: #E39B2A;
+  --panel: rgba(255,255,255,.05); --rule: rgba(255,255,255,.16);
+  --muted: var(--ink-muted); --grid: rgba(255,255,255,.16);
 }
 .band-hero > * { max-width: 68rem; margin-inline: auto; padding-inline: 1.25rem }
 .eyebrow {
   font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
   color: var(--muted); margin: 0 0 1rem;
 }
-.band-hero .eyebrow { color: var(--ink-muted) }
 .band-hero h1, .band-hero h2 { color: #fff }
 .headline {
   font-size: clamp(2.1rem, 6.4vw, 4.4rem);
@@ -102,29 +106,7 @@ h3 { font-size: 1.05rem; font-weight: 650 }
 
 /* claims: the number and the sentence that bounds it, rendered together */
 .exhibit { margin: 0 0 1.75rem }
-.claims {
-  display: grid; gap: clamp(1rem, 3vw, 2.25rem);
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  margin: 0;
-}
 .claim { margin: 0 }
-.claim-n {
-  display: flex; align-items: baseline; gap: .02em;
-  font-size: clamp(3.4rem, 13vw, 8rem);
-  font-weight: 800;
-  letter-spacing: -.045em;
-  line-height: .92;
-  color: #fff;
-}
-.claim-n .d {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(.34em) scale(.86);
-  filter: blur(6px);
-  transition: opacity .42s ease, transform .5s cubic-bezier(.16,1,.3,1), filter .42s ease;
-}
-.claim-n .d.on { opacity: 1; transform: none; filter: none }
-.claim-n .u { color: var(--accent); font-size: .44em; font-weight: 700 }
 .claim-k {
   display: block; margin-top: .55rem;
   font-size: .95rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
@@ -142,7 +124,6 @@ h3 { font-size: 1.05rem; font-weight: 650 }
 .scope b { color: var(--ink-text) }
 .flag { color: #FFD9D9; font-weight: 650 }
 .cta { display: flex; gap: .65rem; flex-wrap: wrap; margin: 0 0 1.75rem }
-.hero-actions { display: flex; gap: .65rem; flex-wrap: wrap; margin: 1.25rem 0 0 }
 .btn {
   font: inherit; font-size: .88rem; font-weight: 650;
   color: var(--ink-text); background: rgba(255,255,255,.08);
@@ -278,11 +259,22 @@ p code, li code { background: var(--panel); border: 1px solid var(--grid); borde
 .mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 .ex-note { font-size: .82rem; color: var(--muted); margin: .9rem 0 0; max-width: 78ch }
 .exhibit .claim { margin: 0 }
-.exhibit .claim-n {
+.claim-n {
+  display: flex; align-items: baseline; gap: .02em; flex-wrap: wrap;
   font-size: clamp(2.4rem, 7vw, 4.2rem); font-weight: 800; letter-spacing: -.04em;
-  line-height: .95; color: var(--text); flex-wrap: wrap
+  line-height: .95; color: var(--text);
 }
-.exhibit .claim-n .u { color: var(--s1) }
+/* Digits land one at a time. Nothing is interpolated between published values: an unlit glyph is
+   hidden, not a partial number. */
+.claim-n .d {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(.34em) scale(.86);
+  filter: blur(6px);
+  transition: opacity .42s ease, transform .5s cubic-bezier(.16,1,.3,1), filter .42s ease;
+}
+.claim-n .d.on { opacity: 1; transform: none; filter: none }
+.claim-n .u { color: var(--s1); font-size: .44em; font-weight: 700 }
 .exhibit .claim-k { color: var(--muted); font-size: .8rem; text-transform: none; letter-spacing: 0 }
 .exhibit .claim-q { color: var(--muted); font-size: .8rem; max-width: 46ch }
 
@@ -325,16 +317,52 @@ p code, li code { background: var(--panel); border: 1px solid var(--grid); borde
   content: ""; position: absolute; left: 100%; top: -.9rem; bottom: -.9rem; width: 1px;
   background: color-mix(in srgb, var(--s1) 55%, transparent)
 }
-.rmeta { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap }
+.rname { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap }
 .rm-name { font-weight: 700; font-size: .95rem }
 .rm-facts { color: var(--muted); font-size: .82rem }
+.rax { font-size: .72rem; color: var(--muted); margin: .3rem 0 0; letter-spacing: .01em }
+/* The sliver, blown up: bloodcg's own total on an axis of its own, split into the two published
+   counts. The bar itself is pose-driven, and the second segment takes the remainder, so the pair
+   cannot exceed the bar and the bar cannot exceed its pose. */
+.comp {
+  display: flex; height: 1.7rem; margin-top: .75rem; overflow: hidden; border-radius: 4px;
+  max-width: 30rem;
+  background: color-mix(in srgb, var(--s1) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--s1) 34%, transparent);
+  transition: width .12s linear
+}
+.cseg { display: flex; align-items: center; min-width: 0; overflow: hidden }
+.cseg-a { background: var(--s1) }
+.cseg-b { flex: 1; background: color-mix(in srgb, var(--s1) 42%, transparent); border-left: 1px solid color-mix(in srgb, var(--s1) 70%, transparent) }
+.cseg span { font-size: .74rem; font-weight: 700; padding-left: .45rem; white-space: nowrap; color: #fff }
+.cseg-b span { color: var(--ink-text) }
+
+/* Poster scale, and mounted on ink: the diagram is the first thing on the page. */
+.ex-poster { padding: 1.4rem 1.5rem 1.5rem; border-radius: 14px; margin: 0 0 2rem }
+.band-hero > [data-bw-island] { max-width: 78rem }
+.band-hero .mini { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.2); color: var(--ink-muted) }
+.band-hero .mini:hover { color: #fff; border-color: var(--accent) }
+.band-hero .mini.on { background: var(--accent); border-color: var(--accent); color: #fff }
+.ex-poster .rrow { grid-template-columns: minmax(0, 1fr) minmax(11rem, 17rem); gap: 2.2rem; padding: 1.5rem 0 }
+.ex-poster .rrow:first-of-type { padding-top: .4rem }
+.ex-poster .collapse { height: clamp(3.4rem, 7vw, 5.2rem) }
+.ex-poster .rm-name { font-size: 1.05rem; color: var(--ink-text) }
+.ex-poster .claim-n { font-size: clamp(3.2rem, 11vw, 6.2rem); letter-spacing: -.045em; color: #fff }
+.ex-poster .claim-k { color: var(--muted) }
+.ex-poster .ex-note { color: var(--muted) }
+
 @media (max-width: 48rem) {
-  .rrow { grid-template-columns: 1fr; gap: 1rem }
-  .rrow .claim { grid-column: 1 }
-  .collapse { height: 2.6rem }
+  .rrow, .ex-poster .rrow { grid-template-columns: 1fr; gap: 1rem }
+  .rrow .claim, .ex-poster .rrow .claim { grid-column: 1 }
+  .collapse, .ex-poster .collapse { height: 2.9rem }
+  .ex-poster { padding: 1.1rem 1.05rem 1.2rem }
+  .ex-poster .rrow { gap: 1.2rem; padding: 1.2rem 0 }
+  .ex-poster .claim-n { font-size: clamp(2.8rem, 15vw, 4.4rem) }
+  .comp { max-width: 100% }
+  .cseg span { display: none }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wedge, .rrow, .base { transition: none }
+  .wedge, .rrow, .base, .comp { transition: none }
   .base { opacity: 1 }
 }
 

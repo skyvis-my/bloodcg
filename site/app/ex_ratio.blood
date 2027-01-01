@@ -1,6 +1,9 @@
 /// Token-cost exhibit: what one agent workload costs in bytes, drawn as the collapse from the grep
 /// baseline down to bloodcg's answer. The rail is grep's byte count at full width; the wedge inside it
 /// is bloodcg's, at its true share of that width, so the ratio is the picture and the printed figure.
+/// Below the collapse, bloodcg's own total is redrawn on its own axis and split into the answer and the
+/// source an agent still reads — two published cells, with the split as the only derived quantity, and
+/// it is the axis label rather than a printed percentage.
 ///
 /// Both corpora stay on screen at all times. The scrubber only changes which row is emphasized, so no
 /// measured number is ever reachable only by interaction.
@@ -13,6 +16,9 @@ pub struct RatioRow {
     pub cg_bytes: str
     pub grep_bytes: str
     pub cg_pct: str
+    pub resp_bytes: str
+    pub read_bytes: str
+    pub resp_pct: str
     pub share: str
     pub calls: str
     pub tokens: str
@@ -120,8 +126,9 @@ pub fn ratio_notify(mut s: RatioState, kind: u32, req_id: u32, payload: str, mut
 
 pub fn ratio_draw(s: RatioState, mut v: web.View<RatioMsg>) {
     v.div { v =>
-        v.class("exhibit ex-ratio")
+        v.class("exhibit ex-ratio ex-poster")
         v.attr("data-focus", "${s.focus}")
+        v.attr("data-reveal", "${cg_reveal(Pose_p(s.pose), s.total)}/${s.total}")
         v.attr("style", Pose_style(s.pose))
         v.attr("aria-label", "Bytes required to answer the same workload, bloodcg against the grep baseline")
         ratio_head(s, mut v)
@@ -143,7 +150,7 @@ priv fn ratio_head(s: RatioState, mut v: web.View<RatioMsg>) {
         v.class("ex-head")
         v.p { v =>
             v.class("ex-eye")
-            v.text("Bytes to answer · full rail is the grep baseline")
+            v.text("Byte collapse · full rail is the grep baseline")
         }
         v.div { v =>
             v.class("scrub")
@@ -177,12 +184,24 @@ priv fn ratio_btn(mut v: web.View<RatioMsg>, idx: u32, label: str, focus: u32) {
 priv fn ratio_row(s: RatioState, i: u64, shown: u32, mut v: web.View<RatioMsg>) {
     let r = s.init.rows[i]
     let pct = std.num.parse_f32(r.cg_pct) ?? 0.0
+    let resp = std.num.parse_f32(r.resp_pct) ?? 0.0
     let dim = s.focus != RATIO_ALL && s.focus != (i + 1u64).to_u32()
     v.div { v =>
         if dim { v.class("rrow dim") } else { v.class("rrow") }
         v.attr("data-i", "${i}")
         v.div { v =>
             v.class("rtrack")
+            v.div { v =>
+                v.class("rname")
+                v.span { v =>
+                    v.class("rm-name")
+                    v.text(r.corpus.clone())
+                }
+                v.span { v =>
+                    v.class("rm-facts")
+                    v.text("${r.calls} queries · ${r.share}% of grep hits answered · ≈${r.tokens}")
+                }
+            }
             v.div { v =>
                 v.class("collapse")
                 v.div { v =>
@@ -194,21 +213,34 @@ priv fn ratio_row(s: RatioState, i: u64, shown: u32, mut v: web.View<RatioMsg>) 
                     v.span { v => v.text("${r.cg_bytes} B") }
                 }
             }
+            v.p { v =>
+                v.class("rax")
+                v.text("axis 0–${r.grep_bytes} B · sharp grep, the same seeds")
+            }
+            // Bloodcg's own total, redrawn on an axis of its own. The second segment takes whatever the
+            // first does not, so the pair cannot exceed the bar it sits in, and the bar never exceeds
+            // its pose.
             v.div { v =>
-                v.class("rmeta")
-                v.span { v =>
-                    v.class("rm-name")
-                    v.text(r.corpus.clone())
+                v.class("comp")
+                v.attr("style", "width:${cg_pct_str(Pose_len(s.pose, 100.0))}%")
+                v.div { v =>
+                    v.class("cseg cseg-a")
+                    v.attr("style", "width:${cg_pct_str(resp)}%")
+                    v.span { v => v.text("${r.resp_bytes} B") }
                 }
-                v.span { v =>
-                    v.class("rm-facts")
-                    v.text("${r.cg_bytes} B vs ${r.grep_bytes} B · ${r.calls} queries · ${r.share}% of grep hits · ≈${r.tokens}")
+                v.div { v =>
+                    v.class("cseg cseg-b")
+                    v.span { v => v.text("${r.read_bytes} B") }
                 }
+            }
+            v.p { v =>
+                v.class("rax")
+                v.text("the wedge, blown up · axis 0–${r.cg_bytes} B · answer + source read")
             }
         }
         cg_atom<RatioMsg>(mut v, Atom {
             n: r.ratio.clone(),
-            unit: "×",
+            unit: "×".clone(),
             k: "times fewer bytes than the baseline".clone(),
             q: r.qual.clone(),
         }, row_shown(s, i, shown))

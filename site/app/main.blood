@@ -3,7 +3,6 @@
 namespace cg_app
 
 pub enum Slot {
-    Hero(web.IslandHost<HeroState, HeroMsg>)
     Ratio(web.IslandHost<RatioState, RatioMsg>)
     Scope(web.IslandHost<ScopeState, ScopeMsg>)
     Recall(web.IslandHost<RecallState, RecallMsg>)
@@ -12,13 +11,12 @@ pub enum Slot {
 }
 
 priv fn app_open_slot(entry: str, init: str) -> Slot {
-    if entry == "hero" { return Slot.Hero(web.IslandHost.new<HeroState, HeroMsg>(hero_new(init))) }
     if entry == "ratio" { return Slot.Ratio(web.IslandHost.new<RatioState, RatioMsg>(ratio_new(init))) }
     if entry == "scope" { return Slot.Scope(web.IslandHost.new<ScopeState, ScopeMsg>(scope_new(init))) }
     if entry == "recall" { return Slot.Recall(web.IslandHost.new<RecallState, RecallMsg>(recall_new(init))) }
     if entry == "verify" { return Slot.Verify(web.IslandHost.new<VerifyState, VerifyMsg>(verify_new(init))) }
     if entry == "latency" { return Slot.Latency(web.IslandHost.new<LatState, LatMsg>(lat_new(init))) }
-    Slot.Hero(web.IslandHost.new<HeroState, HeroMsg>(hero_new("")))
+    Slot.Ratio(web.IslandHost.new<RatioState, RatioMsg>(ratio_new("")))
 }
 
 priv fn app_host_mount<S: std.Storable, M: std.Storable>(
@@ -91,7 +89,6 @@ priv fn app_host_notify<S: std.Storable, M: std.Storable>(
 
 priv fn app_mount(move slot: Slot, mut out: [u8]) -> (Slot, u32) {
     match slot {
-        .Hero(h) => { let (h2, n) = app_host_mount<HeroState, HeroMsg>(move h, hero_init, hero_draw, mut out); (Slot.Hero(move h2), n) }
         .Ratio(h) => { let (h2, n) = app_host_mount<RatioState, RatioMsg>(move h, ratio_init, ratio_draw, mut out); (Slot.Ratio(move h2), n) }
         .Scope(h) => { let (h2, n) = app_host_mount<ScopeState, ScopeMsg>(move h, scope_init, scope_draw, mut out); (Slot.Scope(move h2), n) }
         .Recall(h) => { let (h2, n) = app_host_mount<RecallState, RecallMsg>(move h, recall_init, recall_draw, mut out); (Slot.Recall(move h2), n) }
@@ -102,7 +99,6 @@ priv fn app_mount(move slot: Slot, mut out: [u8]) -> (Slot, u32) {
 
 priv fn app_resume(move slot: Slot, mut out: [u8]) -> (Slot, u32) {
     match slot {
-        .Hero(h) => { let (h2, n) = app_host_resume<HeroState, HeroMsg>(move h, hero_init, hero_draw, mut out); (Slot.Hero(move h2), n) }
         .Ratio(h) => { let (h2, n) = app_host_resume<RatioState, RatioMsg>(move h, ratio_init, ratio_draw, mut out); (Slot.Ratio(move h2), n) }
         .Scope(h) => { let (h2, n) = app_host_resume<ScopeState, ScopeMsg>(move h, scope_init, scope_draw, mut out); (Slot.Scope(move h2), n) }
         .Recall(h) => { let (h2, n) = app_host_resume<RecallState, RecallMsg>(move h, recall_init, recall_draw, mut out); (Slot.Recall(move h2), n) }
@@ -113,7 +109,6 @@ priv fn app_resume(move slot: Slot, mut out: [u8]) -> (Slot, u32) {
 
 priv fn app_event(move slot: Slot, slot_idx: u32, val: str, mut out: [u8]) -> (Slot, u32) {
     match slot {
-        .Hero(h) => { let (h2, n) = app_event_host<HeroState, HeroMsg>(move h, slot_idx, val, hero_on, hero_draw, mut out); (Slot.Hero(move h2), n) }
         .Ratio(h) => { let (h2, n) = app_event_host<RatioState, RatioMsg>(move h, slot_idx, val, ratio_on, ratio_draw, mut out); (Slot.Ratio(move h2), n) }
         .Scope(h) => { let (h2, n) = app_event_host<ScopeState, ScopeMsg>(move h, slot_idx, val, scope_on, scope_draw, mut out); (Slot.Scope(move h2), n) }
         .Recall(h) => { let (h2, n) = app_event_host<RecallState, RecallMsg>(move h, slot_idx, val, recall_on, recall_draw, mut out); (Slot.Recall(move h2), n) }
@@ -124,7 +119,6 @@ priv fn app_event(move slot: Slot, slot_idx: u32, val: str, mut out: [u8]) -> (S
 
 priv fn app_notify(move slot: Slot, kind: u32, req_id: u32, payload: str, mut out: [u8]) -> (Slot, u32) {
     match slot {
-        .Hero(h) => { let (h2, n) = app_host_notify<HeroState, HeroMsg>(move h, kind, req_id, payload, hero_notify, hero_draw, mut out); (Slot.Hero(move h2), n) }
         .Ratio(h) => { let (h2, n) = app_host_notify<RatioState, RatioMsg>(move h, kind, req_id, payload, ratio_notify, ratio_draw, mut out); (Slot.Ratio(move h2), n) }
         .Scope(h) => { let (h2, n) = app_host_notify<ScopeState, ScopeMsg>(move h, kind, req_id, payload, scope_notify, scope_draw, mut out); (Slot.Scope(move h2), n) }
         .Recall(h) => { let (h2, n) = app_host_notify<RecallState, RecallMsg>(move h, kind, req_id, payload, recall_notify, recall_draw, mut out); (Slot.Recall(move h2), n) }
@@ -135,7 +129,6 @@ priv fn app_notify(move slot: Slot, kind: u32, req_id: u32, payload: str, mut ou
 
 priv fn app_flush(move slot: Slot, mut out: [u8]) -> (Slot, u32) {
     match slot {
-        .Hero(h) => { let n = h.flush(mut out); (Slot.Hero(h), n) }
         .Ratio(h) => { let n = h.flush(mut out); (Slot.Ratio(h), n) }
         .Scope(h) => { let n = h.flush(mut out); (Slot.Scope(h), n) }
         .Recall(h) => { let n = h.flush(mut out); (Slot.Recall(h), n) }

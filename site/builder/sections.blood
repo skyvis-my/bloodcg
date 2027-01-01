@@ -39,10 +39,10 @@ priv fn sec_hero(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
         }
         v.p { v =>
             v.class("lede")
-            inline_into(mut v, "An agent asking “who calls this?” runs `grep`, gets thousands of lines, and pays its context window for all of them. bloodcg indexes the repo once and answers with *pointers* over MCP and CLI. No server, no daemon, no language server.")
+            inline_into(mut v, "An agent asking “who calls this?” runs `grep`, gets thousands of lines, and pays its context window for every one. bloodcg indexes the repo once and answers with *pointers*.")
         }
-        mount(mut v, isl, "hero", true, std.json.encode<cg_app.HeroInit>(isl.hero),
-            cg_app.hero_new, cg_app.hero_draw)
+        mount(mut v, isl, "ratio", true, std.json.encode<cg_app.RatioInit>(isl.ratio),
+            cg_app.ratio_new, cg_app.ratio_draw)
         chips(mut v, hero_chips(ds))
         v.div { v =>
             v.class("cta")
@@ -63,7 +63,6 @@ priv fn sec_hero(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
                 a.text("Source on GitHub")
             })
         }
-        tiles(mut v, hero_tiles(ds))
         callout(mut v, "**Not measured:** ${ds.meta.model_in_loop_note} **Excluded:** ${and_list(excluded_labels(ds))} — withheld in full, not relabelled. Full list in [limits](#limits).")
     }
 }
@@ -80,58 +79,9 @@ priv fn hero_chips(ds: Dataset) -> Vec<str> {
         "**scope** answers ${dp(sr.lo, 0u64)}–${dp(sr.hi, 0u64)}% of the grep hit set",
         "**sample** ${num_word(ds.meta.published_corpus_count)} public repos · ${ds.meta.machine}",
         "**edges** ${ds.meta.edge_semantics}",
+        "**runtime** no server, no daemon, no language server",
         "**not measured** agent task outcomes",
     ]
-}
-
-priv fn hero_tiles(ds: Dataset) -> Vec<Tile> {
-    let ids: Vec<str> = []
-    let afters: Vec<u64> = []
-    let befores: Vec<u64> = []
-    for i in 0..ds.corpora.len() {
-        let id = ds.corpora[i].id.clone()
-        let r = recall_of(ds, id)
-        ids.push(id)
-        afters.push(r.after_pct)
-        befores.push(r.before_pct)
-    }
-    let ms = lat_range(ds, 0u32)
-    let rss = lat_range(ds, 1u32)
-    let bs = build_range(ds)
-    let out: Vec<Tile> = [
-        tile("${two_dp(ms.lo)}–${two_dp(ms.hi)} ${NBSP}ms",
-            "per MCP call, at ${mb_short(rss.lo)}–${mb_short(rss.hi)} ${NBSP}MB resident, on an already-built index"),
-        tile("~${two_dp(bs.lo)}–${two_dp(bs.hi)} ${NBSP}s",
-            "to index ${and_list(files_list(ds))} files into ${and_list(index_list(ds))} on disk"),
-        tile("${group(sums_spans(ds))} / ${group(sums_spans_checked(ds))}",
-            "symbol spans verified to contain their symbol across ${and_list(ids)}; ${group(sums_sites(ds))} / ${group(sums_sites_checked(ds))} reference sites"),
-        tile("${join_pct(afters)}",
-            "recall of a parsed ground truth on ${and_list(ids)}, up from ${join_pct(befores)} before three indexer fixes"),
-    ]
-    out
-}
-
-priv fn files_list(ds: Dataset) -> Vec<str> {
-    let out: Vec<str> = []
-    for i in 0..ds.corpora.len() { out.push(group(ds.corpora[i].files)) }
-    out
-}
-
-priv fn index_list(ds: Dataset) -> Vec<str> {
-    let out: Vec<str> = []
-    for i in 0..ds.corpora.len() { out.push("${index_mb(ds.corpora[i].index_bytes)} ${NBSP}MB") }
-    out
-}
-
-priv fn build_range(ds: Dataset) -> FRange {
-    let lo: f64 = 0.0
-    let hi: f64 = 0.0
-    for i in 0..ds.corpora.len() {
-        let x = ds.corpora[i].build_seconds
-        if lo == 0.0 || x < lo { lo = x }
-        if x > hi { hi = x }
-    }
-    FRange { lo: lo, hi: hi }
 }
 
 // ── indexing ──────────────────────────────────────────────────────────────────
@@ -172,9 +122,7 @@ priv fn sec_cost(mut v: web.View<web.NoMsg>, ds: Dataset, isl: Islands) {
         { v =>
             let types: Vec<str> = []
             for i in 0..ds.meta.task_types.len() { types.push(ds.meta.task_types[i].clone()) }
-            para(mut v, "${task_type_count(ds)} kinds of question × ${ds.meta.seeds_per_corpus} seeds per corpus — ${and_list(types)} — with seeds picked from the corpus text, not from the index.")
-            mount(mut v, isl, "ratio", false, std.json.encode<cg_app.RatioInit>(isl.ratio),
-                cg_app.ratio_new, cg_app.ratio_draw)
+            para(mut v, "${task_type_count(ds)} kinds of question × ${ds.meta.seeds_per_corpus} seeds per corpus — ${and_list(types)} — with seeds picked from the corpus text, not from the index. The [collapse at the top](#top) is this table drawn to scale.")
             para(mut v, "**Cost is not only the response.** bloodcg returns pointers, so each task also charges the source an agent reads to act on them — a merged ±3-line window per site, no byte charged twice. Baseline: ${ds.meta.baseline}.")
             let rows: Vec<Vec<Cell>> = []
             for i in 0..ds.token_cost.len() {
