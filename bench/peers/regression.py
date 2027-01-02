@@ -80,4 +80,37 @@ with tempfile.TemporaryDirectory() as tmp:
             assert actual==cli(op).splitlines()[1:],actual
     finally:
         m.close()
-print('Graph, diagnostics, aliases, roots, source paths, ignore rules and MCP pagination passed')
+    namespaces = root / 'namespace-calls'
+    namespaces.mkdir()
+    (namespaces/'target.ts').write_text(
+        'export function visible() { return 1; }\n'
+        'function internal() { return 2; }\n'
+        'export {internal as publicAlias, type internal as typeAlias};\n'
+        'function hidden() { return 3; }\n')
+    (namespaces/'barrel.ts').write_text('export * as api from "./target.js";\n')
+    (namespaces/'consumer.ts').write_text(
+        'import * as direct from "./target.js";\n'
+        'import {api as forwarded} from "./barrel.js";\n'
+        'import type * as erased from "./target.js";\n'
+        'export const run = () => // body follows\n'
+        '  (direct.visible() + forwarded.publicAlias() + forwarded.typeAlias() +\n'
+        '   direct.hidden() + erased.visible());\n'
+        'export function other(obj) { return obj?.direct.visible(); }\n')
+    (namespaces/'shadow.ts').write_text(
+        'import * as direct from "./target.js";\n'
+        'function shadowed(direct) { return direct.visible(); }\n'
+        'function outside() { return direct.visible(); }\n')
+    def ns_query(op, name):
+        return cli(op, name, '--brief', cwd=namespaces)
+    cli('index', '.', '--keep-facts', cwd=namespaces)
+    for _ in range(2):
+        outgoing = ns_query('callees', 'run')
+        assert 'to=visible@' in outgoing and 'to=internal@' in outgoing, outgoing
+        assert 'total=2 ' in outgoing, outgoing
+        assert 'total=1 ' in ns_query('callers','visible')
+        assert 'total=1 ' in ns_query('callers','internal')
+        assert 'total=0 ' in ns_query('callees','shadowed')
+        assert 'total=0 ' in ns_query('callees','other')
+        assert 'total=0 ' in ns_query('callers','hidden')
+        cli('sync', '.', cwd=namespaces)
+print('Graph, diagnostics, aliases, roots, namespace imports and MCP pagination passed')

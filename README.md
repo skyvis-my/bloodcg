@@ -67,6 +67,8 @@ On pinned Zod, Excalidraw, and Playwright snapshots, BloodCG built fresh indexes
 
 Across 36 targets, BloodCG scored **70.1% caller-symbol F1 and 59.2% callee-symbol F1**. bctx scored **25.9% and 51.1%**, with higher callee recall. BloodCG returned the exact definition file and start line for **34/36** targets and bctx for **32/36**. See the [performance and accuracy report](https://skyvis-my.github.io/bloodcg/benchmarks/bctx.html) for the compiler baseline, response checks, and per-repository samples.
 
+The [recall rerun](docs/benchmarks/bctx.html#recall-rerun) recovered **106/134 callee pairs** across the same targets, up from 61, with 89.8% callee precision.
+
 ## Updating an index
 
 The current source indexes files under `build/` and `third_party/` when repository ignore rules allow them. Rebuild an older index with `bloodcg index .` after upgrading to pick up newly eligible files.

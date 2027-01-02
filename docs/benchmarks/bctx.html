@@ -70,6 +70,27 @@
       <p>BloodCG now attributes calls in supported expression-bodied arrows to the arrow binding. On the controlled fixture, caller-symbol F1 rose from 83.3% to 100% and callee-symbol F1 rose from 80.0% to 90.9%. The 36-target aggregate stayed the same. Queries also report when they match more than one indexed definition.</p>
       <p><a href="bctx-results.json">Timing samples, pinned commits, and per-target accuracy data</a></p>
     </section>
+    <section id="recall-rerun">
+      <h2>Real-repository recall rerun</h2>
+      <p>BloodCG now resolves direct calls to exported members of namespace imports, including named namespace re-exports and explicit value aliases. It also keeps simple expression-bodied arrow functions open when the body starts on the following line.</p>
+      <div class="scroll" role="region" aria-label="Callee matches after the resolver change" tabindex="0"><table>
+        <caption>Correct callee pairs against the same 36-target compiler baseline</caption>
+        <thead><tr><th scope="col">Repository</th><th scope="col">BloodCG before</th><th scope="col">BloodCG after</th><th scope="col">bctx</th></tr></thead>
+        <tbody><tr><th scope="row">Zod</th><td>15/70</td><td>56/70</td><td>35/70</td></tr><tr><th scope="row">Excalidraw</th><td>26/32</td><td>27/32</td><td>8/32</td></tr><tr><th scope="row">Playwright</th><td>20/32</td><td>23/32</td><td>26/32</td></tr><tr><th scope="row">Total</th><td>61/134</td><td>106/134</td><td>69/134</td></tr></tbody>
+      </table></div>
+      <p>Callee recall rose from 45.5% to 79.1%. Precision rose from 84.7% to 89.8%. The compiler baseline did not resolve Excalidraw’s <code>deriveStylesPanelMode</code> import, which the scorer counts as an extra pair. The source shows the import and call.</p>
+      <p>Fresh default-build medians were 150 ms for Zod, 317 ms for Excalidraw, and 600 ms for Playwright. See the <a href="bctx-recall-results.json">rerun data and timing samples</a>.</p>
+    </section>
+    <section id="indexing-optimization">
+      <h2>Indexing optimization</h2>
+      <p>BloodCG checks the source bytes for possible bare namespace aliases before lexing the file again. Files with ambiguous spellings still receive the original lexer check. The 36 real targets and seven fixture targets produced identical scored results.</p>
+      <div class="scroll" role="region" aria-label="Paired fresh builds" tabindex="0"><table>
+        <caption>Median fresh default build (ms), seven alternating trials per binary</caption>
+        <thead><tr><th scope="col">Repository</th><th scope="col">Before optimization</th><th scope="col">Optimized</th><th scope="col">Time saved</th></tr></thead>
+        <tbody><tr><th scope="row">Zod</th><td>159.4</td><td>154.4</td><td>+3.1%</td></tr><tr><th scope="row">Excalidraw</th><td>323.0</td><td>316.7</td><td>+1.9%</td></tr><tr><th scope="row">Playwright</th><td>624.6</td><td>617.1</td><td>+1.2%</td></tr></tbody>
+      </table></div>
+      <p>The <a href="bctx-recall-results.json">rerun evidence</a> also includes five fresh and incremental indexing trials against bctx and 15 query trials per repository.</p>
+    </section>
   </main>
 </body>
 </html>

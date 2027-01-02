@@ -27,6 +27,7 @@ pub struct Imp {
     pub local: str
     pub source: str
     pub reexport: bool
+    pub type_only: bool
     pub off: u32
 }
 
@@ -117,7 +118,7 @@ fn own_arrow_sites(mut sites: Vec<Site>, first: u64, parent: u32, owner: u32) {
 
 pub fn ximp_at(v: Vec<Imp>, i: u64) -> Imp {
     let o = v.get_cloned(i)
-    o.unwrap_or(Imp { imported: "", local: "", source: "", reexport: false, off: 0u32 })
+    o.unwrap_or(Imp { imported: "", local: "", source: "", reexport: false, type_only: false, off: 0u32 })
 }
 
 pub fn is_ident_byte(b: u8) -> bool {
@@ -586,6 +587,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
     let pd_saw_eq: bool = false
     let pd_eq_at: u32 = 0u32
     let pd_arrow_sites: u64 = 0u64
+    let pd_arrow_end: u64 = 0u64
     let ns_skip: bool = false
     let ns_take: bool = false
     let ns_buf: str = ""
@@ -600,6 +602,9 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
     let im_req: bool = false
     let im_off: u32 = 0u32
     let im_reexport: bool = false
+    let im_type_only = false
+    let im_spec_type = false
+    let im_named = false
     let im_await: bool = false
     let im_alias: bool = false
     let namespaces = std.Map.new<str, str>()
@@ -608,6 +613,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
     let originals: Vec<str> = Vec.new<str>()
     let im_names: Vec<str> = Vec.new<str>()
     let im_offs: Vec<u32> = Vec.new<u32>()
+    let im_types = Vec.new<bool>()
 
     let tst_on: bool = false
     let tst_off: u32 = 0u32
@@ -662,7 +668,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                 im_alias = false
                 im_req = false
                 originals.clear(); im_names.clear()
-                im_offs.clear()
+                im_offs.clear(); im_types.clear(); im_spec_type = false; im_named = false
             }
         }
         while i < n {
@@ -714,7 +720,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                 im_alias = false
                 im_req = false
                 originals.clear(); im_names.clear()
-                im_offs.clear()
+                im_offs.clear(); im_types.clear(); im_spec_type = false; im_named = false
             }
 
             if ns_skip {
@@ -783,6 +789,13 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
             // the scanner, which needs them as the module source and which must not have the braces
             // inside them counted.
             let im_brace: bool = !(tone is .StringLit) && (tok.contains("{") || tok.contains("}"))
+            if im_on && im_brace {
+                if tok.contains("{") { im_named = true }
+                if tok.contains("}") { im_named = false }
+            }
+            if im_on && !im_await && !im_alias && tok == "type" {
+                if im_named { im_spec_type = true } else { im_type_only = true }
+            }
             if im_on && im_reexport && im_brace && tok.contains("}") {
                 let after = abs + tok.len()
                 while after < total && text.byte(after) <= 32u8 { after = after + 1u64 }
@@ -791,7 +804,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                     let j: u64 = 0u64
                     while j < im_names.len() {
                         if im_names[j].len() > 0u64 {
-                            out.imps.push(Imp { imported: originals[j].clone(), local: im_names[j].clone(), source: "", reexport: true, off: im_offs[j] })
+                            out.imps.push(Imp { imported: originals[j].clone(), local: im_names[j].clone(), source: "", reexport: true, type_only: im_type_only || im_types[j], off: im_offs[j] })
                         }
                         j = j + 1u64
                     }
@@ -809,19 +822,20 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                         } else {
                             src.push(tok)
                         }
-                        if namespace_import && im_names.len() > 0u64 {
+                        if namespace_import && !im_reexport && im_names.len() > 0u64 {
                             let alias = im_names[im_names.len() - 1u64].clone()
                             let module = src.clone()
                             namespaces.insert(move alias, move module)
                         }
                         if im_names.len() == 0u64 {
-                            out.imps.push(Imp { imported: "", local: "", source: src.clone(), reexport: im_reexport, off: im_off })
+                            out.imps.push(Imp { imported: "", local: "", source: src.clone(), reexport: im_reexport, type_only: im_type_only, off: im_off })
                         } else {
                             let j: u64 = 0u64
                             while j < im_names.len() {
                                 let nm = im_names[j]
                                 let noff = im_offs.get_cloned(j).unwrap_or(im_off)
-                                out.imps.push(Imp { imported: originals[j].clone(), local: nm.clone(), source: src.clone(), reexport: im_reexport, off: noff })
+                                let imported = if namespace_import { "*" } else { originals[j].clone() }
+                                out.imps.push(Imp { imported: imported, local: nm.clone(), source: src.clone(), reexport: im_reexport, type_only: im_type_only || im_types[j], off: noff })
                                 j = j + 1u64
                             }
                         }
@@ -830,7 +844,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                         im_alias = false
                         im_req = false
                         originals.clear(); im_names.clear()
-                        im_offs.clear()
+                        im_offs.clear(); im_types.clear(); im_spec_type = false; im_named = false
                     }
                 } else if is_ident_byte(tok.byte(0u64)) {
                     if tok == "from" {
@@ -840,13 +854,20 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                     } else if tok == "type" || tok == "default" || tok == "import" || tok == "export" {
                         let _ = 0u64
                     } else if im_alias {
-                        if im_names.len() > 0u64 { let _ = im_names.pop() ?? "" } else { originals.push(tok.clone()); im_offs.push(abs.to_u32()) }
+                        if im_names.len() > 0u64 { let _ = im_names.pop() ?? "" } else {
+                            originals.push(tok.clone())
+                            im_offs.push(abs.to_u32())
+                            im_types.push(im_spec_type)
+                            im_spec_type = false
+                        }
                         im_names.push(tok.clone())
                         im_alias = false
                     } else {
                         originals.push(tok.clone())
                         im_names.push(tok.clone())
                         im_offs.push(abs.to_u32())
+                        im_types.push(im_spec_type)
+                        im_spec_type = false
                     }
                 } else if tok.contains(";") && paren == 0u32 && bracket == 0u32 {
                     // A `;` ends the statement, so an import whose module string never arrived
@@ -856,7 +877,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                     im_alias = false
                     im_req = false
                     originals.clear(); im_names.clear()
-                    im_offs.clear()
+                    im_offs.clear(); im_types.clear(); im_spec_type = false; im_named = false
                 }
             }
 
@@ -955,7 +976,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                                 forwarded = true
                                 mod_on = false
                                 mod_flags = 0u8
-                                out.imps.push(Imp { imported: parts[1].clone(), local: std.text.trim(sides[0]).clone(), source: namespaces.lookup(parts[0]).unwrap_or(""), reexport: true, off: abs.to_u32() })
+                                out.imps.push(Imp { imported: parts[1].clone(), local: std.text.trim(sides[0]).clone(), source: namespaces.lookup(parts[0]).unwrap_or(""), reexport: true, type_only: false, off: abs.to_u32() })
                             }
                         }
                     }
@@ -965,12 +986,13 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                         im_req = false
                         im_off = abs.to_u32()
                         im_reexport = false
+                        im_type_only = false
                         namespace_import = next_byte(line, sp.end) == 42u8
                         im_await = ik == 2u8
                         im_alias = false
                         im_lines = 0u32
                         originals.clear(); im_names.clear()
-                        im_offs.clear()
+                        im_offs.clear(); im_types.clear(); im_spec_type = false; im_named = false
                     }
                 } else if tok == "export" {
                     let reexp: bool = false
@@ -990,13 +1012,14 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                         im_on = true
                         im_req = false
                         im_off = abs.to_u32()
-                        namespace_import = false
+                        namespace_import = next_byte(line, sp.end) == 42u8
                         im_reexport = true
+                        im_type_only = false
                         im_await = false
                         im_alias = false
                         im_lines = 0u32
                         originals.clear(); im_names.clear()
-                        im_offs.clear()
+                        im_offs.clear(); im_types.clear(); im_spec_type = false; im_named = false
                     } else {
                         mod_on = true
                         mod_flags = mod_flags | M_EXPORTED
@@ -1007,13 +1030,15 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                     handled = true
                     im_on = true
                     im_req = true
+                    namespace_import = false
                     im_off = abs.to_u32()
                     im_reexport = false
+                    im_type_only = false
                     im_await = true
                     im_alias = false
                     im_lines = 0u32
                     originals.clear(); im_names.clear()
-                    im_offs.clear()
+                    im_offs.clear(); im_types.clear(); im_spec_type = false; im_named = false
                 } else {
                     let dk = decl_of(tok, lang)
                     // Contextual declaration words also occur as object keys and values.
@@ -1501,6 +1526,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                                 (pd_kind == D_CONST || pd_kind == D_LET) &&
                                 direct_arrow_head(text[pd_eq_at.to_u64() + 1u64..at]) {
                                 pd_arrow_sites = out.sites.len() + 1u64
+                                pd_arrow_end = at + 2u64
                             }
                             k = k + 1u64
                         }
@@ -1574,7 +1600,8 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
         // A value binding ends with its line. A container, a test block and a property block all
         // open a body brace that may sit on a later line, and a signature whose parameter list is
         // still open is not finished either, so those are left pending for the brace gate.
-        if pd_on && !decl_is_fn(pd_kind) && !decl_is_container(pd_kind) && pd_kind != D_TEST && pd_kind != D_PROP && paren == 0u32 && bracket == 0u32 {
+        let awaits_arrow_body = pd_arrow_sites != 0u64 && line_sig_end == pd_arrow_end
+        if pd_on && !awaits_arrow_body && !decl_is_fn(pd_kind) && !decl_is_container(pd_kind) && pd_kind != D_TEST && pd_kind != D_PROP && paren == 0u32 && bracket == 0u32 {
             if pd_idx != bloodcg.model.NONE {
                 out.syms[pd_idx.to_u64()].end = stop.to_u32()
             } else if pd_name.len() > 0u64 {

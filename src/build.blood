@@ -261,6 +261,76 @@ fn parameter_shadows(text: str, syms: Vec<bloodcg.extract.Sym>, site: bloodcg.ex
     false
 }
 
+// Import diagnostics point at the original name. For a renamed namespace,
+// the shadow check needs the offset of the local binding after `as`.
+fn namespace_alias_offset(text: str, im: bloodcg.extract.Imp) -> u32 {
+    if im.imported == "*" || im.imported == im.local { return im.off }
+    let at = im.off.to_u64() + im.imported.len()
+    while at < text.len() && text.byte(at) <= 32u8 { at = at + 1u64 }
+    if at + 2u64 >= text.len() || text.byte(at) != 97u8 || text.byte(at + 1u64) != 115u8 { return bloodcg.model.NONE }
+    at = at + 2u64
+    while at < text.len() && text.byte(at) <= 32u8 { at = at + 1u64 }
+    at.to_u32()
+}
+
+// If an alias appears as a bare identifier elsewhere, it could be a shadowing
+// binding or an escape. Keep the entire alias unresolved in that file.
+fn shadowable_namespace_aliases(text: str, dialect: str, imports: std.Map<str, u32>) -> std.Set<str> {
+    let unsafe = std.Set.new<str>()
+    // Most namespace aliases only occur as member receivers. Prove that
+    // directly from the bytes and lex only when a bare spelling might exist.
+    let ambiguous = std.Map.new<str, u32>()
+    let source = std.bytes.of_str(text)
+    for alias in imports.keys_view() {
+        let offset = imports.lookup(alias).unwrap_or(bloodcg.model.NONE)
+        let needle = std.bytes.of_str(alias)
+        let at = 0u64
+        while at < text.len() {
+            let hit = std.bytes.find(source.view_of(), at, text.len(), needle.view_of())
+            if hit == text.len() { break }
+            let end = hit + alias.len()
+            at = end
+            if hit == offset.to_u64() ||
+                (hit > 0u64 && bloodcg.extract.is_ident_byte(text.byte(hit - 1u64))) ||
+                (end < text.len() && bloodcg.extract.is_ident_byte(text.byte(end))) { continue }
+            let next = end
+            while next < text.len() && text.byte(next) <= 32u8 { next = next + 1u64 }
+            if next == text.len() || text.byte(next) != 46u8 {
+                ambiguous.insert(move alias.clone(), move offset)
+                break
+            }
+        }
+    }
+    if ambiguous.len() == 0u64 { return unsafe }
+    let lexer = syntax.start(dialect)
+    let spans = Vec.new<syntax.Span>()
+    let bytes = std.bytes.of_str(text)
+    let pos = 0u64
+    while pos < text.len() {
+        let end = std.bytes.find_byte(bytes.view_of(), pos, text.len(), 10u8)
+        let line = text[pos..end]
+        syntax.lex_line(mut lexer, line, mut spans)
+        for span in spans {
+            if !(span.tone is .Comment) && !(span.tone is .StringLit) && span.start < span.end &&
+                bloodcg.extract.is_ident_byte(line.byte(span.start)) &&
+                bloodcg.extract.next_byte(line, span.end) != 46u8 {
+                let name = line[span.start..span.end]
+                let declared = ambiguous.lookup(name)
+                if declared.is_some() && declared.unwrap_or(0u32).to_u64() != pos + span.start {
+                    let next = pos + span.end
+                    while next < text.len() && text.byte(next) <= 32u8 { next = next + 1u64 }
+                    if next == text.len() || text.byte(next) != 46u8 {
+                        let owned = name.clone()
+                        unsafe.insert(move owned)
+                    }
+                }
+            }
+        }
+        pos = end + 1u64
+    }
+    unsafe
+}
+
 pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs { std.sys.Fs } fails { std.sys.IoError } {
     let rep = bloodcg.index.Report {
         bytes_written: 0u64,
@@ -364,6 +434,7 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
     let imported: Vec<str> = Vec.new<str>()
     let imp_l: Vec<str> = Vec.new<str>()
     let imp_s: Vec<str> = Vec.new<str>()
+    let imp_type = Vec.new<bool>()
     let imp_r: Vec<bool> = Vec.new<bool>()
     let imp_o: Vec<u32> = Vec.new<u32>()
 
@@ -494,6 +565,7 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
                 imp_l.push(im.local.clone())
                 imp_s.push(im.source.clone())
                 imp_r.push(im.reexport)
+                imp_type.push(im.type_only)
                 imp_o.push(im.off)
                 ii = ii + 1u64
             }
@@ -526,6 +598,7 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
 
     let fl_cnt: std.Map<u64, u32> = std.Map.new<u64, u32>()
     let fl_first: std.Map<u64, u32> = std.Map.new<u64, u32>()
+    let exported_values = std.Map.new<u64, u32>()
     let cj2: u64 = 0u64
     while cj2 < n_syms {
         let s = bloodcg.index.sym_at(syms, cj2)
@@ -535,6 +608,12 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
         if cv == 0u32 {
             let v1: u32 = (cj2 + 1u64).to_u32()
             fl_first.insert(move key, move v1)
+        }
+        if s.parent == bloodcg.model.NONE && (s.flags & bloodcg.model.SF_EXPORTED) != 0u8 &&
+            (s.kind == bloodcg.model.K_FUNCTION || s.kind == bloodcg.model.K_CONST || s.kind == bloodcg.model.K_LET) &&
+            exported_values.lookup(key).is_none() {
+            let value = (cj2 + 1u64).to_u32()
+            exported_values.insert(move key, move value)
         }
         let v2: u32 = cv + 1u32
         fl_cnt.insert(move key, move v2)
@@ -593,6 +672,7 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
 
     let aliases = std.Map.new<str, u64>()
     let forwards = std.Map.new<str, u64>()
+    let value_forwards = std.Map.new<str, u64>()
     let local_imports = std.Map.new<str, u64>()
     let imp_target: std.Map<u64, u32> = std.Map.new<u64, u32>()
 
@@ -687,6 +767,7 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
         if tgt != bloodcg.model.NONE && reexp {
             if local.len() > 0u64 {
                 let export_key = "${fidx}:${local}"
+                if !imp_type[ip1] { value_forwards.insert(move export_key.clone(), move ip1) }
                 forwards.insert(move export_key, move ip1)
             }
             if local.len() == 0u64 {
@@ -700,7 +781,7 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
                     list.push(tgt)
                     re_star.insert(move fidx, move list)
                 }
-            } else {
+            } else if imported[ip1] != "*" {
                 let lsid_opt = sname_id.lookup(bloodcg.model.simple_name(local))
                 if lsid_opt.is_some() {
                     let rkey: u64 = (fidx.to_u64() << 32u64) | lsid_opt.unwrap_or(0u32).to_u64()
@@ -712,6 +793,7 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
     }
 
     // Link only explicitly exported local bindings, including imports declared later.
+    let local_value_exports = std.Map.new<str, u32>()
     let ex: u64 = 0u64
     while ex < imp_f.len() {
         if imp_r[ex] && imp_s[ex].len() == 0u64 {
@@ -719,10 +801,23 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
             let binding = local_imports.lookup("${imp_f[ex]}:${imported[ex]}")
             if binding.is_some() {
                 let source = binding.unwrap_or(0u64)
+                if !imp_type[ex] && !imp_type[source] { value_forwards.insert(move key.clone(), move source) }
                 forwards.insert(move key, move source)
-            } else if imported[ex] != imp_l[ex] {
-                imp_direct[ex] = imp_f[ex]
-                forwards.insert(move key, move ex)
+            } else {
+                let sid = sname_id.lookup(imported[ex]).unwrap_or(bloodcg.model.NONE)
+                let symbol_key = (imp_f[ex].to_u64() << 32u64) | sid.to_u64()
+                let first = fl_first.lookup(symbol_key).unwrap_or(0u32)
+                if first > 0u32 && !imp_type[ex] {
+                    let symbol = bloodcg.index.sym_at(syms, first.to_u64() - 1u64)
+                    if symbol.parent == bloodcg.model.NONE &&
+                        (symbol.kind == bloodcg.model.K_FUNCTION || symbol.kind == bloodcg.model.K_CONST || symbol.kind == bloodcg.model.K_LET) {
+                        local_value_exports.insert(move key.clone(), move first)
+                    }
+                }
+                if imported[ex] != imp_l[ex] {
+                    imp_direct[ex] = imp_f[ex]
+                    forwards.insert(move key, move ex)
+                }
             }
         }
         ex = ex + 1u64
@@ -730,6 +825,7 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
     let decl_cache: std.Map<u64, u32> = std.Map.new<u64, u32>()
 
     let reasons = Vec.filled<u32>(imp_f.len(), 0u32)
+    let namespace_modules = Vec.filled<u32>(imp_f.len(), bloodcg.model.NONE)
     let ii2: u64 = 0u64
     while ii2 < imp_f.len() {
         let fidx = imp_f[ii2]
@@ -739,16 +835,23 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
         let direct = imp_direct[ii2]
         if reexp && imp_s[ii2].len() == 0u64 { ii2 = ii2 + 1u64; continue }
         let hops: u64 = 0u64
+        let value_import = !imp_type[ii2]
         while direct != bloodcg.model.NONE && forwards.len() > 0u64 && hops < 64u64 {
-            let forward = forwards.lookup("${direct}:${local}")
+            let key = "${direct}:${local}"
+            let forward = forwards.lookup(key)
             if forward.is_none() { break }
             let index = forward.unwrap_or(0u64)
+            if value_import && value_forwards.lookup(key).unwrap_or(imp_f.len()) != index {
+                value_import = false
+            }
             local = imported[index].clone()
             direct = imp_direct[index]
             hops = hops + 1u64
         }
         if direct == bloodcg.model.NONE {
             reasons[ii2] = if imp_s[ii2].starts_with(".") { 1u32 } else { 2u32 }
+        } else if local == "*" {
+            if !reexp && value_import { namespace_modules[ii2] = direct }
         } else if local.len() > 0u64 {
             reasons[ii2] = 3u32
             let lsid_opt = sname_id.lookup(bloodcg.model.simple_name(local))
@@ -814,6 +917,23 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
             if scan.hit { rep.facts_reused = rep.facts_reused + 1u64 } else { rep.facts_scanned = rep.facts_scanned + 1u64 }
             let out = scan.out
             let base = fso[fi2]
+            let namespace_offsets = std.Map.new<str, u32>()
+            let namespace_targets = std.Map.new<str, u32>()
+            for im in out.imps {
+                if im.local.len() > 0u64 && !im.reexport {
+                    let binding = local_imports.lookup("${fi2}:${im.local}")
+                    if binding.is_some() {
+                        let id = binding.unwrap_or(0u64)
+                        if imp_o[id] == im.off && namespace_modules[id] != bloodcg.model.NONE {
+                            let offset = namespace_alias_offset(text, im)
+                            namespace_offsets.insert(move im.local.clone(), move offset)
+                            namespace_targets.insert(move im.local.clone(), move namespace_modules[id])
+                        }
+                    }
+                }
+            }
+            let unsafe_aliases = if namespace_offsets.len() == 0u64 { std.Set.new<str>() }
+                else { shadowable_namespace_aliases(text, bloodcg.index.lang_name_of(f.path), namespace_offsets) }
             let si: u64 = 0u64
             while si < out.sites.len() {
                 let st = bloodcg.extract.xsite_at(out.sites, si)
@@ -896,6 +1016,47 @@ pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs
                         tier = bloodcg.model.T_POSSIBLE
                         via = bloodcg.model.V_MEMBER
                         cand = cnt_sname[sid.to_u64()]
+                        if js_call && namespace_targets.len() > 0u64 &&
+                            (st.flags & (bloodcg.model.XF_NEW | bloodcg.model.XF_COMPUTED_RECV)) == 0u8 {
+                            if st.name.len() > st.sname.len() + 1u64 {
+                                let dot = st.name.len() - st.sname.len() - 1u64
+                                let receiver = st.name[0u64..dot]
+                                let module = namespace_targets.lookup(receiver).unwrap_or(bloodcg.model.NONE)
+                                if module != bloodcg.model.NONE && !unsafe_aliases.contains(receiver) {
+                                    let receiver_start = st.off.to_u64()
+                                    while receiver_start > 0u64 && text.byte(receiver_start - 1u64) <= 32u8 {
+                                        receiver_start = receiver_start - 1u64
+                                    }
+                                    let file = if receiver_start > 0u64 && text.byte(receiver_start - 1u64) == 46u8 { bloodcg.model.NONE } else { module }
+                                    let member = st.sname.clone()
+                                    let exported = 0u32
+                                    let hops = 0u64
+                                    while file != bloodcg.model.NONE && hops < 64u64 {
+                                        let name_id = sname_id.lookup(member).unwrap_or(bloodcg.model.NONE)
+                                        let key = (file.to_u64() << 32u64) | name_id.to_u64()
+                                        exported = exported_values.lookup(key).unwrap_or(0u32)
+                                        if exported > 0u32 { break }
+                                        let binding = "${file}:${member}"
+                                        exported = local_value_exports.lookup(binding).unwrap_or(0u32)
+                                        if exported > 0u32 { break }
+                                        let forwarded = value_forwards.lookup(binding)
+                                        if forwarded.is_none() { break }
+                                        let index = forwarded.unwrap_or(0u64)
+                                        file = imp_direct[index]
+                                        member = imported[index].clone()
+                                        hops = hops + 1u64
+                                    }
+                                    if exported > 0u32 {
+                                        resolved = true
+                                        tgt_node = (n_files + exported.to_u64() - 1u64).to_u32()
+                                        sid = sym_sname[exported.to_u64() - 1u64]
+                                        tier = bloodcg.model.T_RESOLVED
+                                        via = bloodcg.model.V_IMPORT
+                                        cand = 1u32
+                                    }
+                                }
+                            }
+                        }
                     } else {
                         let key: u64 = (fi2 << 32u64) | sid.to_u64()
                         let lc = fl_cnt.lookup(key)
@@ -1410,7 +1571,7 @@ fn same_scan(a: bloodcg.extract.Out, b: bloodcg.extract.Out, declarations_only: 
     while i < a.imps.len() {
         let x = bloodcg.extract.ximp_at(a.imps, i)
         let y = bloodcg.extract.ximp_at(b.imps, i)
-        if x.imported != y.imported || x.local != y.local || x.source != y.source || x.reexport != y.reexport ||
+        if x.imported != y.imported || x.local != y.local || x.source != y.source || x.reexport != y.reexport || x.type_only != y.type_only ||
             x.off != y.off { return false }
         i = i + 1u64
     }
