@@ -1,0 +1,69 @@
+name: Build native BloodCG
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v[0-9]*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            platform: macos-arm64
+          - runner: ubuntu-24.04
+            platform: linux-x86_64
+          - runner: ubuntu-24.04-arm
+            platform: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      ASSET: bloodcg-${{ matrix.platform }}
+      BLOOD_CPU: generic
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Blood toolchain
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/install-blood.sh"
+          sh "$RUNNER_TEMP/install-blood.sh" --version 0.0.30
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Build and smoke test
+        run: |
+          mkdir dist
+          blood build --release -o "$PWD/dist/$ASSET"
+          binary="$PWD/dist/$ASSET"
+          fixture=$(mktemp -d)
+          cd "$fixture"
+          printf 'export function target() {}\nexport function caller() { target(); }\n' > example.ts
+          "$binary" index .
+          "$binary" callers target --brief | grep -F caller
+      - name: Generate checksum
+        working-directory: dist
+        run: shasum -a 256 "$ASSET" > "$ASSET.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/*

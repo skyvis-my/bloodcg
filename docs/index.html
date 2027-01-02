@@ -28,9 +28,10 @@
         <h1 id="hero-title">Trace the impact<br>of a code change.</h1>
         <p>Find JavaScript and TypeScript callers, dependencies, and cycles in a local index.</p>
         <div class="hero-links">
-          <a class="action" href="#install">Install from source</a>
-          <a href="#benchmarks">See benchmarks</a>
+          <a class="action" href="#install">Install BloodCG</a>
+          <a href="benchmarks/">Compare with SpannerCG</a>
         </div>
+        <pre class="install-command"><code>curl -fsSL https://raw.githubusercontent.com/skyvis-my/bloodcg/main/install.sh | sh</code></pre>
       </div>
       <figure>
         <svg role="img" aria-labelledby="graph-title graph-desc" viewBox="0 0 520 332">
@@ -156,16 +157,13 @@
     </section>
     <section class="guide" id="install" aria-labelledby="install-title">
       <div>
-        <h2 id="install-title">Install from source</h2>
-        <p>Install the <a href="https://github.com/anomalyco/blood#get-started">Blood toolchain</a> first. The build was verified with Blood 0.0.30 on macOS arm64.</p>
+        <h2 id="install-title">Install BloodCG</h2>
+        <p>Download the native CLI on macOS (Apple silicon) or Linux (x86-64 or ARM64).</p>
       </div>
       <div>
-        <pre><code>git clone https://github.com/skyvis-my/bloodcg.git
-cd bloodcg
-mkdir -p "$HOME/.local/bin"
-blood build -o "$HOME/.local/bin/bloodcg"
-export PATH="$HOME/.local/bin:$PATH"</code></pre>
-        <p>Add the PATH export to your shell configuration for future sessions.</p>
+        <pre class="install-command"><code>curl -fsSL https://raw.githubusercontent.com/skyvis-my/bloodcg/main/install.sh | sh</code></pre>
+        <p>The installer verifies the download and saves it to <code>~/.local/bin</code>. Add that directory to your PATH if needed, then run <code>bloodcg index .</code> from your project.</p>
+        <p><a href="https://github.com/skyvis-my/bloodcg/releases/latest">Release downloads</a> · <a href="https://github.com/skyvis-my/bloodcg#build-from-source">Build from source</a></p>
       </div>
     </section>
     <section class="guide" id="queries" aria-labelledby="queries-title">

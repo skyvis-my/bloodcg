@@ -6,9 +6,19 @@ A local code-graph indexer and MCP query tool.
 
 [Project site](https://skyvis-my.github.io/bloodcg/) · [SpannerCG benchmark](https://skyvis-my.github.io/bloodcg/benchmarks/) · [Agent skill](skills/bloodcg/SKILL.md)
 
-## Install from source
+## Install
 
-Install the [Blood toolchain](https://github.com/anomalyco/blood#get-started) first. The build was verified with Blood 0.0.30 on macOS arm64.
+Install the latest native release from a terminal on macOS (Apple silicon) or Linux (x86-64 or ARM64):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/skyvis-my/bloodcg/main/install.sh | sh
+```
+
+The installer verifies the download and puts `bloodcg` in `~/.local/bin`. If that directory is off your PATH, run `export PATH="$HOME/.local/bin:$PATH"` and add it to your shell configuration for future sessions. Set `BLOODCG_INSTALL_DIR` in the environment before running the installer to choose a different directory. Rerun the same command to upgrade. Check [GitHub Releases](https://github.com/skyvis-my/bloodcg/releases) for available builds.
+
+### Build from source
+
+Use this option if a native release is unavailable or you want to build a specific checkout. Install the [Blood toolchain](https://github.com/anomalyco/blood#get-started) first. The build below was verified with Blood 0.0.30 on macOS arm64.
 
 ```sh
 git clone https://github.com/skyvis-my/bloodcg.git
@@ -18,7 +28,7 @@ blood build -o "$HOME/.local/bin/bloodcg"
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Add the PATH export to your shell configuration for future sessions.
+Add the export to your shell configuration to keep the command available in future sessions.
 
 ## Quick start
 
@@ -34,6 +44,8 @@ bloodcg deps src/main.ts
 Queries use `.bloodcg/index.bin` by default. Run `bloodcg mcp` from the indexed repository to expose `bloodcg_query` over stdio.
 
 ## Benchmarks
+
+BloodCG had a **12.00× median cold-build speedup** across 27 matched repositories in the SpannerCG comparison. For CLI installation and first-query prerequisites, see the [first-run setup benchmark](bench/install.md).
 
 BloodCG built its index in **6.62 ms** versus **246.50 ms** for CodeGraph 1.6.0 on a 100-file JavaScript fixture. Both found all 192 expected caller pairs with zero extras. See the [four-tool real repository comparison](https://skyvis-my.github.io/bloodcg/real-repository-benchmarks.html), the [full benchmark report and alternatives](https://skyvis-my.github.io/bloodcg/benchmark-report.html), the [peer methodology](bench/peers/README.md), [interactive query benchmarks](https://skyvis-my.github.io/bloodcg/results.html), and [SpannerCG comparison](https://skyvis-my.github.io/bloodcg/benchmarks/).
 
