@@ -1,0 +1,1124 @@
+/// Native OAuth 2.1 consumer for the single MCP upstream. Covers RFC 9728 protected-resource
+/// discovery, RFC 8414 authorization-server metadata, CIMD or RFC 7591 client registration, PKCE
+/// `S256` with RFC 8707 resource binding, a transient loopback redirect receiver, the code exchange,
+/// and refresh-ahead token lifecycle.
+///
+/// Every protocol decision belongs to `mcp.oauth`; this module adds the I/O, the origin allowlist
+/// gate, and the credential holding. Two properties are worth stating plainly:
+///
+/// * Each URL dialed here — including ones that arrive *inside* discovery documents and
+///   `WWW-Authenticate` headers — must match `allowed_origins`, so a hostile protected-resource
+///   metadata document cannot steer the authorization code or the client secret to an origin the
+///   operator did not list. Authorization servers usually live on their own host, so an
+///   `https://auth.example.com` entry is expected alongside the MCP origin.
+/// * The receiver is not a server in the architectural sense: one loopback socket, bound for the
+///   duration of a single browser redirect, serving one route, closed before the code is spent.
+///   `bloodcg` still runs no daemon. With `bind_receiver` off, or when the socket is skipped, the
+///   callback query can be supplied directly to `exchange`, which is the headless path.
+///
+/// `pkg/tls` and Blood's SHA-256 are pre-alpha and unaudited; PKCE `S256` here inherits that.
+namespace bloodcg.oauth
+
+priv const NS_PER_SEC: i64 = 1_000_000_000i64
+priv const ENTROPY_BYTES: u64 = 32u64
+priv const DEFAULT_DOC_BYTES: u64 = 262_144u64
+priv const LOOPBACK_HOST: str = "127.0.0.1"
+priv const DCR_SECRET_NAME: str = "OAUTH_CLIENT_SECRET"
+
+/// Why the flow stopped. Every variant is raised before or at a network boundary, and `detail` never
+/// carries a token, code, verifier, or state value.
+@derive(Copy, Eq, Show)
+pub enum Refusal {
+    Config,
+    NotAllowed,
+    Metadata,
+    NoIssuer,
+    Registration,
+    Transport,
+    Receiver,
+    CallbackTimeout,
+    CallbackRejected,
+    Denied,
+    Token,
+    NoToken,
+}
+
+@derive(Eq, Show)
+pub struct Error {
+    pub kind: Refusal
+    pub detail: str
+}
+
+priv fn refuse(kind: Refusal, detail: str) -> Error {
+    Error { kind, detail: detail.clone() }
+}
+
+/// `mcp.oauth` messages name fields and limits; its callback and token helpers are documented never to
+/// echo a `code`, `state`, or token value, so the message is safe to surface under our own kind.
+priv fn oauth_refuse(kind: Refusal, message: str) -> Error {
+    Error { kind, detail: message.clone() }
+}
+
+priv fn now_secs() -> i64 needs { std.sys.Clock } {
+    std.time.wall_ns() / NS_PER_SEC
+}
+
+/// Flow configuration. `Show` is derived, and the only credential field is a redacting `Secret`.
+@derive(Show)
+pub struct Config {
+    /// MCP endpoint URI; becomes the RFC 8707 `resource` after canonicalization.
+    pub resource: str
+    /// Every origin this flow may dial: the MCP host, the authorization server, the registration
+    /// endpoint. Empty refuses everything.
+    pub allowed_origins: Vec<str>
+    pub client_name: str = "bloodcg"
+    /// Pre-registered client identifier. Empty leaves CIMD and DCR as the only options.
+    pub client_id: str = ""
+    /// Held client secret; `None` makes a public client.
+    pub client_secret: Option<bloodcg.secrets.Secret> = .None
+    /// Client ID Metadata Document URL, used only when the AS advertises support.
+    pub cimd_url: str = ""
+    pub allow_dcr: bool = true
+    /// Space-delimited scope to request. Empty defers to `WWW-Authenticate`, then `scopes_supported`.
+    pub scope: str = ""
+    /// `WWW-Authenticate: resource_metadata` URL, preferred over well-known discovery when present.
+    pub prm_url: str = ""
+    /// Redirect path on the loopback receiver.
+    pub redirect_path: str = "/callback"
+    /// `false` skips the loopback socket entirely, for a callback captured out of band.
+    pub bind_receiver: bool = true
+    /// The exact redirect URI registered with the AS. Required when `bind_receiver` is false, because
+    /// the code exchange must resend it; ignored otherwise, since the receiver learns its own port.
+    pub redirect_uri: str = ""
+    pub receiver_timeout: std.time.Duration = std.time.seconds(180)
+    pub refresh_ahead: std.time.Duration = std.time.seconds(30)
+    /// Cap on one discovery, registration, or token document.
+    pub max_doc_bytes: u64 = DEFAULT_DOC_BYTES
+}
+
+/// Printable summary: identities, endpoints, toggles. No secret value.
+pub fn Config.describe(c: Config) -> str {
+    let out: str = "oauth resource="
+    out.push(c.resource)
+    out.push(" allow=")
+    std.text.push_u64(mut out, c.allowed_origins.len())
+    out.push(" client_id=")
+    if c.client_id.is_empty() {
+        out.push("(unset)")
+    } else {
+        out.push(c.client_id)
+    }
+    out.push(" secret=")
+    if c.client_secret is .Some(_) {
+        out.push("held")
+    } else {
+        out.push("none")
+    }
+    out.push(" cimd=")
+    if c.cimd_url.is_empty() {
+        out.push("off")
+    } else {
+        out.push(c.cimd_url)
+    }
+    out.push(" dcr=")
+    out.push(if c.allow_dcr { "on" } else { "off" })
+    out.push(" scope=")
+    if c.scope.is_empty() {
+        out.push("(auto)")
+    } else {
+        out.push(c.scope)
+    }
+    out.push(" receiver=")
+    out.push(if c.bind_receiver { "loopback" } else { "external" })
+    out
+}
+
+/// Refuses a config that could not produce a safe request, before any socket is opened.
+pub fn Config.check(c: Config) fails { Error } {
+    try {
+        let _ = mcp.oauth.canonical_resource_uri(c.resource)?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Config, message)
+    }
+    if c.allowed_origins.is_empty() {
+        fail refuse(.Config, "allowed_origins is empty, so no URL can be fetched")
+    }
+    if !bloodcg.secrets.header_value_ok(c.redirect_path) || !c.redirect_path.starts_with("/") {
+        fail refuse(.Config, "redirect_path must be a control-free absolute path")
+    }
+    if !c.bind_receiver && c.redirect_uri.is_empty() {
+        fail refuse(.Config, "without a receiver, redirect_uri must name the registered target")
+    }
+    if !c.client_name.is_empty() && !printable(c.client_name) {
+        fail refuse(.Config, "client_name must not contain control characters")
+    }
+    if !c.client_id.is_empty() && !printable(c.client_id) {
+        fail refuse(.Config, "client_id must not contain control characters")
+    }
+    if c.client_id.is_empty() && c.client_secret is .Some(_) {
+        fail refuse(.Config, "a client secret needs a client_id")
+    }
+    if !c.scope.is_empty() && !printable(c.scope) {
+        fail refuse(.Config, "scope must not contain control characters")
+    }
+    if !c.cimd_url.is_empty() {
+        try {
+            mcp.oauth.validate_cimd_url(c.cimd_url)?
+        } catch {
+            mcp.oauth.Error { message, .. } => fail oauth_refuse(.Config, message)
+        }
+    }
+    if c.client_id.is_empty() && c.cimd_url.is_empty() && !c.allow_dcr {
+        fail refuse(.Config, "no registration method: set client_id or cimd_url, or allow_dcr")
+    }
+    if c.receiver_timeout.ns <= 0i64 {
+        fail refuse(.Config, "receiver_timeout must be positive")
+    }
+    if c.refresh_ahead.ns < 0i64 {
+        fail refuse(.Config, "refresh_ahead must not be negative")
+    }
+    if c.max_doc_bytes == 0u64 {
+        fail refuse(.Config, "max_doc_bytes must be positive")
+    }
+}
+
+/// Printable ASCII only, which is what every OAuth parameter must be to survive a URL or form body.
+priv fn printable(raw: str) -> bool {
+    let bytes: [u8] = raw
+    for b in bytes {
+        if b < 0x20u8 || b > 0x7eu8 { return false }
+    }
+    true
+}
+
+/// Refuses any URL whose origin is not allowlisted, naming the origin so the operator knows exactly
+/// which entry to add.
+priv fn gate(c: Config, url: str, label: str) fails { Error } {
+    if bloodcg.upstream.origin_allowed(url, c.allowed_origins.view_of()) { return }
+    let .Some(origin) = bloodcg.upstream.origin_of(url) else {
+        fail refuse(.NotAllowed, "$label is not an allow-listable http(s) URL")
+    }
+    fail refuse(.NotAllowed, "$label origin $origin is not in allowed_origins")
+}
+
+/// One allowlist-gated fetch, body capped, returning the response text.
+priv fn fetch(
+    c: Config,
+    url: str,
+    label: str,
+    move body: Option<(str, str)>,
+    auth: Option<str>,
+) -> str needs { http.Client } fails { Error } {
+    gate(c, url, label)?
+    let req = if body is .Some((content_type, payload)) {
+        let built = try {
+            http.ClientRequest.post(url)
+                .with_header("content-type", content_type)?
+                .with_text_body(move payload)
+        } catch {
+            http.InvalidHeader { .. } => fail refuse(.Config, "$label: content type refused")
+        }
+        built
+    } else {
+        http.ClientRequest.get(url)
+    }
+    let sent = if auth is .Some(value) {
+        let built = try {
+            req.with_header("authorization", value)?
+        } catch {
+            http.InvalidHeader { .. } => fail refuse(.Config, "$label: authorization header refused")
+        }
+        built
+    } else {
+        move req
+    }
+    sent.max_response_bytes = c.max_doc_bytes
+    let reqs: Vec<http.ClientRequest> = []
+    reqs.push(move sent)
+    let results = http.Client.execute_all(reqs.view_of(), 1u64)
+    let one = try {
+        results.pop()?
+    } catch {
+        std.NotFound {} => fail refuse(.Transport, "$label: no response")
+    }
+    let status: u16 = if one is .Err(err) { http.ClientError.status(err) ?? 0u16 } else { 0u16 }
+    let resp = try {
+        one?
+    } catch {
+        http.ClientError { .. } => fail refuse(.Transport, "$label: status $status")
+    }
+    if !http.ClientResponse.is_ok(resp) {
+        // Status only. An error body can hold anything, including a token response, and never reaches
+        // a diagnostic here.
+        fail refuse(.Transport, "$label: status ${resp.status}")
+    }
+    try {
+        resp.text()?
+    } catch {
+        http.ClientError { .. } => fail refuse(.Transport, "$label: unreadable body")
+    }
+}
+
+priv fn get_json(c: Config, url: str, label: str) -> str needs { http.Client } fails { Error } {
+    fetch(c, url, label, .None, .None)?
+}
+
+priv fn post_form(c: Config, url: str, label: str, move form: str, auth: Option<str>) -> str needs {
+    http.Client,
+} fails { Error } {
+    fetch(c, url, label, .Some(("application/x-www-form-urlencoded", move form)), auth)?
+}
+
+priv fn post_json(c: Config, url: str, label: str, move doc: str) -> str needs {
+    http.Client,
+} fails { Error } {
+    fetch(c, url, label, .Some(("application/json", move doc)), .None)?
+}
+
+/// Discovery outcome plus the client identity chosen for this upstream. `client_secret` is a redacting
+/// holder, so a logged `Discovered` never prints it.
+@derive(Show)
+pub struct Discovered {
+    /// Canonical RFC 8707 resource, sent as `resource` on the authorization and token requests.
+    pub resource: str
+    pub issuer: str
+    pub authorization_endpoint: str
+    pub token_endpoint: str
+    /// Present when registration still has to happen, i.e. `via` is `dynamic`.
+    pub registration_endpoint: Option<str> = .None
+    /// RFC 9207: the AS supports `iss`, so a callback must carry the matching one.
+    pub require_iss: bool = false
+    pub scopes_supported: Option<Vec<str>> = .None
+    pub client_id: str = ""
+    pub client_secret: Option<bloodcg.secrets.Secret> = .None
+    pub auth_method: mcp.oauth.TokenAuthMethod = .Public
+    /// `pre_registered`, `cimd`, `dynamic`, or `pending` while DCR has not run.
+    pub via: str = "pending"
+}
+
+/// RFC 9728 then RFC 8414 discovery, with every hop gated by `allowed_origins`.
+pub fn discover(c: Config) -> Discovered needs { http.Client } fails { Error } {
+    c.check()?
+    let resource = try {
+        mcp.oauth.canonical_resource_uri(c.resource)?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Config, message)
+    }
+    let prm = discover_resource(c, resource.clone())?
+    if prm.authorization_servers.is_empty() {
+        fail refuse(.NoIssuer, "$resource lists no authorization_servers")
+    }
+    let issuer = prm.authorization_servers[0u64].clone()
+    gate(c, issuer, "authorization server")?
+    let as_meta = discover_issuer(c, issuer.clone())?
+    let reg = select_registration(c, as_meta)?
+    let out = Discovered {
+        resource,
+        issuer,
+        authorization_endpoint: as_meta.authorization_endpoint.clone(),
+        token_endpoint: as_meta.token_endpoint.clone(),
+        registration_endpoint: match reg {
+            .Dynamic { registration_endpoint } => .Some(registration_endpoint.clone())
+            _ => as_meta.registration_endpoint.clone()
+        },
+        require_iss: as_meta.authorization_response_iss_parameter_supported,
+        scopes_supported: prm.scopes_supported.clone(),
+        client_id: registration_id(c, reg),
+        client_secret: held_secret(c, reg),
+        auth_method: auth_method(c, as_meta),
+        via: registration_label(reg),
+    }
+    out
+}
+
+priv fn discover_resource(c: Config, resource: str) -> mcp.oauth.ProtectedResourceMetadata needs {
+    http.Client,
+} fails { Error } {
+    if !c.prm_url.is_empty() {
+        // A `resource_metadata` URL was chosen by the resource server, so it must match the canonical
+        // resource and the allowlist before it is fetched.
+        let doc = get_json(c, c.prm_url, "protected resource metadata")?
+        try {
+            return mcp.oauth.parse_protected_resource_metadata(doc, resource)?
+        } catch {
+            mcp.oauth.Error { message, .. } => fail oauth_refuse(.Metadata, message)
+        }
+    }
+    let candidates = try {
+        mcp.oauth.protected_resource_metadata_candidates(resource)?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Metadata, message)
+    }
+    let last: str = "no protected resource metadata candidate parsed"
+    for cand in candidates {
+        let doc = try {
+            get_json(c, cand.url, "protected resource metadata")?
+        } catch {
+            Error { kind, detail } => {
+                last = "${std.text.show(kind)} $detail"
+                continue
+            }
+        }
+        try {
+            return mcp.oauth.parse_protected_resource_metadata(doc, cand.expected_resource)?
+        } catch {
+            mcp.oauth.Error { message, .. } => last = message
+        }
+    }
+    fail refuse(.Metadata, last)
+}
+
+priv fn discover_issuer(
+    c: Config,
+    issuer: str,
+) -> mcp.oauth.AuthServerMetadata needs { http.Client } fails { Error } {
+    let urls = try {
+        mcp.oauth.auth_server_metadata_urls(issuer)?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Metadata, message)
+    }
+    let last: str = "no authorization server metadata candidate parsed"
+    for url in urls {
+        let doc = try {
+            get_json(c, url, "authorization server metadata")?
+        } catch {
+            Error { kind, detail } => {
+                last = "${std.text.show(kind)} $detail"
+                continue
+            }
+        }
+        try {
+            return mcp.oauth.parse_auth_server_metadata(doc, issuer)?
+        } catch {
+            mcp.oauth.Error { message, .. } => last = message
+        }
+    }
+    fail refuse(.Metadata, last)
+}
+
+priv fn select_registration(
+    c: Config,
+    as_meta: mcp.oauth.AuthServerMetadata,
+) -> mcp.oauth.ClientRegistration fails { Error } {
+    // The secret is deliberately absent here: `select_client_registration` only needs to know that a
+    // pre-registered identity exists, and this keeps the plaintext out of a value that gets returned,
+    // matched on, and stored. `held_secret` re-attaches the holder afterwards.
+    let pre: Option<mcp.oauth.ClientCredentials> = if c.client_id.is_empty() {
+        .None
+    } else {
+        .Some(mcp.oauth.ClientCredentials {
+            client_id: c.client_id.clone(),
+            client_secret: .None,
+            auth_method: .Public,
+        })
+    }
+    let cimd: Option<str> = if c.cimd_url.is_empty() { .None } else { .Some(c.cimd_url.clone()) }
+    try {
+        mcp.oauth.select_client_registration(as_meta, mcp.oauth.ClientConfig {
+            pre_registered: pre,
+            cimd_url: cimd,
+            allow_dcr: c.allow_dcr,
+        })?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Registration, message)
+    }
+}
+
+priv fn registration_id(c: Config, reg: mcp.oauth.ClientRegistration) -> str {
+    match reg {
+        .PreRegistered { credentials } => credentials.client_id.clone()
+        .Cimd { client_id } => client_id.clone()
+        .Dynamic { .. } => ""
+    }
+}
+
+priv fn registration_label(reg: mcp.oauth.ClientRegistration) -> str {
+    match reg {
+        .PreRegistered { .. } => "pre_registered"
+        .Cimd { .. } => "cimd"
+        .Dynamic { .. } => "dynamic"
+    }
+}
+
+priv fn held_secret(
+    c: Config,
+    reg: mcp.oauth.ClientRegistration,
+) -> Option<bloodcg.secrets.Secret> {
+    match reg {
+        // CIMD and DCR have no configured secret; DCR may be issued one, see `register`.
+        .Cimd { .. } => .None
+        .Dynamic { .. } => .None
+        _ => if c.client_secret is .Some(sec) { .Some(sec) } else { .None },
+    }
+}
+
+/// Chooses the token-endpoint authentication method: public unless a secret is held, then the AS's
+/// first advertised basic/post method, defaulting to basic.
+priv fn auth_method(
+    c: Config,
+    as_meta: mcp.oauth.AuthServerMetadata,
+) -> mcp.oauth.TokenAuthMethod {
+    if c.client_secret is .None { return .Public }
+    let .Some(advertised) = as_meta.token_endpoint_auth_methods_supported else {
+        return .ClientSecretBasic
+    }
+    for raw in advertised {
+        let .Some(m) = mcp.oauth.TokenAuthMethod.parse(raw) else { continue }
+        if m == .ClientSecretBasic { return m }
+    }
+    for raw in advertised {
+        let .Some(m) = mcp.oauth.TokenAuthMethod.parse(raw) else { continue }
+        if m == .ClientSecretPost { return m }
+    }
+    .ClientSecretBasic
+}
+
+/// RFC 7591 registration, deferred until the redirect URI is known. Leaves `client_id` empty when the
+/// AS offered no registration endpoint to call.
+priv fn register(
+    c: Config,
+    mut d: Discovered,
+    redirect_uri: str,
+) needs {
+    http.Client,
+} fails { Error } {
+    if d.via != "dynamic" { return }
+    let .Some(endpoint) = d.registration_endpoint.clone() else {
+        fail refuse(.Registration, "the AS selected dynamic registration but advertised no endpoint")
+    }
+    let scope: Option<str> = if c.scope.is_empty() { .None } else { .Some(c.scope.clone()) }
+    let doc = try {
+        mcp.oauth.encode_dcr_request(mcp.oauth.DcrRequest {
+            client_name: c.client_name.clone(),
+            redirect_uris: [redirect_uri.clone()],
+            token_endpoint_auth_method: d.auth_method,
+            scope: scope.clone(),
+        })?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Registration, message)
+    }
+    let answer = post_json(c, endpoint, "client registration", doc)?
+    let parsed = try {
+        mcp.oauth.parse_dcr_response(answer)?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Registration, message)
+    }
+    d.client_id = parsed.client_id.clone()
+    if parsed.token_endpoint_auth_method is .Some(raw) {
+        let .Some(m) = mcp.oauth.TokenAuthMethod.parse(raw) else {
+            fail refuse(.Registration, "registration returned an unknown token auth method")
+        }
+        d.auth_method = m
+    }
+    if parsed.client_secret is .Some(raw) {
+        let held = try {
+            bloodcg.secrets.Secret.of(DCR_SECRET_NAME, raw.clone(), .Inline)?
+        } catch {
+            bloodcg.secrets.Error { kind, detail } => {
+                fail refuse(.Registration, "issued client secret refused: ${std.text.show(kind)} $detail")
+            }
+        }
+        d.client_secret = .Some(held)
+        // A secret cannot be advertised by a public client, so the method has to follow the issuance.
+        if d.auth_method == .Public && !c.client_id.is_empty() { d.auth_method = .ClientSecretBasic }
+    }
+}
+
+/// The in-flight authorization request. `Show` redacts `state` and `verifier`, because the receiver
+/// has to compare both and a report line must not repeat what an attacker would need.
+pub struct Pending {
+    pub redirect_uri: str
+    pub issuer: str
+    pub state: str
+    pub verifier: str
+    pub issued_at_secs: i64
+}
+
+impl std.Show for Pending {
+    fn show(x: Self, mut s: str) {
+        s.push("Pending { redirect_uri: ")
+        std.Show.show(x.redirect_uri, mut s)
+        s.push(", issuer: ")
+        std.Show.show(x.issuer, mut s)
+        s.push(", state: \"<redacted>\", verifier: \"<redacted>\", issued_at_secs: ")
+        std.text.push_i64(mut s, x.issued_at_secs)
+        s.push(" }")
+    }
+}
+
+/// 32 fresh random bytes in a fixed array, with the scratch buffer wiped on every exit.
+priv fn entropy() -> [u8; 32] needs { std.sys.Random } fails { Error } {
+    let raw = try {
+        std.sys.Random.bytes(ENTROPY_BYTES)?
+    } catch {
+        _ => fail refuse(.Config, "no random source for PKCE entropy")
+    }
+    let buf = std.bytes.Bytes.from_vec(move raw)
+    defer buf.zeroize()
+    if buf.len() != ENTROPY_BYTES {
+        fail refuse(.Config, "random source returned the wrong byte count")
+    }
+    let out: [u8; 32] = [0; 32]
+    let _ = std.slice.copy_bytes(mut out, buf.view_of())
+    out
+}
+
+/// Base64url text from 32 random bytes: 43 characters, no padding, URL-safe by construction.
+priv fn opaque() -> str needs { std.sys.Random } fails { Error } {
+    let bits = entropy()?
+    std.enc.base64_str(bits, .UrlNoPad)
+}
+
+/// An authorization request that is ready to hand to a user agent, with the receiver that must see the
+/// matching callback.
+pub struct Flow {
+    /// URL to open in a browser. Carries a `state` and a challenge, never a secret.
+    pub authorize_url: str
+    pub discovered: Discovered
+    priv pend: Pending
+    priv recv: Option<Receiver>
+}
+
+impl std.Show for Flow {
+    fn show(x: Self, mut s: str) {
+        s.push("Flow { authorize_url: ")
+        std.Show.show(x.authorize_url, mut s)
+        s.push(", discovered: ")
+        std.Show.show(x.discovered, mut s)
+        s.push(", pending: ")
+        std.Show.show(x.pend, mut s)
+        s.push(", receiver: ")
+        out_bool(x.recv.is_some(), mut s)
+        s.push(" }")
+    }
+}
+
+priv fn out_bool(yes: bool, mut s: str) {
+    s.push(if yes { "loopback" } else { "external" })
+}
+
+/// Runs registration with the bound redirect URI and builds the authorization URL.
+///
+/// `step_up` is the `WWW-Authenticate` header from a `401`/`403`: when present, its `scope` wins over
+/// the configured one and any previously granted scope is merged, per MCP step-up authorization.
+pub fn begin(c: Config, move d: Discovered, www: Option<str>) -> Flow needs {
+    http.Client,
+    std.sys.Net,
+    std.sys.Random,
+    std.sys.Clock,
+} fails { Error } {
+    let want_scope = begin_scope(c, www, d.scopes_supported)
+    let recv: Option<Receiver> = if c.bind_receiver { .Some(Receiver.open(c)?) } else { .None }
+    let redirect_uri = if recv is .Some(r) {
+        r.redirect_uri.clone()
+    } else {
+        c.redirect_uri.clone()
+    }
+    let ready = try plan_work(c, mut d, redirect_uri, move want_scope)
+    match move ready {
+        .Err(e) => {
+            close_receiver(recv)
+            fail e
+        }
+        .Ok(plan) => Flow {
+            authorize_url: plan.url,
+            discovered: move plan.discovered,
+            pend: move plan.pend,
+            recv: move recv,
+        },
+    }
+}
+
+priv fn begin_scope(
+    c: Config,
+    www: Option<str>,
+    supported: Option<Vec<str>>,
+) -> Option<str> {
+    let challenged: Option<str> = if www.is_some() {
+        mcp.oauth.select_scope(challenge_scope(www), supported)
+    } else {
+        .None
+    }
+    if c.scope.is_empty() {
+        let .Some(sc) = challenged else { return .None }
+        return .Some(sc)
+    }
+    if challenged is .None { return .Some(c.scope.clone()) }
+    let .Some(sc) = challenged else { return .Some(c.scope.clone()) }
+    mcp.oauth.merge_scopes(.Some(c.scope.clone()), sc)
+}
+
+/// The `scope` parameter of the first valid `Bearer` challenge, if any.
+priv fn challenge_scope(www: Option<str>) -> Option<str> {
+    let .Some(header) = www else { return .None }
+    let list = try {
+        mcp.oauth.parse_www_authenticate(header)?
+    } catch {
+        mcp.oauth.Error { .. } => return .None
+    }
+    for i in 0..list.len() {
+        if list[i].scope is .Some(sc) { return .Some(sc.clone()) }
+    }
+    .None
+}
+
+priv struct Plan {
+    pub url: str
+    pub discovered: Discovered
+    pub pend: Pending
+}
+
+/// Everything fallible that must happen before the receiver is handed over. Split out so `begin` can
+/// close its socket on failure rather than leaking a bound port.
+priv fn plan_work(
+    c: Config,
+    mut d: Discovered,
+    redirect_uri: str,
+    want_scope: Option<str>,
+) -> Plan needs {
+    http.Client,
+    std.sys.Random,
+    std.sys.Clock,
+} fails { Error } {
+    gate(c, redirect_uri, "redirect URI")?
+    register(c, mut d, redirect_uri.clone())?
+    if d.client_id.is_empty() {
+        fail refuse(.Registration, "registration produced no client_id")
+    }
+    if d.auth_method != .Public && d.client_secret is .None {
+        fail refuse(
+            .Config,
+            "token endpoint authentication needs a client secret that is not held",
+        )
+    }
+    let pair = mcp.oauth.Pkce.from_entropy(entropy()?)
+    let state = opaque()?
+    let pend = Pending {
+        redirect_uri: redirect_uri.clone(),
+        issuer: d.issuer.clone(),
+        state: state.clone(),
+        verifier: pair.verifier.clone(),
+        issued_at_secs: now_secs(),
+    }
+    let url = try {
+        mcp.oauth.build_authorization_url(mcp.oauth.AuthorizationRequest {
+            authorization_endpoint: d.authorization_endpoint.clone(),
+            client_id: d.client_id.clone(),
+            redirect_uri,
+            code_challenge: pair.challenge.clone(),
+            state,
+            resource: d.resource.clone(),
+            scope: want_scope,
+        })?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Config, message)
+    }
+    Plan { url, discovered: move d, pend }
+}
+
+/// Transient loopback listener for one redirect. One route, one accepted callback, then drained.
+pub struct Receiver {
+    priv bound: http.BoundServer
+    priv handle: http.ServerHandle
+    priv state: std.sync.Shared<std.sync.Mutex<Slot>>
+    /// Exactly what was advertised to the AS and put in `redirect_uri`.
+    pub redirect_uri: str
+    pub path: str
+    pub port: u16
+}
+
+priv struct Slot {
+    priv query: Option<str>
+}
+
+pub fn Receiver.open(c: Config) -> Receiver needs { std.sys.Net } fails { Error } {
+    let (bound, handle) = try {
+        http.BoundServer.bind(http.ServerConfig {
+            config: http.Config {
+                // A redirect is a short GET with a query; nothing else should fit through here.
+                max_body: 8_192u64,
+                idle_ms: 5_000u64,
+                read_progress_ms: 5_000u64,
+                write_ms: 5_000u64,
+            },
+            port: 0u16,
+            drain_ms: 100u64,
+        })?
+    } catch {
+        std.sys.IoError { .. } => fail refuse(.Receiver, "could not bind a loopback receiver")
+    }
+    let port = bound.port()
+    let slot = Slot { query: .None }
+    let state = std.sync.Shared.new_mutex<Slot>(move slot)
+    Receiver {
+        bound: move bound,
+        handle: move handle,
+        state,
+        redirect_uri: "http://$LOOPBACK_HOST:$port${c.redirect_path}",
+        path: c.redirect_path.clone(),
+        port,
+    }
+}
+
+priv fn close_receiver(recv: Option<Receiver>) needs { std.sys.Net } {
+    if recv is .Some(r) {
+        r.close()
+    }
+}
+
+pub fn Receiver.close(move r: Receiver) needs { std.sys.Net } {
+    let Receiver { bound, handle, state, .. } = move r
+    bound.close()
+    handle.release()
+    std.sync.Shared.release_mutex(move state)
+}
+
+/// Serves the receiver until the redirect lands or `timeout` passes, then returns the raw callback
+/// query, which is what `exchange` hands to `validate_callback`.
+///
+/// The server runs in this scope: a linear `BoundServer` cannot be moved into a fork, so only the
+/// deadline watcher is forked, and it borrows the handle.
+pub fn Receiver.receive(move r: Receiver, timeout: std.time.Duration) -> str needs {
+    std.sys.Net,
+    std.sys.Poll,
+    std.sys.Clock,
+    std.sys.Random,
+    std.tasks.Tasks,
+} fails { Error } {
+    let Receiver { bound, handle, state, path, port, .. } = move r
+    let app = state.share()
+    let path_for_app = path.clone()
+    let watch = handle.share()
+    let (reached, label) = scope {
+        let timer = fork {
+            let hit = handle.wait_timeout(timeout_ns(timeout))
+            if !hit { handle.shutdown() }
+            hit
+        }
+        let why = try {
+            provide {
+                CallbackApp(app, path_for_app, move watch),
+                http.Exchange.FromApp,
+                http.WorkerLane.None,
+                http.PipeLane.None,
+                http.SseHub.None,
+                http.Ticker.None,
+            } {
+                bound.run()?
+                ""
+            }
+        } catch {
+            std.sys.IoError { kind, .. } => "receiver io: $kind"
+            err => "receiver refused the callback route: $err"
+        }
+        (timer.join_ok(), why)
+    }
+    handle.release()
+    let query = std.sync.Shared.with_mutex<Slot, Option<str>>(state) { mut s =>
+        std.mem.take(mut s.query)
+    }
+    std.sync.Shared.release_mutex(move state)
+    if query is .Some(q) { return q.clone() }
+    if !reached {
+        fail refuse(.CallbackTimeout, "no callback on 127.0.0.1:$port within the receiver window")
+    }
+    fail refuse(.Receiver, if label.is_empty() { "receiver closed with no callback" } else { label })
+}
+
+priv fn timeout_ns(d: std.time.Duration) -> u64 {
+    if d.ns < 0i64 { return 0u64 }
+    d.ns.to_u64()
+}
+
+/// One-route app: records the callback query, then asks the server to drain.
+priv layer CallbackApp(
+    state: std.sync.Shared<std.sync.Mutex<Slot>>,
+    path: str,
+): http.App needs { std.sys.Clock, std.sys.Random } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Get, path, 1u32)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(ans) {
+            // Anything else that wanders in (a favicon probe, a port scan) must not end the flow.
+            return ans
+        }
+        let raw = try {
+            std.text.from_utf8_slice(req.query())?
+        } catch {
+            // A non-UTF-8 query cannot encode a legal OAuth response; record it as empty so the
+            // callback fails state validation rather than ending the flow on a scan.
+            std.Malformed { .. } => ""
+        }
+        let first = std.sync.Shared.with_mutex<Slot, bool>(state) { mut s =>
+            if s.query.is_some() {
+                return false
+            }
+            s.query = .Some(raw.clone())
+            true
+        }
+        if !first {
+            return http.Response.status(429u16)
+        }
+        // The browser does not need this page, but a human does: it says where the code went.
+        http.Response.ok(
+            "bloodcg received the authorization response. Return to the terminal.",
+        )
+    }
+}
+
+/// Validates the callback against the pending `state` and issuer, then spends the code at the token
+/// endpoint. Usable without the receiver when `callback` was captured out of band.
+pub fn complete(move f: Flow, c: Config) -> mcp.oauth.TokenSet needs {
+    http.Client,
+    std.sys.Net,
+    std.sys.Poll,
+    std.sys.Clock,
+    std.sys.Random,
+    std.tasks.Tasks,
+} fails { Error } {
+    let callback = if f.recv is .Some(_) {
+        let .Some(r) = take_receiver(mut f) else {
+            fail refuse(.Receiver, "receiver already used")
+        }
+        r.receive(c.receiver_timeout)?
+    } else {
+        fail refuse(.Config, "no receiver; supply the callback to exchange")
+    }
+    exchange(move f, c, callback)
+}
+
+priv fn take_receiver(mut f: Flow) -> Option<Receiver> {
+    std.mem.take(mut f.recv)
+}
+
+/// The stateless half: `callback` is a full redirect URL or a bare query string.
+pub fn exchange(mut f: Flow, c: Config, callback: str) -> mcp.oauth.TokenSet needs {
+    http.Client,
+    std.sys.Net,
+    std.sys.Clock,
+} fails { Error } {
+    // An unused receiver is a bound port; close it before the code is spent.
+    let held = take_receiver(mut f)
+    if held is .Some(r) { r.close() }
+    let spent = try {
+        mcp.oauth.validate_callback(callback, f.pend.state, f.pend.issuer, f.discovered.require_iss)?
+    } catch {
+        // A rejected callback is a protocol failure, not a user refusal: the code never came from a
+        // consent the operator granted, so nothing about it is reportable beyond the kind.
+        mcp.oauth.Error { kind, message } => fail refuse(.CallbackRejected, "${std.text.show(kind)} $message")
+    }
+    let code: str = match move spent {
+        .Denied { error, .. } => fail refuse(.Denied, error.error.clone()),
+        .Authorized { code: granted, .. } => granted,
+    }
+    let form = try {
+        mcp.oauth.encode_code_exchange_form(mcp.oauth.CodeExchangeRequest {
+            code: move code,
+            redirect_uri: f.pend.redirect_uri.clone(),
+            code_verifier: f.pend.verifier.clone(),
+            resource: f.discovered.resource.clone(),
+            client: credentials(f.discovered),
+        })?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Token, message)
+    }
+    token_at(c, f.discovered, form, "code exchange")
+}
+
+/// Builds `ClientCredentials`, materializing the held secret only for the encoded request. The returned
+/// struct redacts the secret in `std.Show`.
+priv fn credentials(d: Discovered) -> mcp.oauth.ClientCredentials fails { Error } {
+    let secret: Option<str> = if d.client_secret is .Some(sec) {
+        .Some(sec.reveal())
+    } else {
+        .None
+    }
+    mcp.oauth.ClientCredentials {
+        client_id: d.client_id.clone(),
+        client_secret: move secret,
+        auth_method: d.auth_method,
+    }
+}
+
+/// `client_secret_basic` travels as a header, so `mcp.oauth` omits it from the form body.
+priv fn basic_auth(d: Discovered) -> Option<str> fails { Error } {
+    if d.auth_method != .ClientSecretBasic { return .None }
+    if d.client_secret is .None {
+        fail refuse(.Config, "client_secret_basic was chosen but no secret is held")
+    }
+    let header: str = ""
+    if d.client_secret is .Some(sec) {
+        let built = try {
+            mcp.oauth.encode_basic_auth_header(d.client_id, sec.reveal())?
+        } catch {
+            mcp.oauth.Error { message, .. } => fail oauth_refuse(.Config, message)
+        }
+        header = built
+    }
+    .Some(header)
+}
+
+priv fn token_at(
+    c: Config,
+    d: Discovered,
+    move form: str,
+    label: str,
+) -> mcp.oauth.TokenSet needs { http.Client, std.sys.Clock } fails { Error } {
+    let auth = basic_auth(d)?
+    let doc = post_form(c, d.token_endpoint, label, move form, auth)?
+    try {
+        mcp.oauth.parse_token_response(doc, now_secs())?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Token, message)
+    }
+}
+
+/// Tokens held for one `(issuer, resource)` pair, with the endpoints needed to refresh them.
+///
+/// Held in memory only: this package never writes a refresh token to disk, so a cached grant dies with
+/// the process and re-authorization is the recovery path. Minting a durable cache is a deliberate
+/// security decision, not a missing convenience.
+pub struct Session {
+    pub discovered: Discovered
+    pub token: Option<mcp.oauth.TokenSet> = .None
+}
+
+impl std.Show for Session {
+    fn show(x: Self, mut s: str) {
+        s.push("Session { discovered: ")
+        std.Show.show(x.discovered, mut s)
+        s.push(", token: ")
+        if x.token is .Some(t) {
+            std.Show.show(t, mut s)
+        } else {
+            s.push("None")
+        }
+        s.push(" }")
+    }
+}
+
+pub fn Session.new(move d: Discovered, move tok: mcp.oauth.TokenSet) -> Session {
+    Session { discovered: move d, token: .Some(move tok) }
+}
+
+/// The issuer-keyed cache slot for these tokens, so a grant minted for one authorization server can
+/// never be replayed against another resource.
+pub fn Session.key(x: Session) -> mcp.oauth.TokenKey {
+    mcp.oauth.TokenKey { issuer: x.discovered.issuer.clone(), resource: x.discovered.resource.clone() }
+}
+
+pub fn Session.policy(c: Config) -> mcp.oauth.TokenPolicy {
+    mcp.oauth.TokenPolicy { refresh_ahead: c.refresh_ahead }
+}
+
+/// `Use`, `Refresh`, or `Reauthorize` for the held token. `closing` matches a session `DELETE`, where
+/// refreshing is pointless and the last token is reused.
+pub fn Session.action(x: Session, c: Config, closing: bool) -> mcp.oauth.TokenAction needs {
+    std.sys.Clock,
+} fails { Error } {
+    try {
+        mcp.oauth.token_action(x.token, now_secs(), closing, Session.policy(c))?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Token, message)
+    }
+}
+
+/// The bearer value for `mcp.http.Client.set_bearer`, or `None` when the flow must run again.
+pub fn Session.bearer(x: Session) -> Option<str> {
+    if x.token is .Some(t) {
+        if !t.access_token.is_empty() { return .Some(t.access_token.clone()) }
+    }
+    .None
+}
+
+/// Spends the refresh token for a new pair, replacing whatever was held.
+pub fn Session.refresh(mut x: Session, c: Config) -> mcp.oauth.TokenSet needs {
+    http.Client,
+    std.sys.Clock,
+} fails { Error } {
+    let holder: str = ""
+    if x.token is .Some(t) {
+        if t.refresh_token is .Some(rt) { holder = rt.clone() }
+    }
+    if holder.is_empty() { fail refuse(.NoToken, "no refresh token is held for this issuer") }
+    let form = try {
+        mcp.oauth.encode_refresh_form(mcp.oauth.RefreshRequest {
+            refresh_token: holder,
+            resource: x.discovered.resource.clone(),
+            client: credentials(x.discovered)?,
+            scope: scope_of(x),
+        })?
+    } catch {
+        mcp.oauth.Error { message, .. } => fail oauth_refuse(.Token, message)
+    }
+    let fresh = token_at(c, x.discovered, form, "refresh")?
+    x.token = .Some(fresh.clone())
+    fresh
+}
+
+priv fn scope_of(x: Session) -> Option<str> {
+    if x.token is .Some(t) { return t.scope.clone() }
+    .None
+}
+
+/// Applies the held bearer token to a live session, refreshing first when the policy asks for it.
+/// Returns the action that was taken, so a report can say `use` or `refresh`.
+pub fn Session.apply(mut x: Session, mut client: mcp.http.Client, c: Config) -> str needs {
+    http.Client,
+    std.sys.Clock,
+} fails { Error, mcp.http.Client.Error } {
+    let action = x.action(c, false)?
+    if action == .Refresh {
+        x.refresh(c)?
+    } else if action == .Reauthorize {
+        fail refuse(.NoToken, "the held token cannot be used; authorize again")
+    }
+    let .Some(bearer) = x.bearer() else {
+        fail refuse(.NoToken, "no access token is held")
+    }
+    client.set_bearer(.Some(move bearer))?
+    "${std.text.show(action)}"
+}
+
+/// Printable lifecycle summary: endpoints, identity, expiry, and whether a refresh token is held.
+/// Never a token value.
+pub fn Session.summary(x: Session, c: Config) -> str needs { std.sys.Clock } {
+    let out: str = "oauth issuer="
+    out.push(x.discovered.issuer)
+    out.push(" registration=")
+    out.push(x.discovered.via)
+    out.push(" auth=")
+    out.push(mcp.oauth.TokenAuthMethod.to_str(x.discovered.auth_method))
+    out.push(" token=")
+    if x.token is .None {
+        out.push("none")
+        return out
+    }
+    out.push("bearer")
+    if x.token is .Some(t) {
+        out.push(" expires_at=")
+        if t.expires_at_secs is .Some(at) {
+            std.text.push_i64(mut out, at)
+            let left = at - now_secs()
+            out.push(" secs_left=")
+            std.text.push_i64(mut out, if left < 0i64 { 0i64 } else { left })
+        } else {
+            out.push("never")
+        }
+        out.push(" refresh=")
+        out.push(if t.refresh_token.is_some() { "held" } else { "none" })
+        if t.scope is .Some(sc) {
+            out.push(" scope=")
+            out.push(sc)
+        }
+    }
+    let action = try x.action(c, false)
+    out.push(" action=")
+    match action {
+        .Ok(a) => out.push(std.text.show(a)),
+        .Err(e) => out.push("${std.text.show(e.kind)} ${e.detail}")
+    }
+    out
+}

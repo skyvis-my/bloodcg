@@ -4,12 +4,46 @@ const WBUF_CAP: u64 = 1048576u64
 const SPILL_CAP: u64 = 1048576u64
 const READ_CAP: u64 = 65536u64
 const REC_BYTES: u64 = 16u64
+const EDGE_REC_BYTES: u64 = 12u64
+const EDGE_READ_CAP: u64 = 65532u64
 
-fn wflush(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3) -> bool needs { std.sys.Fs } {
+struct WriteProgress {
+    offset: u64
+    written: u64
+}
+
+fn write_delta(fd: std.os.Fd, bytes: [u8], prior: std.ReadMap, mut output: WriteProgress) -> bool needs { std.sys.Fs } {
+    if prior.len() == 0u64 {
+        let ok = try { std.sys.Fs.write_all(fd, bytes)?; true } catch { std.sys.IoError { .. } => false }
+        if ok { output.offset = output.offset + bytes.len; output.written = output.written + bytes.len }
+        return ok
+    }
+    let base = prior.view_of()
+    let i: u64 = 0u64
+    while i < bytes.len {
+        let n = if bytes.len - i > 65536u64 { 65536u64 } else { bytes.len - i }
+        let at = output.offset + i
+        let slice = bytes[i..i + n]
+        if at + n > base.len || !std.bytes.eq(slice, base[at..at + n]) {
+            let ok = try { std.sys.Fs.write_at(fd, at, slice)?; true } catch { std.sys.IoError { .. } => false }
+            if !ok { return false }
+            output.written = output.written + n
+        }
+        i = i + n
+    }
+    output.offset = output.offset + bytes.len
+    true
+}
+
+fn close_map(move map: std.ReadMap) {
+    try { map.close()? } catch { std.os.Errno { .. } => {} }
+}
+
+fn wflush(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3, prior: std.ReadMap, mut output: WriteProgress) -> bool needs { std.sys.Fs } {
     let ok: bool = true
     if buf.len() > 0u64 {
         let v = buf.view_of()
-        let good: bool = try { std.sys.Fs.write_all(fd, v)?; true } catch { std.sys.IoError { .. } => false }
+        let good = write_delta(fd, v, prior, mut output)
         if !good {
             ok = false
         } else {
@@ -20,9 +54,42 @@ fn wflush(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3) -> bo
     ok
 }
 
-fn wmaybe(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3) -> bool needs { std.sys.Fs } {
+fn wmaybe(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3, prior: std.ReadMap, mut output: WriteProgress) -> bool needs { std.sys.Fs } {
     if buf.len() < WBUF_CAP { return true }
-    wflush(fd, mut buf, mut h)
+    wflush(fd, mut buf, mut h, prior, mut output)
+}
+
+fn write_u32_column(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3, prior: std.ReadMap, mut output: WriteProgress, values: Vec<u32>) -> bool needs { std.sys.Fs } {
+    let i: u64 = 0u64
+    while i < values.len() {
+        let end = if values.len() - i < 16384u64 { values.len() } else { i + 16384u64 }
+        while i < end {
+            buf.push_u32_le(values[i])
+            i = i + 1u64
+        }
+        if !wmaybe(fd, mut buf, mut h, prior, mut output) { return false }
+    }
+    true
+}
+
+fn push_index(mut buf: std.bytes.Bytes, value: u32, width: u64) {
+    if width == 4u64 { buf.push_u32_le(value); return }
+    buf.push_u16_le(value.to_u16())
+    if width == 3u64 { buf.push_byte((value >> 16u32).to_u8()) }
+}
+
+fn write_index_column(fd: std.os.Fd, mut buf: std.bytes.Bytes, mut h: std.hash.Blake3, prior: std.ReadMap, mut output: WriteProgress, values: Vec<u32>, width: u64) -> bool needs { std.sys.Fs } {
+    if width == 4u64 { return write_u32_column(fd, mut buf, mut h, prior, mut output, values) }
+    let i: u64 = 0u64
+    while i < values.len() {
+        let end = if values.len() - i < 16384u64 { values.len() } else { i + 16384u64 }
+        while i < end {
+            push_index(mut buf, values[i], width)
+            i = i + 1u64
+        }
+        if !wmaybe(fd, mut buf, mut h, prior, mut output) { return false }
+    }
+    true
 }
 
 fn spill_flush(fd: std.os.Fd, mut buf: std.bytes.Bytes) -> bool needs { std.sys.Fs } {
@@ -47,6 +114,23 @@ fn drop_quiet(path: str) needs { std.sys.Fs } {
 
 /// The indexed file a module specifier lands on, or NONE when no candidate is in the index.
 fn probe_ext(path_id: std.Map<str, u32>, base: str, exts: Vec<str>) -> u32 {
+    // JS emit paths in TS sources refer back to source files.
+    if base.ends_with(".js") || base.ends_with(".jsx") || base.ends_with(".mjs") || base.ends_with(".cjs") {
+        let cut: u64 = if base.ends_with(".js") { 3u64 } else { 4u64 }
+        let stem = base[0u64..base.len() - cut]
+        let replacements: Vec<str> = Vec.new<str>()
+        if base.ends_with(".mjs") { replacements.push(".mts"); replacements.push(".d.mts") }
+        else if base.ends_with(".cjs") { replacements.push(".cts"); replacements.push(".d.cts") }
+        else { replacements.push(".ts"); replacements.push(".tsx"); replacements.push(".d.ts") }
+        let ri: u64 = 0u64
+        while ri < replacements.len() {
+            let candidate = stem.clone()
+            candidate.push(replacements[ri])
+            let hit = path_id.lookup(candidate)
+            if hit.is_some() { return hit.unwrap_or(0u32) }
+            ri = ri + 1u64
+        }
+    }
     let k: u64 = 0u64
     while k < exts.len() {
         let probe: str = base.clone()
@@ -108,7 +192,7 @@ fn resolve_decl(start: u32, sid: u32, fl_cnt: std.Map<u64, u32>, re_named: std.M
             }
         }
     }
-    let out: u32 = if ambig { bloodcg.model.NONE } else { found }
+    let out: u32 = if ambig { 4294967294u32 } else { found }
     let ck2 = ckey
     cache.insert(move ck2, move out)
     out
@@ -145,8 +229,43 @@ fn is_compiled_output(path: str) -> bool needs { std.sys.Fs } fails { std.sys.Io
     looks_compiled(txt.unwrap_or(""))
 }
 
-pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.Fs } fails { std.sys.IoError } {
+// A bare call through a parameter cannot be attributed to the imported function.
+fn parameter_shadows(text: str, syms: Vec<bloodcg.extract.Sym>, site: bloodcg.extract.Site) -> bool {
+    if site.kind != bloodcg.model.E_CALLS { return false }
+    let owner = site.sym
+    while owner != bloodcg.model.NONE && owner.to_u64() < syms.len() {
+        let sym = bloodcg.extract.xsym_at(syms, owner.to_u64())
+        if sym.kind == bloodcg.model.K_FUNCTION || sym.kind == bloodcg.model.K_METHOD {
+            let i = sym.start.to_u64()
+            let end = sym.body_start.to_u64()
+            let depth: u64 = 0u64
+            let binding = false
+            while i < end && i < site.off.to_u64() {
+                let c = text.byte(i)
+                if c == 40u8 { depth = depth + 1u64; binding = depth == 1u64 }
+                else if c == 41u8 && depth > 0u64 {
+                    depth = depth - 1u64
+                    if depth == 0u64 { break }
+                } else if depth == 1u64 && c == 44u8 { binding = true }
+                else if binding && c > 32u8 {
+                    let j = i
+                    while j < end && bloodcg.extract.is_ident_byte(text.byte(j)) { j = j + 1u64 }
+                    if j > i && text[i..j] == site.sname { return true }
+                    binding = false
+                }
+                i = i + 1u64
+            }
+        }
+        owner = sym.parent
+    }
+    false
+}
+
+pub fn build(root: str, out_path: str, facts: str) -> bloodcg.index.Report needs { std.sys.Fs } fails { std.sys.IoError } {
     let rep = bloodcg.index.Report {
+        bytes_written: 0u64,
+        facts_reused: 0u64,
+        facts_scanned: 0u64,
         files: 0u64,
         syms: 0u64,
         edges: 0u64,
@@ -242,6 +361,7 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
     let ns_lg: Vec<u32> = Vec.new<u32>()
     let sym_ns: Vec<u32> = Vec.new<u32>()
     let imp_f: Vec<u32> = Vec.new<u32>()
+    let imported: Vec<str> = Vec.new<str>()
     let imp_l: Vec<str> = Vec.new<str>()
     let imp_s: Vec<str> = Vec.new<str>()
     let imp_r: Vec<bool> = Vec.new<bool>()
@@ -265,8 +385,9 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
         } else {
             let text = txt.unwrap_or("")
             let lg = bloodcg.index.lang_of(p)
-            let lname = bloodcg.index.lang_name_of(p)
-            let out = bloodcg.extract.scan(text, lg, lname, false)
+            let scan = bloodcg.facts.scan(facts, p, text, lg, h, false)
+            if scan.hit { rep.facts_reused = rep.facts_reused + 1u64 } else { rep.facts_scanned = rep.facts_scanned + 1u64 }
+            let out = scan.out
             let fidx: u32 = files.len().to_u32()
             let fl: u8 = 0u8
             if out.generated {
@@ -369,6 +490,7 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
             while ii < out.imps.len() {
                 let im = bloodcg.extract.ximp_at(out.imps, ii)
                 imp_f.push(fidx)
+                imported.push(im.imported.clone())
                 imp_l.push(im.local.clone())
                 imp_s.push(im.source.clone())
                 imp_r.push(im.reexport)
@@ -469,6 +591,9 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
     let rev_off: Vec<u32> = Vec.filled<u32>(n_nodes + 1u64, 0u32)
     let site_off: Vec<u32> = Vec.filled<u32>(n_snames + 1u64, 0u32)
 
+    let aliases = std.Map.new<str, u64>()
+    let forwards = std.Map.new<str, u64>()
+    let local_imports = std.Map.new<str, u64>()
     let imp_target: std.Map<u64, u32> = std.Map.new<u64, u32>()
 
     let exts: Vec<str> = Vec.new<str>()
@@ -501,10 +626,14 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
         let local = imp_l[ip1]
         let reexp = imp_r[ip1]
         let tgt: u32 = bloodcg.model.NONE
-        if src.starts_with("./") || src.starts_with("../") {
+        if src == "." || src == ".." || src.starts_with("./") || src.starts_with("../") {
             let base_dir = bloodcg.index.parent_dir(bloodcg.index.file_at(files, fidx.to_u64()).path)
             let cand = bloodcg.index.resolve_spec(base_dir, src)
-            tgt = probe_ext(path_id, cand, exts)
+            if src == "." || src == ".." { cand.push("/index") }
+            if bloodcg.index.file_at(files, fidx.to_u64()).lang == bloodcg.model.LANG_JS {
+                tgt = path_id.lookup(cand).unwrap_or(bloodcg.model.NONE)
+            }
+            if tgt == bloodcg.model.NONE { tgt = probe_ext(path_id, cand, exts) }
         } else {
             let imp_path = bloodcg.index.file_at(files, fidx.to_u64()).path
             let ai: u64 = 0u64
@@ -550,8 +679,16 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
                 }
             }
         }
+        if !reexp && local.len() > 0u64 {
+            let binding = "${fidx}:${local}"
+            local_imports.insert(move binding, move ip1)
+        }
         imp_direct[ip1] = tgt
         if tgt != bloodcg.model.NONE && reexp {
+            if local.len() > 0u64 {
+                let export_key = "${fidx}:${local}"
+                forwards.insert(move export_key, move ip1)
+            }
             if local.len() == 0u64 {
                 let cur = re_star.lookup(fidx)
                 if cur.is_some() {
@@ -574,23 +711,60 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
         ip1 = ip1 + 1u64
     }
 
+    // Link only explicitly exported local bindings, including imports declared later.
+    let ex: u64 = 0u64
+    while ex < imp_f.len() {
+        if imp_r[ex] && imp_s[ex].len() == 0u64 {
+            let key = "${imp_f[ex]}:${imp_l[ex]}"
+            let binding = local_imports.lookup("${imp_f[ex]}:${imported[ex]}")
+            if binding.is_some() {
+                let source = binding.unwrap_or(0u64)
+                forwards.insert(move key, move source)
+            } else if imported[ex] != imp_l[ex] {
+                imp_direct[ex] = imp_f[ex]
+                forwards.insert(move key, move ex)
+            }
+        }
+        ex = ex + 1u64
+    }
     let decl_cache: std.Map<u64, u32> = std.Map.new<u64, u32>()
 
+    let reasons = Vec.filled<u32>(imp_f.len(), 0u32)
     let ii2: u64 = 0u64
     while ii2 < imp_f.len() {
         let fidx = imp_f[ii2]
-        let local = imp_l[ii2]
+        let local = imported[ii2].clone()
         let reexp = imp_r[ii2]
         let ioff = imp_o[ii2]
         let direct = imp_direct[ii2]
-        if direct != bloodcg.model.NONE && local.len() > 0u64 {
+        if reexp && imp_s[ii2].len() == 0u64 { ii2 = ii2 + 1u64; continue }
+        let hops: u64 = 0u64
+        while direct != bloodcg.model.NONE && forwards.len() > 0u64 && hops < 64u64 {
+            let forward = forwards.lookup("${direct}:${local}")
+            if forward.is_none() { break }
+            let index = forward.unwrap_or(0u64)
+            local = imported[index].clone()
+            direct = imp_direct[index]
+            hops = hops + 1u64
+        }
+        if direct == bloodcg.model.NONE {
+            reasons[ii2] = if imp_s[ii2].starts_with(".") { 1u32 } else { 2u32 }
+        } else if local.len() > 0u64 {
+            reasons[ii2] = 3u32
             let lsid_opt = sname_id.lookup(bloodcg.model.simple_name(local))
             if lsid_opt.is_some() {
                 let ls = lsid_opt.unwrap_or(0u32)
                 let tgt = resolve_decl(direct, ls, fl_cnt, re_named, re_star, mut decl_cache)
-                if tgt != bloodcg.model.NONE {
-                    let ikey: u64 = (fidx.to_u64() << 32u64) | ls.to_u64()
-                    imp_target.insert(move ikey, move tgt)
+                if tgt == 4294967294u32 { reasons[ii2] = 4u32 } else if tgt != bloodcg.model.NONE {
+                    reasons[ii2] = 0u32
+                    if local != imp_l[ii2] && !reexp {
+                        let binding = "${fidx}:${imp_l[ii2]}"
+                        let resolved_binding = (tgt.to_u64() << 32u64) | ls.to_u64()
+                        aliases.insert(move binding, move resolved_binding)
+                    } else if !reexp {
+                        let ikey: u64 = (fidx.to_u64() << 32u64) | ls.to_u64()
+                        imp_target.insert(move ikey, move tgt)
+                    }
                     let lkey: u64 = (tgt.to_u64() << 32u64) | ls.to_u64()
                     let lf = fl_first.lookup(lkey)
                     let sym_idx = lf.unwrap_or(0u32)
@@ -612,10 +786,6 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
                         ebuf.push_u32_le(fidx)
                         ebuf.push_u32_le(tnode)
                         ebuf.push_u32_le(siteidx)
-                        ebuf.push_byte(bloodcg.model.pack_edge_meta(ek, bloodcg.model.V_IMPORT))
-                        ebuf.push_byte(0u8)
-                        ebuf.push_byte(0u8)
-                        ebuf.push_byte(0u8)
                         fwd_off[fidx.to_u64() + 1u64] = fwd_off[fidx.to_u64() + 1u64] + 1u32
                         rev_off[tnode.to_u64() + 1u64] = rev_off[tnode.to_u64() + 1u64] + 1u32
                         n_edges = n_edges + 1u64
@@ -633,10 +803,16 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
     while fi2 < n_files {
         let f = bloodcg.index.file_at(files, fi2)
         let bytes = std.sys.Fs.read(f.path)?
+        // Avoid publishing a graph assembled from two versions of the same file.
+        if facts != "" && std.hash.blake3(bytes.view_of()) != f.hash {
+            fail std.sys.io_of(std.os.EIO, f.path)
+        }
         let txt: std.Option<str> = try { .Some(std.text.from_utf8(bytes)?) } catch { std.Malformed { .. } => .None }
         if txt.is_some() {
             let text = txt.unwrap_or("")
-            let out = bloodcg.extract.scan(text, f.lang, bloodcg.index.lang_name_of(f.path), true)
+            let scan = bloodcg.facts.scan(facts, f.path, text, f.lang, f.hash, true)
+            if scan.hit { rep.facts_reused = rep.facts_reused + 1u64 } else { rep.facts_scanned = rep.facts_scanned + 1u64 }
+            let out = scan.out
             let base = fso[fi2]
             let si: u64 = 0u64
             while si < out.sites.len() {
@@ -644,6 +820,30 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
                 let src_node: u32 = fi2.to_u32()
                 if st.sym != bloodcg.model.NONE { src_node = (n_files + base.to_u64() + st.sym.to_u64()).to_u32() }
                 let sid_opt = sname_id.lookup(st.sname)
+                let alias_file = bloodcg.model.NONE
+                if aliases.len() > 0u64 && (st.flags & bloodcg.model.XF_MEMBER) == 0u8 {
+                    let rename = aliases.lookup("${fi2}:${st.sname}")
+                    if rename.is_some() {
+                        let encoded = rename.unwrap_or(0u64)
+                        alias_file = (encoded >> 32u64).to_u32()
+                        sid_opt = .Some((encoded & 4294967295u64).to_u32())
+                    }
+                }
+                // A call can reference an external member or a callback with no
+                // declaration in the project. Give it a site bucket of its own.
+                let js_call = f.lang != bloodcg.model.LANG_BLOOD && st.kind == bloodcg.model.E_CALLS
+                if js_call && sid_opt.is_none() {
+                    let fresh = n_snames.to_u32()
+                    let spelling = st.sname.clone()
+                    sname_of.push(st.sname.clone())
+                    sname_id.insert(move spelling, move fresh)
+                    cnt_sname.push(0u32)
+                    first_sname.push(0u32)
+                    sname_uniq.push(bloodcg.model.NONE)
+                    site_off.push(0u32)
+                    sid_opt = .Some(fresh)
+                    n_snames = n_snames + 1u64
+                }
                 if sid_opt.is_some() {
                     let sid = sid_opt.unwrap_or(0u32)
                     let is_member: bool = (st.flags & bloodcg.model.XF_MEMBER) != 0u8
@@ -699,7 +899,13 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
                     } else {
                         let key: u64 = (fi2 << 32u64) | sid.to_u64()
                         let lc = fl_cnt.lookup(key)
-                        if lc.unwrap_or(0u32) >= 1u32 {
+                        let it = imp_target.lookup(key)
+                        if alias_file != bloodcg.model.NONE { it = .Some(alias_file) }
+                        let shadow = js_call && parameter_shadows(text, out.syms, st)
+                        if shadow {
+                            tier = bloodcg.model.T_DYNAMIC
+                            via = bloodcg.model.V_DYNAMIC
+                        } else if it.is_none() && lc.unwrap_or(0u32) >= 1u32 {
                             let lf = fl_first.lookup(key)
                             resolved = true
                             tgt_node = (n_files + (lf.unwrap_or(0u32) - 1u32).to_u64()).to_u32()
@@ -707,7 +913,6 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
                             via = bloodcg.model.V_SAME_FILE
                             cand = 1u32
                         } else {
-                            let it = imp_target.lookup(key)
                             if it.is_some() {
                                 let tf = it.unwrap_or(0u32)
                                 let key2: u64 = (tf.to_u64() << 32u64) | sid.to_u64()
@@ -722,7 +927,7 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
                                 }
                             }
                         }
-                        if !resolved {
+                        if !resolved && !shadow {
                             let nsi2 = st_gid
                             if nsi2 != bloodcg.model.NONE {
                                 let nkey2: u64 = (nsi2.to_u64() << 32u64) | sid.to_u64()
@@ -737,7 +942,7 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
                                 }
                             }
                         }
-                        if !resolved {
+                        if !resolved && !shadow {
                             let gc = cnt_sname[sid.to_u64()]
                             cand = gc
                             tier = bloodcg.model.T_NAME_MATCHED
@@ -751,7 +956,7 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
 
                     let dyn_call: bool = f.dyn_mask != 0u32 && st.kind == bloodcg.model.E_CALLS
                     let computed: bool = (st.flags & bloodcg.model.XF_COMPUTED_RECV) != 0u8
-                    let keep_site: bool = resolved || tier == bloodcg.model.T_DYNAMIC || dyn_call || computed
+                    let keep_site: bool = js_call || resolved || tier == bloodcg.model.T_DYNAMIC || dyn_call || computed
                     if keep_site {
                         let cand8: u8 = 255u8
                         if cand < 255u32 { cand8 = cand.to_u8() }
@@ -769,10 +974,6 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
                             ebuf.push_u32_le(src_node)
                             ebuf.push_u32_le(tgt_node)
                             ebuf.push_u32_le(siteidx)
-                            ebuf.push_byte(bloodcg.model.pack_edge_meta(st.kind, via))
-                            ebuf.push_byte(0u8)
-                            ebuf.push_byte(0u8)
-                            ebuf.push_byte(0u8)
                             fwd_off[src_node.to_u64() + 1u64] = fwd_off[src_node.to_u64() + 1u64] + 1u32
                             rev_off[tgt_node.to_u64() + 1u64] = rev_off[tgt_node.to_u64() + 1u64] + 1u32
                             n_edges = n_edges + 1u64
@@ -831,10 +1032,8 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
 
     let fwd_tgt: Vec<u32> = Vec.filled<u32>(n_edges, 0u32)
     let fwd_site: Vec<u32> = Vec.filled<u32>(n_edges, 0u32)
-    let fwd_meta: Vec<u8> = Vec.filled<u8>(n_edges, 0u8)
     let rev_tgt: Vec<u32> = Vec.filled<u32>(n_edges, 0u32)
     let rev_site: Vec<u32> = Vec.filled<u32>(n_edges, 0u32)
-    let rev_meta: Vec<u8> = Vec.filled<u8>(n_edges, 0u8)
     let fcur: Vec<u32> = Vec.filled<u32>(n_nodes, 0u32)
     let rcur: Vec<u32> = Vec.filled<u32>(n_nodes, 0u32)
     let p2: u64 = 0u64
@@ -845,30 +1044,27 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
     }
 
     let rbuf = std.bytes.Bytes.with_capacity(READ_CAP)
-    let etotal: u64 = n_edges * REC_BYTES
+    let etotal: u64 = n_edges * EDGE_REC_BYTES
     let epos: u64 = 0u64
     let ebad: bool = false
     while epos < etotal {
-        let want: u64 = if etotal - epos > READ_CAP { READ_CAP } else { etotal - epos }
+        let want: u64 = if etotal - epos > EDGE_READ_CAP { EDGE_READ_CAP } else { etotal - epos }
         if !spill_read(efd, epos, want, mut rbuf) { ebad = true }
         let v = rbuf.view_of()
         let k: u64 = 0u64
-        while k + REC_BYTES <= rbuf.len() {
+        while k + EDGE_REC_BYTES <= rbuf.len() {
             let esrc = std.bytes.load_u32_le(v, k)
             let etgt = std.bytes.load_u32_le(v, k + 4u64)
             let esite = std.bytes.load_u32_le(v, k + 8u64)
-            let emeta = v[k + 12u64]
             let fp = fcur[esrc.to_u64()]
             fwd_tgt[fp.to_u64()] = etgt
             fwd_site[fp.to_u64()] = esite
-            fwd_meta[fp.to_u64()] = emeta
             fcur[esrc.to_u64()] = fp + 1u32
             let rp = rcur[etgt.to_u64()]
             rev_tgt[rp.to_u64()] = esrc
             rev_site[rp.to_u64()] = esite
-            rev_meta[rp.to_u64()] = emeta
             rcur[etgt.to_u64()] = rp + 1u32
-            k = k + REC_BYTES
+            k = k + EDGE_REC_BYTES
         }
         epos = epos + want
     }
@@ -921,18 +1117,38 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
     let off_file_symoff: u64 = off_sym_sname + n_syms * 4u64
     let off_sbn_off: u64 = off_file_symoff + (n_files + 1u64) * 4u64
     let off_sbn_sym: u64 = off_sbn_off + (n_snames + 1u64) * 4u64
+    let edge_width = bloodcg.model.index_width(n_edges)
+    let node_width = bloodcg.model.index_width(n_nodes)
+    let site_width = bloodcg.model.index_width(n_sites)
+    let file_width = bloodcg.model.index_width(n_files)
     let off_fwd_off: u64 = off_sbn_sym + n_syms * 4u64
-    let off_fwd_tgt: u64 = off_fwd_off + (n_nodes + 1u64) * 4u64
-    let off_fwd_site: u64 = off_fwd_tgt + n_edges * 4u64
-    let off_fwd_meta: u64 = off_fwd_site + n_edges * 4u64
-    let off_rev_off: u64 = off_fwd_meta + n_edges
-    let off_rev_tgt: u64 = off_rev_off + (n_nodes + 1u64) * 4u64
-    let off_rev_site: u64 = off_rev_tgt + n_edges * 4u64
-    let off_rev_meta: u64 = off_rev_site + n_edges * 4u64
-    let off_sites: u64 = off_rev_meta + n_edges
-    let off_site_off: u64 = off_sites + n_sites * bloodcg.model.SITE_ROW_BYTES
-    let off_site_idx: u64 = off_site_off + (n_snames + 1u64) * 4u64
-    let image_len: u64 = off_site_idx + n_sites * 4u64 + bloodcg.model.FOOTER_BYTES
+    let off_fwd_tgt: u64 = off_fwd_off + (n_nodes + 1u64) * edge_width
+    let off_fwd_site: u64 = off_fwd_tgt + n_edges * node_width
+    let off_fwd_meta: u64 = off_fwd_site + n_edges * site_width
+    let off_rev_off: u64 = off_fwd_meta
+    let off_rev_tgt: u64 = off_rev_off + (n_nodes + 1u64) * edge_width
+    let off_rev_site: u64 = off_rev_tgt + n_edges * node_width
+    let off_rev_meta: u64 = off_rev_site + n_edges * site_width
+    let off_sites: u64 = off_rev_meta
+    let off_site_off: u64 = off_sites + n_sites * (file_width + 7u64)
+    let off_site_idx: u64 = off_site_off + (n_snames + 1u64) * site_width
+    // Stable first occurrence order keeps graph cursors independent of map iteration.
+    let module_pairs = Vec.new<u64>()
+    let unique_pairs = std.Set.new<u64>()
+    let diagnostics = Vec.new<u64>()
+    let row: u64 = 0u64
+    while row < imp_f.len() {
+        if imp_direct[row] != bloodcg.model.NONE && imp_s[row].len() > 0u64 {
+            let pair = (imp_f[row].to_u64() << 32u64) | imp_direct[row].to_u64()
+            if !unique_pairs.contains(pair) {
+                module_pairs.push(pair)
+                unique_pairs.insert(move pair)
+            }
+        }
+        if reasons[row] != 0u32 { diagnostics.push(row) }
+        row = row + 1u64
+    }
+    let image_len: u64 = off_site_idx + n_sites * site_width + 12u64 + module_pairs.len() * 8u64 + diagnostics.len() * 12u64 + bloodcg.model.FOOTER_BYTES
 
     // The header carries no wall-clock value: the seal has to be a function of the
     // indexed content alone, so an unchanged tree rebuilds to identical bytes.
@@ -976,8 +1192,17 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
 
     let tmp: str = out_path.clone()
     tmp.push(".tmp")
-    let fd = std.sys.Fs.open(tmp, std.sys.OpenHow.ReadWriteCreateTrunc)?
+    let prior = if rep.facts_reused > 0u64 {
+        try { std.sys.Fs.mmap_ro_os(std.path.OsPath.from_str(out_path))? } catch {
+            std.sys.IoError { .. } => std.ReadMap.empty()
+        }
+    } else { std.ReadMap.empty() }
+    defer close_map(move prior)
+    if prior.len() > 0u64 { std.sys.Fs.copy_file(out_path, tmp)? }
+    let fd = std.sys.Fs.open(tmp, if prior.len() > 0u64 { std.sys.OpenHow.ReadWrite } else { std.sys.OpenHow.ReadWriteCreateTrunc })?
     defer std.sys.Fs.close_quiet(move fd)
+    defer drop_quiet(tmp)
+    let output = WriteProgress { offset: 0u64, written: 0u64 }
     let buf = std.bytes.Bytes.with_capacity(WBUF_CAP)
     let hs = std.hash.Blake3.new()
     let wok: bool = true
@@ -1001,19 +1226,19 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
         buf.push_byte(f.flags)
         buf.push_u16_le(0u16)
         pcur = pcur + f.path.len()
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         fi3 = fi3 + 1u64
     }
     let fi4: u64 = 0u64
     while fi4 < n_files {
         buf.push_str(files[fi4].path)
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         fi4 = fi4 + 1u64
     }
     let ni: u64 = 0u64
     while ni < n_names {
         buf.push_str(name_of[ni])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         ni = ni + 1u64
     }
     let acc: u64 = 0u64
@@ -1022,19 +1247,19 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
     while ni2 < n_names {
         acc = acc + name_of[ni2].len()
         buf.push_u32_le(acc.to_u32())
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         ni2 = ni2 + 1u64
     }
     let ni3: u64 = 0u64
     while ni3 < n_names {
         buf.push_u32_le(bloodcg.index.fnv(name_of[ni3]))
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         ni3 = ni3 + 1u64
     }
     let sni: u64 = 0u64
     while sni < n_snames {
         buf.push_str(sname_of[sni])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         sni = sni + 1u64
     }
     let sacc: u64 = 0u64
@@ -1043,13 +1268,13 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
     while sni2 < n_snames {
         sacc = sacc + sname_of[sni2].len()
         buf.push_u32_le(sacc.to_u32())
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         sni2 = sni2 + 1u64
     }
     let sni3: u64 = 0u64
     while sni3 < n_snames {
         buf.push_u32_le(bloodcg.index.fnv(sname_of[sni3]))
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         sni3 = sni3 + 1u64
     }
     let sy: u64 = 0u64
@@ -1067,81 +1292,19 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
         buf.push_byte(s.kind)
         buf.push_byte(s.flags)
         buf.push_u16_le(0u16)
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
         sy = sy + 1u64
     }
-    let sy2: u64 = 0u64
-    while sy2 < n_syms {
-        buf.push_u32_le(sym_sname[sy2])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        sy2 = sy2 + 1u64
-    }
-    let fo: u64 = 0u64
-    while fo < fso.len() {
-        buf.push_u32_le(fso[fo])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        fo = fo + 1u64
-    }
-    let so: u64 = 0u64
-    while so < sbn_off.len() {
-        buf.push_u32_le(sbn_off[so])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        so = so + 1u64
-    }
-    let ss: u64 = 0u64
-    while ss < sbn_sym.len() {
-        buf.push_u32_le(sbn_sym[ss])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        ss = ss + 1u64
-    }
-    let x1: u64 = 0u64
-    while x1 < fwd_off.len() {
-        buf.push_u32_le(fwd_off[x1])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x1 = x1 + 1u64
-    }
-    let x2: u64 = 0u64
-    while x2 < n_edges {
-        buf.push_u32_le(fwd_tgt[x2])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x2 = x2 + 1u64
-    }
-    let x3: u64 = 0u64
-    while x3 < n_edges {
-        buf.push_u32_le(fwd_site[x3])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x3 = x3 + 1u64
-    }
-    let x4: u64 = 0u64
-    while x4 < n_edges {
-        buf.push_byte(fwd_meta[x4])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x4 = x4 + 1u64
-    }
-    let x5: u64 = 0u64
-    while x5 < rev_off.len() {
-        buf.push_u32_le(rev_off[x5])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x5 = x5 + 1u64
-    }
-    let x6: u64 = 0u64
-    while x6 < n_edges {
-        buf.push_u32_le(rev_tgt[x6])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x6 = x6 + 1u64
-    }
-    let x7: u64 = 0u64
-    while x7 < n_edges {
-        buf.push_u32_le(rev_site[x7])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x7 = x7 + 1u64
-    }
-    let x8: u64 = 0u64
-    while x8 < n_edges {
-        buf.push_byte(rev_meta[x8])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x8 = x8 + 1u64
-    }
+    if !write_u32_column(fd, mut buf, mut hs, prior, mut output, sym_sname) { wok = false }
+    if !write_u32_column(fd, mut buf, mut hs, prior, mut output, fso) { wok = false }
+    if !write_u32_column(fd, mut buf, mut hs, prior, mut output, sbn_off) { wok = false }
+    if !write_u32_column(fd, mut buf, mut hs, prior, mut output, sbn_sym) { wok = false }
+    if !write_index_column(fd, mut buf, mut hs, prior, mut output, fwd_off, edge_width) { wok = false }
+    if !write_index_column(fd, mut buf, mut hs, prior, mut output, fwd_tgt, node_width) { wok = false }
+    if !write_index_column(fd, mut buf, mut hs, prior, mut output, fwd_site, site_width) { wok = false }
+    if !write_index_column(fd, mut buf, mut hs, prior, mut output, rev_off, edge_width) { wok = false }
+    if !write_index_column(fd, mut buf, mut hs, prior, mut output, rev_tgt, node_width) { wok = false }
+    if !write_index_column(fd, mut buf, mut hs, prior, mut output, rev_site, site_width) { wok = false }
 
     let stotal: u64 = n_sites * REC_BYTES
     let spos: u64 = 0u64
@@ -1156,13 +1319,13 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
             let soff = std.bytes.load_u32_le(v, k + 4u64)
             let smeta = std.bytes.load_u32_le(v, k + 8u64)
             let ssname = std.bytes.load_u32_le(v, k + 12u64)
-            buf.push_u32_le(sfile)
+            push_index(mut buf, sfile, file_width)
             buf.push_u32_le(soff)
-            buf.push_u32_le(smeta)
+            push_index(mut buf, smeta, 3u64)
             let q = site_cur[ssname.to_u64()]
             site_idx[q.to_u64()] = (spos / REC_BYTES + k / REC_BYTES).to_u32()
             site_cur[ssname.to_u64()] = q + 1u32
-            if !wmaybe(fd, mut buf, mut hs) { wok = false }
+            if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
             k = k + REC_BYTES
         }
         spos = spos + want
@@ -1171,19 +1334,30 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
         fail std.sys.io_of(std.os.EIO, sites_tmp)
     }
 
-    let x10: u64 = 0u64
-    while x10 < site_off.len() {
-        buf.push_u32_le(site_off[x10])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x10 = x10 + 1u64
+    if !write_index_column(fd, mut buf, mut hs, prior, mut output, site_off, site_width) { wok = false }
+    if !write_index_column(fd, mut buf, mut hs, prior, mut output, site_idx, site_width) { wok = false }
+    // MOD2 stores contiguous source/target pairs, then file/reason/offset triples.
+    buf.push_str("MOD2")
+    buf.push_u32_le(module_pairs.len().to_u32())
+    buf.push_u32_le(diagnostics.len().to_u32())
+    let mi: u64 = 0u64
+    while mi < module_pairs.len() {
+        let pair = module_pairs[mi]
+        buf.push_u32_le((pair >> 32u64).to_u32())
+        buf.push_u32_le((pair & 4294967295u64).to_u32())
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
+        mi = mi + 1u64
     }
-    let x11: u64 = 0u64
-    while x11 < n_sites {
-        buf.push_u32_le(site_idx[x11])
-        if !wmaybe(fd, mut buf, mut hs) { wok = false }
-        x11 = x11 + 1u64
+    mi = 0u64
+    while mi < diagnostics.len() {
+        let di = diagnostics[mi]
+        buf.push_u32_le(imp_f[di])
+        buf.push_u32_le(reasons[di])
+        buf.push_u32_le(imp_o[di])
+        if !wmaybe(fd, mut buf, mut hs, prior, mut output) { wok = false }
+        mi = mi + 1u64
     }
-    if !wflush(fd, mut buf, mut hs) { wok = false }
+    if !wflush(fd, mut buf, mut hs, prior, mut output) { wok = false }
     let fh = std.hash.Blake3.finish(hs)
     let fhi: u64 = 0u64
     while fhi < 32u64 {
@@ -1191,13 +1365,15 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
         fhi = fhi + 1u64
     }
     let tail = buf.view_of()
-    let tail_ok: bool = try { std.sys.Fs.write_all(fd, tail)?; true } catch { std.sys.IoError { .. } => false }
+    let tail_ok = write_delta(fd, tail, prior, mut output)
     if !tail_ok { wok = false }
 
     if !wok {
         fail std.sys.io_of(std.os.EIO, tmp)
     }
+    if prior.len() > 0u64 { std.sys.Fs.truncate(fd, image_len)? }
     std.sys.Fs.rename(tmp, out_path)?
+    drop_quiet("${out_path}.meta")
     drop_quiet(sites_tmp)
     drop_quiet(edges_tmp)
 
@@ -1208,5 +1384,212 @@ pub fn build(root: str, out_path: str) -> bloodcg.index.Report needs { std.sys.F
     rep.names = n_names
     rep.snames = n_snames
     rep.bytes = image_len
+    rep.bytes_written = output.written
     rep
+}
+
+// Compare the scanner products that feed the declaration and relationship passes.
+fn same_scan(a: bloodcg.extract.Out, b: bloodcg.extract.Out, declarations_only: bool) -> bool {
+    if a.generated != b.generated || a.bom != b.bom || a.leaked != b.leaked || a.dyn_mask != b.dyn_mask ||
+        a.syms.len() != b.syms.len() || a.imps.len() != b.imps.len() ||
+        a.nss.len() != b.nss.len() { return false }
+    let i: u64 = 0u64
+    while i < a.nss.len() {
+        if a.nss[i] != b.nss[i] { return false }
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < a.syms.len() {
+        let x = bloodcg.extract.xsym_at(a.syms, i)
+        let y = bloodcg.extract.xsym_at(b.syms, i)
+        if x.name != y.name || x.parent != y.parent || x.start != y.start || x.body_start != y.body_start ||
+            x.end != y.end || x.line != y.line || x.kind != y.kind || x.flags != y.flags || x.ns != y.ns { return false }
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < a.imps.len() {
+        let x = bloodcg.extract.ximp_at(a.imps, i)
+        let y = bloodcg.extract.ximp_at(b.imps, i)
+        if x.imported != y.imported || x.local != y.local || x.source != y.source || x.reexport != y.reexport ||
+            x.off != y.off { return false }
+        i = i + 1u64
+    }
+    if declarations_only { return true }
+    if a.sites.len() != b.sites.len() { return false }
+    i = 0u64
+    while i < a.sites.len() {
+        let x = bloodcg.extract.xsite_at(a.sites, i)
+        let y = bloodcg.extract.xsite_at(b.sites, i)
+        if x.name != y.name || x.sname != y.sname || x.off != y.off || x.kind != y.kind ||
+            x.flags != y.flags || x.sym != y.sym || x.ns != y.ns { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+fn close_index(move s: bloodcg.store.Store) {
+    try { bloodcg.store.close(move s)? } catch { std.os.Errno { .. } => {} }
+}
+
+/// Apply supported local call changes without invalidating declarations or imports.
+/// The caller supplies the complete change set. A false result requires a fresh build.
+pub fn sync_source(root: str, out_path: str, relative: str, before: str) -> bool
+    needs { std.sys.Fs } fails { std.sys.IoError, std.os.Errno } {
+    let present = try { std.sys.Fs.lstat(out_path)?; true } catch { std.sys.IoError { .. } => false }
+    if !present { return false }
+    let s = bloodcg.store.open(out_path)?
+    defer close_index(move s)
+    if !s.ok { return false }
+    let path = "${root}/${relative}"
+    let i: u64 = 0u64
+    while i < s.n_files.to_u64() {
+        let at = s.off_files + i * bloodcg.model.FILE_ROW_BYTES
+        let off = bloodcg.store.u32_at(s, at).to_u64()
+        let len = bloodcg.store.u32_at(s, at + 4u64).to_u64()
+        if len == path.len() && bloodcg.store.str_at(s, off, len) == path { break }
+        i = i + 1u64
+    }
+    if i == s.n_files.to_u64() { return false }
+    let row = bloodcg.store.file_row(s, i)
+    let regular = try { std.sys.Fs.lstat(path)?.kind is .File } catch { std.sys.IoError { .. } => false }
+    if !regular { return false }
+    let bytes: std.Option<Vec<u8>> = try { .Some(std.sys.Fs.read(path)?) } catch { std.sys.IoError { .. } => .None }
+    if bytes.is_none() { return false }
+    let source = bytes.unwrap_or(Vec.new<u8>())
+    let view = source.view_of()
+    let old_source: Vec<u8> = if before == "" {
+        if row.size > source.len() { return false }
+        view[0u64..row.size].to_vec()
+    } else {
+        std.sys.Fs.read(before)?
+    }
+    if old_source.len() != row.size { return false }
+    let old_hash = std.hash.blake3(old_source.view_of())
+    let h: u64 = 0u64
+    while h < 16u64 {
+        if old_hash[h] != row.hash[h] { return false }
+        h = h + 1u64
+    }
+    let new_hash = std.hash.blake3(view)
+    if old_hash == new_hash { return true }
+    let valid: std.Option<str> = try { .Some(std.text.from_utf8(source)?) } catch { std.Malformed { .. } => .None }
+    if valid.is_none() { return false }
+    let text = valid.unwrap_or("")
+    let old_text: std.Option<str> = try { .Some(std.text.from_utf8(old_source)?) } catch { std.Malformed { .. } => .None }
+    if old_text.is_none() { return false }
+    let previous = old_text.unwrap_or("")
+    if looks_compiled(previous) != looks_compiled(text) { return false }
+    let lang = bloodcg.index.lang_name_of(path)
+    if !same_scan(bloodcg.extract.scan(previous, row.lang, lang, false), bloodcg.extract.scan(text, row.lang, lang, false), false) { return false }
+    let old_sites = bloodcg.extract.scan(previous, row.lang, lang, true)
+    let new_sites = bloodcg.extract.scan(text, row.lang, lang, true)
+    if !same_scan(old_sites, new_sites, true) { return false }
+    let calls = Vec.new<bloodcg.store.Retarget>()
+    let old_at: u64 = 0u64
+    let new_at: u64 = 0u64
+    let synthetic = s.n_sites.to_u64()
+    let k: u64 = 0u64
+    while k < s.calls.len() {
+        let entry = bloodcg.store.retarget_at(s.calls, k)
+        if entry.site.to_u64() >= synthetic { synthetic = entry.site.to_u64() + 1u64 }
+        k = k + 1u64
+    }
+    // The scanner normally emits source-ordered sites. Leave exotic ordering
+    // and ambiguous same-offset mutations to a full build.
+    while old_at < old_sites.sites.len() || new_at < new_sites.sites.len() {
+        let old = bloodcg.extract.xsite_at(old_sites.sites, old_at)
+        let next = bloodcg.extract.xsite_at(new_sites.sites, new_at)
+        let has_old = old_at < old_sites.sites.len() && (new_at >= new_sites.sites.len() || old.off <= next.off)
+        let has_new = new_at < new_sites.sites.len() && (old_at >= old_sites.sites.len() || next.off <= old.off)
+        if has_old { old_at = old_at + 1u64 }
+        if has_new { new_at = new_at + 1u64 }
+        let old_shadow = has_old && before != "" && parameter_shadows(previous, old_sites.syms, old)
+        let new_shadow = has_new && parameter_shadows(text, new_sites.syms, next)
+        if has_old && has_new {
+            if old.kind != next.kind || old.flags != next.flags || old.sym != next.sym || old.ns != next.ns {
+                return false
+            }
+            if before != "" && old_shadow != new_shadow { return false }
+            if old.name == next.name && old.sname == next.sname { continue }
+        }
+        if calls.len() >= bloodcg.store.UPDATE_LIMIT || row.lang == bloodcg.model.LANG_BLOOD ||
+            old_sites.imps.len() != 0u64 || old_shadow || new_shadow { return false }
+        if (has_old && !bare_call(old)) || (has_new && !bare_call(next)) { return false }
+        let target = if has_new { local_function(s, i, next.sname) } else { bloodcg.model.NONE }
+        if has_new && target == bloodcg.model.NONE { return false }
+        if has_old {
+            let old_call = existing_local_call(s, i, old)
+            if old_call.is_none() { return false }
+            let entry = old_call.unwrap_or(empty_call())
+            entry.target = target
+            calls.push(entry)
+        } else {
+            if synthetic >= bloodcg.model.NONE.to_u64() { return false }
+            let base = bloodcg.store.file_symoff(s, i)
+            let owner = if next.sym == bloodcg.model.NONE { i.to_u32() } else { s.n_files + base + next.sym }
+            calls.push(bloodcg.store.Retarget { site: synthetic.to_u32(), source: owner,
+                original: bloodcg.model.NONE, target: target, file: i.to_u32(), off: next.off })
+            synthetic = synthetic + 1u64
+        }
+    }
+
+    let hash: [u8; 16] = [0u8; 16]
+    h = 0u64
+    while h < 16u64 {
+        hash[h] = new_hash[h]
+        h = h + 1u64
+    }
+    bloodcg.store.write_update(s, out_path, bloodcg.store.FileUpdate { file: i, size: text.len(), hash: hash }, calls)?
+}
+
+fn bare_call(site: bloodcg.extract.Site) -> bool {
+    site.kind == bloodcg.model.E_CALLS && site.flags == 0u8 && site.name == site.sname
+}
+
+fn empty_call() -> bloodcg.store.Retarget {
+    bloodcg.store.Retarget { site: bloodcg.model.NONE, source: 0u32, original: bloodcg.model.NONE,
+        target: bloodcg.model.NONE, file: 0u32, off: 0u32 }
+}
+
+fn local_function(s: bloodcg.store.Store, file: u64, name: str) -> u32 {
+    let j = bloodcg.store.file_symoff(s, file)
+    let end = bloodcg.store.file_symoff(s, file + 1u64)
+    let target = bloodcg.model.NONE
+    while j < end {
+        let sid = bloodcg.store.sym_sname(s, j.to_u64())
+        if bloodcg.store.sname_str(s, sid.to_u64()) == name {
+            let sym = bloodcg.store.sym_row(s, j.to_u64())
+            if target != bloodcg.model.NONE || sym.kind != bloodcg.model.K_FUNCTION || sym.parent != bloodcg.model.NONE {
+                return bloodcg.model.NONE
+            }
+            target = s.n_files + j
+        }
+        j = j + 1u32
+    }
+    target
+}
+
+fn existing_local_call(s: bloodcg.store.Store, file: u64, old: bloodcg.extract.Site) -> std.Option<bloodcg.store.Retarget> {
+    let base = bloodcg.store.file_symoff(s, file)
+    let source = if old.sym == bloodcg.model.NONE { file.to_u32() } else { s.n_files + base + old.sym }
+    let wanted = bloodcg.model.pack_edge_meta(bloodcg.model.E_CALLS, bloodcg.model.V_SAME_FILE)
+    let edges = bloodcg.store.adjacency(s, source, false)
+    let k: u64 = 0u64
+    while k < edges.len {
+        let edge = bloodcg.store.adjacent(s, edges, k)
+        if edge.meta == wanted && bloodcg.store.site_row(s, edge.site.to_u64()).off == old.off {
+            let sid = bloodcg.store.sym_sname(s, (edge.node - s.n_files).to_u64())
+            if bloodcg.store.sname_str(s, sid.to_u64()) != old.sname { return .None }
+            let j: u64 = 0u64
+            while j < s.calls.len() {
+                let entry = bloodcg.store.retarget_at(s.calls, j)
+                if entry.site == edge.site { return .Some(entry) }
+                j = j + 1u64
+            }
+            return .Some(bloodcg.store.Retarget { site: edge.site, source: source, original: edge.node,
+                target: edge.node, file: file.to_u32(), off: old.off })
+        }
+        k = k + 1u64
+    }
+    .None
 }

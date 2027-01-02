@@ -1,0 +1,13 @@
+namespace pkg.beta
+
+pub fn Foo.bar(x: u32) -> u32 {
+    return x + 1
+}
+
+pub fn Foo.get(x: u32) -> u32 {
+    return x + 1
+}
+
+pub fn Foo.keep(x: u32) -> u32 {
+    return x + 1
+}

@@ -1,0 +1,73 @@
+namespace synth.basic
+
+pub struct Point {
+    pub x: u32,
+    pub y: u32
+}
+
+pub fn Point.get(self) -> u32 {
+    return self.x
+}
+
+pub fn Point.set(self, v: u32) -> u32 {
+    return v
+}
+
+pub fn Point.norm(self) -> u32 {
+    return helper(self.x)
+}
+
+pub fn helper(a: u32) -> u32 {
+    let tmp = a
+    return norm2(a)
+}
+
+pub fn norm2(a: u32) -> u32 {
+    return a
+}
+
+pub fn with_clauses(a: u32) -> u32 needs { std.sys.Fs } fails { std.sys.IoError } {
+    return helper(a)
+}
+
+test "adds numbers" {
+    let inner = 1
+    assert inner == 1
+}
+
+prop "holds value" {
+    let v = helper(1u32)
+    assert v == 1
+}
+
+prop "is symmetric"(x: i64, y: i64) {
+    assert x == y
+}
+
+pub fn contracted(a: u32, b: u32) -> u32 requires a <= b ensures { r => r >= a } {
+    return a
+}
+
+pub fn borrowed(s: [u32]) -> Option<view u32> from { s } {
+    return .Some(s[0])
+}
+
+pub service Svc default Svc.Live {
+    fn query(cap: u64) -> bool;
+    fn stats() -> (u64, bool);
+}
+
+pub layer Svc.Live: Svc needs { std.sys.Fs } {
+    fn query(cap: u64) -> bool {
+        return helper(cap)
+    }
+}
+
+pub extern service Host {
+    fn getenv(name: str) -> u64 = "getenv";
+}
+
+pub bundle All = {
+    Svc.Live
+}
+

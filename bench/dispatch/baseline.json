@@ -1,0 +1,272 @@
+{
+  "runtime": {
+    "virtual": {
+      "observed": [
+        "base",
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 2,
+      "site": true
+    },
+    "callback": {
+      "observed": [
+        "alternate",
+        "base",
+        "derived"
+      ],
+      "predicted": [
+        "decoy"
+      ],
+      "executions": 3,
+      "site": true
+    },
+    "interface": {
+      "observed": [
+        "alternate",
+        "base",
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 3,
+      "site": true
+    },
+    "computed": {
+      "observed": [
+        "alternate",
+        "base",
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 3,
+      "site": false
+    },
+    "literal": {
+      "observed": [
+        "alternate",
+        "base",
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 3,
+      "site": false
+    },
+    "optional": {
+      "observed": [
+        "alternate",
+        "base",
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 3,
+      "site": true
+    },
+    "call": {
+      "observed": [
+        "alternate",
+        "base",
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 3,
+      "site": false
+    },
+    "apply": {
+      "observed": [
+        "alternate",
+        "base",
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 3,
+      "site": false
+    },
+    "bound": {
+      "observed": [
+        "alternate",
+        "base",
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 3,
+      "site": false
+    },
+    "control": {
+      "observed": [
+        "direct"
+      ],
+      "predicted": [
+        "direct"
+      ],
+      "executions": 1,
+      "site": true
+    },
+    "concrete": {
+      "observed": [
+        "derived"
+      ],
+      "predicted": [],
+      "executions": 1,
+      "site": true
+    },
+    "control2": {
+      "observed": [
+        "helper"
+      ],
+      "predicted": [
+        "helper"
+      ],
+      "executions": 1,
+      "site": true
+    }
+  },
+  "repos": {
+    "excalidraw": {
+      "version": "5.9.3",
+      "member": 40012,
+      "computed": 12,
+      "eligible": 23712,
+      "sample": 1500,
+      "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+      "counts": {
+        "any_site": 95,
+        "any_edge": 0,
+        "typed": 210,
+        "this": 42,
+        "multiple": 0,
+        "body": 210,
+        "site": 20,
+        "flagged": 36,
+        "site_flagged": 20,
+        "edge": 0,
+        "match": 0,
+        "extra": 0,
+        "indexed": 162,
+        "unique_indexed": 114
+      },
+      "median_names": 1.0,
+      "max_names": 10,
+      "examples": []
+    },
+    "playwright": {
+      "version": "5.9.3",
+      "member": 107421,
+      "computed": 86,
+      "eligible": 63383,
+      "sample": 1500,
+      "commit": "3190f0199405ed336b1b60598e0d419ce9e75e69",
+      "counts": {
+        "any_site": 152,
+        "any_edge": 0,
+        "typed": 153,
+        "this": 97,
+        "multiple": 1,
+        "body": 136,
+        "site": 34,
+        "flagged": 57,
+        "site_flagged": 34,
+        "edge": 0,
+        "match": 0,
+        "extra": 0,
+        "indexed": 79,
+        "unique_indexed": 29
+      },
+      "median_names": 1,
+      "max_names": 66,
+      "examples": [
+        [
+          "dispose",
+          [
+            "packages/playwright-core/src/client/frame.ts",
+            176,
+            66
+          ]
+        ],
+        [
+          "send",
+          [
+            "packages/playwright-core/src/server/chromium/crDevTools.ts",
+            68,
+            35
+          ]
+        ],
+        [
+          "toString",
+          [
+            "packages/playwright/src/matchers/expectLibrary.ts",
+            308,
+            30
+          ]
+        ],
+        [
+          "stop",
+          [
+            "packages/playwright-core/src/server/trace/recorder/tracing.ts",
+            146,
+            29
+          ]
+        ]
+      ]
+    },
+    "vscode": {
+      "version": "5.9.3",
+      "member": 1346046,
+      "computed": 922,
+      "eligible": 945589,
+      "sample": 1500,
+      "commit": "c4648a5720ccc97447ee1d12966883571e9cb047",
+      "counts": {
+        "any_site": 373,
+        "any_edge": 0,
+        "typed": 581,
+        "this": 194,
+        "multiple": 32,
+        "body": 470,
+        "site": 130,
+        "flagged": 165,
+        "site_flagged": 130,
+        "edge": 0,
+        "match": 0,
+        "extra": 0,
+        "indexed": 270,
+        "unique_indexed": 52
+      },
+      "median_names": 3,
+      "max_names": 1853,
+      "examples": [
+        [
+          "dispose",
+          [
+            "src/vs/base/test/common/async.test.ts",
+            359,
+            1853
+          ]
+        ],
+        [
+          "layout",
+          [
+            "src/vs/platform/quickinput/test/browser/quickinput.test.ts",
+            590,
+            392
+          ]
+        ],
+        [
+          "focus",
+          [
+            "src/vs/base/browser/ui/actionbar/actionbar.ts",
+            437,
+            388
+          ]
+        ],
+        [
+          "update",
+          [
+            "src/vs/editor/contrib/folding/test/browser/foldingModel.test.ts",
+            154,
+            355
+          ]
+        ]
+      ]
+    }
+  }
+}

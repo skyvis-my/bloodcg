@@ -4,6 +4,7 @@ fn usage() -> str {
     let u: str = ""
     u.push("usage:\n")
     u.push("  bloodcg index <DIR> [OUT]        build the index (default OUT = .bloodcg/index.bin)\n")
+    u.push("  bloodcg sync <DIR> [FILE...] [--index PATH]  update reported changes or rebuild\n")
     u.push("  bloodcg find <NAME> [flags]      name lookup\n")
     u.push("  bloodcg def <NAME> [flags]       same as find\n")
     u.push("  bloodcg callers <NAME> [flags]   incoming edges\n")
@@ -11,10 +12,16 @@ fn usage() -> str {
     u.push("  bloodcg context <NAME> [flags]   incoming and outgoing edges\n")
     u.push("  bloodcg refs <NAME> [flags]      callers or callees, chosen by --direction\n")
     u.push("  bloodcg names [flags]            enumerate indexed declaration names\n")
+    u.push("  bloodcg graph | diagnostics | deps <FILE> | dependents <FILE> | cycle <FILE> [flags]\n")
     u.push("  bloodcg stats [flags]            counts and on-disk sizes\n")
     u.push("  bloodcg mcp [flags]              stdio MCP server exposing bloodcg_query\n")
+    u.push("  bloodcg upstream check|tools|call [flags]\n")
+    u.push("                                   authenticated Streamable HTTP MCP client; run\n")
+    u.push("                                   `bloodcg upstream help` for its flags\n")
     u.push("flags:\n")
     u.push("  --index PATH     index file (default .bloodcg/index.bin)\n")
+    u.push("  --keep-facts     retain source analysis for later incremental relinking\n")
+    u.push("  --before PATH    sync only: previous contents of the one changed source file\n")
     u.push("  --direction D    refs only: callers (default) or callees\n")
     u.push("  --limit N        max result rows per page (default 50)\n")
     u.push("  --prefix P       names only: only names starting with P\n")
@@ -29,6 +36,19 @@ fn usage() -> str {
     u
 }
 
+fn fact_dir(index: str, requested: bool, reuse: bool) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let path = "${index}.facts"
+    if requested {
+        std.sys.Fs.make_dir_all(path)?
+        return path
+    }
+    if reuse {
+        let known = try { std.sys.Fs.lstat(path)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
+        if known { return path }
+    }
+    ""
+}
+
 pub fn main() fails { std.sys.IoError, std.os.Errno, mcp.Error } {
     provide { std.sys.Host } {
         let a = std.os.args()
@@ -37,7 +57,35 @@ pub fn main() fails { std.sys.IoError, std.os.Errno, mcp.Error } {
             return
         }
         let cmd = a[0]
+        if cmd == "upstream" {
+            let tail: Vec<str> = Vec.new<str>()
+            let k: u64 = 1u64
+            while k < a.len() {
+                tail.push(a[k].clone())
+                k += 1u64
+            }
+            let rep: str = ""
+            let req = bloodcg.upstream_cli.plan(tail, mut rep)
+            if req is .Some(r) {
+                // The reactor is provided here, not in a helper: an FFI-backed layer can only be
+                // provided from `main`. This keeps keep-alive pooling on for every upstream request,
+                // which the one-shot `http.ClientFetch` path would not give us.
+                provide {
+                    std.tasks.PoolTasks,
+                    tls.awslc.Sys,
+                    tls.awslc.Live,
+                    http.DnsLookup,
+                    http.Client.Reactor(r.reactor),
+                } {
+                    bloodcg.upstream_cli.execute(r, mut rep)
+                }
+            }
+            std.sys.Stdio.write_out(rep)?
+            return
+        }
         let idx: str = ".bloodcg/index.bin"
+        let before: str = ""
+        let keep_facts = false
         let direction: str = "callers"
         let limit: u64 = 50u64
         let budget: u64 = 1000u64
@@ -53,6 +101,11 @@ pub fn main() fails { std.sys.IoError, std.os.Errno, mcp.Error } {
             let t = a[i]
             if t == "--index" && i + 1u64 < a.len() {
                 idx = a[i + 1u64].clone()
+                i = i + 1u64
+            } else if (cmd == "index" || cmd == "sync") && t == "--keep-facts" {
+                keep_facts = true
+            } else if cmd == "sync" && t == "--before" && i + 1u64 < a.len() {
+                before = a[i + 1u64].clone()
                 i = i + 1u64
             } else if t == "--direction" && i + 1u64 < a.len() {
                 direction = a[i + 1u64].clone()
@@ -86,6 +139,29 @@ pub fn main() fails { std.sys.IoError, std.os.Errno, mcp.Error } {
             i = i + 1u64
         }
 
+        if cmd == "sync" {
+            if pos.len() < 1u64 {
+                std.sys.Stdio.write_out(usage())?
+                return
+            }
+            std.sys.Fs.make_dir_all(bloodcg.index.parent_dir(idx))?
+            let lock = std.sys.Fs.lock_path(idx)?
+            defer std.sys.Fs.Lock.release(move lock)
+            if !keep_facts && pos.len() == 2u64 && bloodcg.build.sync_source(pos[0], idx, pos[1], before)? {
+                std.sys.Stdio.write_out("mode=incremental\n")?
+            } else {
+                let facts = fact_dir(idx, keep_facts, true)?
+                let rep = bloodcg.build.build(pos[0], idx, facts)?
+                if facts == "" {
+                    std.sys.Stdio.write_out("mode=rebuild\n")?
+                } else {
+                    let mode = if rep.facts_reused > 0u64 { "relink" } else { "rebuild" }
+                    std.sys.Stdio.write_out("mode=${mode} facts_reused=${rep.facts_reused} facts_scanned=${rep.facts_scanned} bytes_patched=${rep.bytes_written}\n")?
+                }
+            }
+            return
+        }
+
         if cmd == "index" {
             if pos.len() < 1u64 {
                 std.sys.Stdio.write_out(usage())?
@@ -94,8 +170,12 @@ pub fn main() fails { std.sys.IoError, std.os.Errno, mcp.Error } {
             let root = pos[0].clone()
             let outp: str = idx.clone()
             if pos.len() > 1u64 { outp = pos[1].clone() }
+            std.sys.Fs.make_dir_all(bloodcg.index.parent_dir(outp))?
+            let lock = std.sys.Fs.lock_path(outp)?
+            defer std.sys.Fs.Lock.release(move lock)
             let t0 = std.time.wall_ns()
-            let rep = bloodcg.build.build(root, outp)?
+            let facts = fact_dir(outp, keep_facts, false)?
+            let rep = bloodcg.build.build(root, outp, facts)?
             let t1 = std.time.wall_ns()
             let sb: str = ""
             sb.push("files=")
@@ -118,6 +198,7 @@ pub fn main() fails { std.sys.IoError, std.os.Errno, mcp.Error } {
             std.text.push_u64(mut sb, rep.skipped_utf8)
             sb.push(" skipped_sibling=")
             std.text.push_u64(mut sb, rep.skipped_sibling)
+            if facts != "" { sb.push(" facts_reused=${rep.facts_reused} facts_scanned=${rep.facts_scanned}") }
             sb.push(" build_ms=")
             std.text.push_u64(mut sb, ((t1 - t0) / 1000000i64).to_u64())
             sb.push("\n")
@@ -160,7 +241,9 @@ pub fn main() fails { std.sys.IoError, std.os.Errno, mcp.Error } {
                 op = direction.clone()
             }
         }
-        if ok && op != "find" && op != "def" && op != "callers" && op != "callees" && op != "context" {
+        if ok && bloodcg.query.module_op(op) {
+            if pos.len() == 0u64 { pos.push("") }
+        } else if ok && op != "find" && op != "def" && op != "callers" && op != "callees" && op != "context" {
             msg.push(usage())
             ok = false
         }

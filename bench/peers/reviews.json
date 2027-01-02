@@ -1,0 +1,162 @@
+[
+  {
+    "peer": "madge",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": true,
+    "duration_ms": 19882,
+    "status": "success"
+  },
+  {
+    "peer": "dependency-cruiser",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 37176,
+    "status": "success"
+  },
+  {
+    "peer": "dpdm",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": true,
+    "duration_ms": 32456,
+    "status": "success"
+  },
+  {
+    "peer": "skott",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": true,
+    "duration_ms": 29650,
+    "status": "success"
+  },
+  {
+    "peer": "dependency-tree",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": true,
+    "duration_ms": 17498,
+    "status": "success"
+  },
+  {
+    "peer": "esbuild",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": true,
+    "duration_ms": 26725,
+    "status": "success"
+  },
+  {
+    "peer": "@vercel/nft",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": true,
+    "duration_ms": 39654,
+    "status": "success"
+  },
+  {
+    "peer": "typescript",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": true,
+    "duration_ms": 26470,
+    "status": "success"
+  },
+  {
+    "peer": "ts-morph",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 22496,
+    "status": "success"
+  },
+  {
+    "peer": "codegraph",
+    "scope": "resolution",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 33184,
+    "status": "success"
+  },
+  {
+    "peer": "madge",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 23212,
+    "status": "success"
+  },
+  {
+    "peer": "dependency-cruiser",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 32797,
+    "status": "success"
+  },
+  {
+    "peer": "dpdm",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 19589,
+    "status": "success"
+  },
+  {
+    "peer": "skott",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 15779,
+    "status": "success"
+  },
+  {
+    "peer": "dependency-tree",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 21430,
+    "status": "success"
+  },
+  {
+    "peer": "esbuild",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 21181,
+    "status": "success"
+  },
+  {
+    "peer": "@vercel/nft",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 24964,
+    "status": "success"
+  },
+  {
+    "peer": "typescript",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 19458,
+    "status": "success"
+  },
+  {
+    "peer": "ts-morph",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 35873,
+    "status": "success"
+  },
+  {
+    "peer": "codegraph",
+    "scope": "queries",
+    "model": "Efficient",
+    "retry": false,
+    "duration_ms": 22777,
+    "status": "success"
+  }
+]

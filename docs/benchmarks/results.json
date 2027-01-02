@@ -1,0 +1,659 @@
+[
+  {
+    "rank": 1,
+    "repository": "morluto/rea",
+    "stars": 519754,
+    "stage": "SpannerCG cold build",
+    "commit": "ec47190da03da0f7022cb23c2f8bcf3c95c120a9",
+    "bloodcg_cold_s": 3.902314,
+    "bloodcg_build": "files=10291 syms=75910 edges=479788 sites=1296056 names=59480 snames=65443 bytes=31242488 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=3888",
+    "bloodcg_index_bytes": 31242488,
+    "bloodcg_cache_seed_s": 7.767255,
+    "bloodcg_cache_bytes": 121775604,
+    "failure": "stage hit time or free-space limit"
+  },
+  {
+    "rank": 2,
+    "repository": "freeCodeCamp/freeCodeCamp",
+    "stars": 460808,
+    "stage": "complete",
+    "commit": "08edc915ecdfca7dd56694a56c8800095f8b7b61",
+    "bloodcg_cold_s": 0.283721,
+    "bloodcg_build": "files=1201 syms=4628 edges=17325 sites=53624 names=3881 snames=5183 bytes=1480641 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=277",
+    "bloodcg_index_bytes": 1480641,
+    "bloodcg_cache_seed_s": 0.697629,
+    "bloodcg_cache_bytes": 5713827,
+    "spannercg_cold_s": 3.176926,
+    "spannercg_index_bytes": 45010944,
+    "import": {
+      "bloodcg_s": 0.175931,
+      "spannercg_s": 0.990833,
+      "clean_bloodcg_s": 0.314441,
+      "bloodcg_report": "mode=relink facts_reused=2400 facts_scanned=2 bytes_patched=262176"
+    },
+    "declaration": {
+      "bloodcg_s": 0.169602,
+      "spannercg_s": 1.904225,
+      "clean_bloodcg_s": 0.314549,
+      "bloodcg_report": "mode=relink facts_reused=2400 facts_scanned=2 bytes_patched=1349606"
+    },
+    "spannercg_files": 1293
+  },
+  {
+    "rank": 3,
+    "repository": "openclaw/openclaw",
+    "stars": 397277,
+    "stage": "download",
+    "commit": "27ac1154191105c6cdcc5600bc1cdbfc9f2dd008",
+    "failure": "expanded checkout exceeds 512 MiB limit"
+  },
+  {
+    "rank": 4,
+    "repository": "nilbuild/developer-roadmap",
+    "stars": 374923,
+    "stage": "complete",
+    "commit": "07c5e6b16b73ba4120971fdfe9be0a90eb642b26",
+    "bloodcg_cold_s": 0.030131,
+    "bloodcg_build": "files=11 syms=57 edges=94 sites=292 names=44 snames=102 bytes=12665 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=17",
+    "bloodcg_index_bytes": 12665,
+    "bloodcg_cache_seed_s": 0.021048,
+    "bloodcg_cache_bytes": 33392,
+    "spannercg_cold_s": 0.566234,
+    "spannercg_index_bytes": 450560,
+    "import": {
+      "bloodcg_s": 0.018057,
+      "spannercg_s": 0.433187,
+      "clean_bloodcg_s": 0.01679,
+      "bloodcg_report": "mode=relink facts_reused=20 facts_scanned=2 bytes_patched=12665"
+    },
+    "declaration": {
+      "bloodcg_s": 0.017013,
+      "spannercg_s": 0.446438,
+      "clean_bloodcg_s": 0.016452,
+      "bloodcg_report": "mode=relink facts_reused=20 facts_scanned=2 bytes_patched=12702"
+    },
+    "spannercg_files": 26
+  },
+  {
+    "rank": 5,
+    "repository": "deepseek-ai/deepseek-harness",
+    "stars": 303850,
+    "stage": "SpannerCG cold build",
+    "commit": "361c7c02f1cdfd9afb63042cbbdf7f909d127754",
+    "bloodcg_cold_s": 6.919943,
+    "bloodcg_build": "files=9698 syms=73225 edges=492211 sites=1617362 names=44733 snames=53306 bytes=34160587 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=6915",
+    "bloodcg_index_bytes": 34160587,
+    "bloodcg_cache_seed_s": 10.659943,
+    "bloodcg_cache_bytes": 122820815,
+    "failure": "stage hit time or free-space limit"
+  },
+  {
+    "rank": 6,
+    "repository": "stablyai/orca",
+    "stars": 230246,
+    "stage": "bloodcg cold build",
+    "commit": "db1e1ceb4954d45d0c5aaf29b31e43e5562c0f96",
+    "failure": "stage hit time or free-space limit"
+  },
+  {
+    "rank": 7,
+    "repository": "firecrawl/firecrawl",
+    "stars": 228552,
+    "stage": "complete",
+    "commit": "0597caabf5f14b254dbda78fa0e089fc93a4ff12",
+    "bloodcg_cold_s": 0.230721,
+    "bloodcg_build": "files=560 syms=4949 edges=22808 sites=63766 names=4117 snames=5006 bytes=1490252 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=222",
+    "bloodcg_index_bytes": 1490252,
+    "bloodcg_cache_seed_s": 0.50157,
+    "bloodcg_cache_bytes": 5646526,
+    "spannercg_cold_s": 5.543624,
+    "spannercg_index_bytes": 86765568,
+    "import": {
+      "bloodcg_s": 0.094184,
+      "spannercg_s": 0.462057,
+      "clean_bloodcg_s": 0.255071,
+      "bloodcg_report": "mode=relink facts_reused=1118 facts_scanned=2 bytes_patched=245064"
+    },
+    "declaration": {
+      "bloodcg_s": 0.103083,
+      "spannercg_s": 0.968226,
+      "clean_bloodcg_s": 0.218035,
+      "bloodcg_report": "mode=relink facts_reused=1118 facts_scanned=2 bytes_patched=1424753"
+    },
+    "spannercg_files": 1285
+  },
+  {
+    "rank": 8,
+    "repository": "n8n-io/n8n",
+    "stars": 216258,
+    "stage": "SpannerCG cold build",
+    "commit": "ade13be03ae00ef828c1ed346e982c5fd3c46d03",
+    "bloodcg_cold_s": 9.002836,
+    "bloodcg_build": "files=29910 syms=149088 edges=930328 sites=2802141 names=101904 snames=116215 bytes=65933833 generated=1 skipped_utf8=0 skipped_sibling=0 build_ms=8987",
+    "bloodcg_index_bytes": 65933833,
+    "bloodcg_cache_seed_s": 36.281224,
+    "bloodcg_cache_bytes": 230685433,
+    "failure": "stage hit time or free-space limit",
+    "retry_reason": "Initial attempt ran out of disk space during checkout expansion"
+  },
+  {
+    "rank": 9,
+    "repository": "vuejs/vue",
+    "stars": 210502,
+    "stage": "complete",
+    "commit": "9e88707940088cb1f4cd7dd210c9168a50dc347c",
+    "bloodcg_cold_s": 0.092224,
+    "bloodcg_build": "files=402 syms=1619 edges=9483 sites=31246 names=1402 snames=1940 bytes=650774 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=87",
+    "bloodcg_index_bytes": 650774,
+    "bloodcg_cache_seed_s": 0.220478,
+    "bloodcg_cache_bytes": 2404031,
+    "spannercg_cold_s": 1.383928,
+    "spannercg_index_bytes": 20881408,
+    "import": {
+      "bloodcg_s": 0.059896,
+      "spannercg_s": 0.287237,
+      "clean_bloodcg_s": 0.091099,
+      "bloodcg_report": "mode=relink facts_reused=802 facts_scanned=2 bytes_patched=192022"
+    },
+    "declaration": {
+      "bloodcg_s": 0.058959,
+      "spannercg_s": 0.413505,
+      "clean_bloodcg_s": 0.100919,
+      "bloodcg_report": "mode=relink facts_reused=802 facts_scanned=2 bytes_patched=650811"
+    },
+    "spannercg_files": 435
+  },
+  {
+    "rank": 10,
+    "repository": "microsoft/vscode",
+    "stars": 195004,
+    "stage": "SpannerCG cold build",
+    "commit": "3d82c900b387d9694f7bdc6ebda7218fb334b910",
+    "bloodcg_cold_s": 11.643497,
+    "bloodcg_build": "files=15568 syms=206734 edges=1368703 sites=3031842 names=120108 snames=154453 bytes=76431584 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=11624",
+    "bloodcg_index_bytes": 76431584,
+    "bloodcg_cache_seed_s": 14.310866,
+    "bloodcg_cache_bytes": 338524578,
+    "failure": "stage hit time or free-space limit",
+    "retry_reason": "Initial attempt ran out of disk space during checkout expansion"
+  },
+  {
+    "rank": 11,
+    "repository": "anthropics/claude-code",
+    "stars": 161213,
+    "stage": "complete",
+    "commit": "8a3c0bd8c61c26db9de3758cfb96ac4aafe44cbe",
+    "bloodcg_cold_s": 0.297275,
+    "bloodcg_build": "files=3389 syms=2412 edges=4287 sites=18774 names=2326 snames=2745 bytes=1228436 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=246",
+    "bloodcg_index_bytes": 1228436,
+    "bloodcg_cache_seed_s": 1.957625,
+    "bloodcg_cache_bytes": 3010164,
+    "spannercg_cold_s": 2.568154,
+    "spannercg_index_bytes": 26030080,
+    "import": {
+      "bloodcg_s": 0.401743,
+      "spannercg_s": 0.646318,
+      "clean_bloodcg_s": 0.265306,
+      "bloodcg_report": "mode=relink facts_reused=6776 facts_scanned=2 bytes_patched=196640"
+    },
+    "declaration": {
+      "bloodcg_s": 1.251835,
+      "spannercg_s": 1.305991,
+      "clean_bloodcg_s": 0.292811,
+      "bloodcg_report": "mode=relink facts_reused=6776 facts_scanned=2 bytes_patched=704185"
+    },
+    "spannercg_files": 3423
+  },
+  {
+    "rank": 12,
+    "repository": "iptv-org/iptv",
+    "stars": 148522,
+    "stage": "complete",
+    "commit": "0165fd3b111bdf8bac475d7aa62f1baf7c1c8df1",
+    "bloodcg_cold_s": 0.021849,
+    "bloodcg_build": "files=73 syms=332 edges=853 sites=2825 names=248 snames=464 bytes=85130 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=16",
+    "bloodcg_index_bytes": 85130,
+    "bloodcg_cache_seed_s": 0.108408,
+    "bloodcg_cache_bytes": 293709,
+    "spannercg_cold_s": 0.739625,
+    "spannercg_index_bytes": 2572288,
+    "import": {
+      "bloodcg_s": 0.025116,
+      "spannercg_s": 0.378347,
+      "clean_bloodcg_s": 0.021725,
+      "bloodcg_report": "mode=relink facts_reused=144 facts_scanned=2 bytes_patched=85130"
+    },
+    "declaration": {
+      "bloodcg_s": 0.017007,
+      "spannercg_s": 0.377303,
+      "clean_bloodcg_s": 0.037265,
+      "bloodcg_report": "mode=relink facts_reused=144 facts_scanned=2 bytes_patched=85167"
+    },
+    "spannercg_files": 88
+  },
+  {
+    "rank": 13,
+    "repository": "garrytan/gstack",
+    "stars": 146917,
+    "stage": "complete",
+    "commit": "86ed164639990e6edc080b81c744b72d088ac23b",
+    "bloodcg_cold_s": 1.901667,
+    "bloodcg_build": "files=2928 syms=33874 edges=189206 sites=721984 names=25212 snames=28218 bytes=14215436 generated=1 skipped_utf8=0 skipped_sibling=0 build_ms=1859",
+    "bloodcg_index_bytes": 14215436,
+    "bloodcg_cache_seed_s": 5.269191,
+    "bloodcg_cache_bytes": 55614553,
+    "spannercg_cold_s": 25.374024,
+    "spannercg_index_bytes": 354041856,
+    "import": {
+      "bloodcg_s": 1.693178,
+      "spannercg_s": 1.082912,
+      "clean_bloodcg_s": 1.954934,
+      "bloodcg_report": "mode=relink facts_reused=5854 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 0.565469,
+      "spannercg_s": 3.850648,
+      "clean_bloodcg_s": 1.883231,
+      "bloodcg_report": "mode=relink facts_reused=5854 facts_scanned=2 bytes_patched=13822253"
+    },
+    "spannercg_files": 3030
+  },
+  {
+    "rank": 14,
+    "repository": "yangshun/tech-interview-handbook",
+    "stars": 144283,
+    "stage": "complete",
+    "commit": "0953923063c93c879dfc47fc1dabdb701dee00a9",
+    "bloodcg_cold_s": 0.063891,
+    "bloodcg_build": "files=404 syms=1198 edges=3534 sites=7796 names=1017 snames=1523 bytes=337411 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=59",
+    "bloodcg_index_bytes": 337411,
+    "bloodcg_cache_seed_s": 0.180261,
+    "bloodcg_cache_bytes": 1529918,
+    "spannercg_cold_s": 0.83278,
+    "spannercg_index_bytes": 11141120,
+    "import": {
+      "bloodcg_s": 0.045357,
+      "spannercg_s": 0.303674,
+      "clean_bloodcg_s": 0.064268,
+      "bloodcg_report": "mode=relink facts_reused=806 facts_scanned=2 bytes_patched=196640"
+    },
+    "declaration": {
+      "bloodcg_s": 0.044088,
+      "spannercg_s": 0.374656,
+      "clean_bloodcg_s": 0.064287,
+      "bloodcg_report": "mode=relink facts_reused=806 facts_scanned=2 bytes_patched=337448"
+    },
+    "spannercg_files": 432
+  },
+  {
+    "rank": 15,
+    "repository": "excalidraw/excalidraw",
+    "stars": 138460,
+    "stage": "complete",
+    "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+    "bloodcg_cold_s": 0.351578,
+    "bloodcg_build": "files=847 syms=5909 edges=44542 sites=108229 names=5354 snames=7621 bytes=2582214 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=347",
+    "bloodcg_index_bytes": 2582214,
+    "bloodcg_cache_seed_s": 0.833607,
+    "bloodcg_cache_bytes": 10830261,
+    "spannercg_cold_s": 4.218745,
+    "spannercg_index_bytes": 75706368,
+    "import": {
+      "bloodcg_s": 0.13749,
+      "spannercg_s": 0.392537,
+      "clean_bloodcg_s": 0.323217,
+      "bloodcg_report": "mode=relink facts_reused=1692 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 0.125441,
+      "spannercg_s": 1.030095,
+      "clean_bloodcg_s": 0.341171,
+      "bloodcg_report": "mode=relink facts_reused=1692 facts_scanned=2 bytes_patched=2516711"
+    },
+    "spannercg_files": 881
+  },
+  {
+    "rank": 16,
+    "repository": "shadcn-ui/ui",
+    "stars": 132270,
+    "stage": "complete",
+    "commit": "9e3d25c63d68a5ea920675164d574a1a7b495029",
+    "bloodcg_cold_s": 0.834011,
+    "bloodcg_build": "files=4586 syms=13743 edges=115798 sites=178682 names=5464 snames=6789 bytes=5461272 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=829",
+    "bloodcg_index_bytes": 5461272,
+    "bloodcg_cache_seed_s": 2.207781,
+    "bloodcg_cache_bytes": 24739323,
+    "spannercg_cold_s": 5.431953,
+    "spannercg_index_bytes": 128675840,
+    "import": {
+      "bloodcg_s": 0.556782,
+      "spannercg_s": 0.674571,
+      "clean_bloodcg_s": 0.860217,
+      "bloodcg_report": "mode=relink facts_reused=9170 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 0.498214,
+      "spannercg_s": 1.835796,
+      "clean_bloodcg_s": 0.895189,
+      "bloodcg_report": "mode=relink facts_reused=9170 facts_scanned=2 bytes_patched=4740409"
+    },
+    "spannercg_files": 4734
+  },
+  {
+    "rank": 17,
+    "repository": "earendil-works/pi",
+    "stars": 131116,
+    "stage": "complete",
+    "commit": "fb582c9f461a7b5711aff99d59de29aff4d0be96",
+    "bloodcg_cold_s": 2.899682,
+    "bloodcg_build": "files=7724 syms=65385 edges=498702 sites=997960 names=37551 snames=42366 bytes=24860510 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=2893",
+    "bloodcg_index_bytes": 24860510,
+    "bloodcg_cache_seed_s": 5.572081,
+    "bloodcg_cache_bytes": 81533194,
+    "spannercg_cold_s": 34.525597,
+    "spannercg_index_bytes": 663851008,
+    "import": {
+      "bloodcg_s": 2.573148,
+      "spannercg_s": 2.219328,
+      "clean_bloodcg_s": 2.889611,
+      "bloodcg_report": "mode=relink facts_reused=15446 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 1.305629,
+      "spannercg_s": 8.945191,
+      "clean_bloodcg_s": 4.704504,
+      "bloodcg_report": "mode=relink facts_reused=15446 facts_scanned=2 bytes_patched=23484142"
+    },
+    "spannercg_files": 8124
+  },
+  {
+    "rank": 18,
+    "repository": "TauricResearch/TradingAgents",
+    "stars": 128229,
+    "stage": "complete",
+    "commit": "d25ed9596a620534371509bad36966af32d732e0",
+    "bloodcg_cold_s": 0.12885,
+    "bloodcg_build": "files=180 syms=1870 edges=8170 sites=15741 names=1698 snames=2224 bytes=440314 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=119",
+    "bloodcg_index_bytes": 440314,
+    "bloodcg_cache_seed_s": 0.24603,
+    "bloodcg_cache_bytes": 1725034,
+    "spannercg_cold_s": 2.693943,
+    "spannercg_index_bytes": 12902400,
+    "import": {
+      "bloodcg_s": 0.046575,
+      "spannercg_s": 0.396487,
+      "clean_bloodcg_s": 0.090525,
+      "bloodcg_report": "mode=relink facts_reused=358 facts_scanned=2 bytes_patched=243706"
+    },
+    "declaration": {
+      "bloodcg_s": 0.033183,
+      "spannercg_s": 0.484401,
+      "clean_bloodcg_s": 0.096947,
+      "bloodcg_report": "mode=relink facts_reused=358 facts_scanned=2 bytes_patched=440351"
+    },
+    "spannercg_files": 191
+  },
+  {
+    "rank": 19,
+    "repository": "paperclipai/paperclip",
+    "stars": 126280,
+    "stage": "SpannerCG cold build",
+    "commit": "c676fcb9c835f88a50d088588f4a3a5a3a264065",
+    "bloodcg_cold_s": 10.099123,
+    "bloodcg_build": "files=16392 syms=140028 edges=922339 sites=2996787 names=103742 snames=119878 bytes=65396022 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=10071",
+    "bloodcg_index_bytes": 65396022,
+    "bloodcg_cache_seed_s": 18.404034,
+    "bloodcg_cache_bytes": 285318026,
+    "failure": "stage hit time or free-space limit"
+  },
+  {
+    "rank": 20,
+    "repository": "immich-app/immich",
+    "stars": 125060,
+    "stage": "complete",
+    "commit": "9fb8ce76f51f86d7d84e876dc7628e8fc3f00278",
+    "bloodcg_cold_s": 0.37264,
+    "bloodcg_build": "files=1302 syms=7942 edges=32492 sites=122092 names=5856 snames=7783 bytes=2846047 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=344",
+    "bloodcg_index_bytes": 2846047,
+    "bloodcg_cache_seed_s": 1.041213,
+    "bloodcg_cache_bytes": 10681229,
+    "spannercg_cold_s": 9.848181,
+    "spannercg_index_bytes": 167845888,
+    "import": {
+      "bloodcg_s": 0.619401,
+      "spannercg_s": 0.854052,
+      "clean_bloodcg_s": 0.45441,
+      "bloodcg_report": "mode=relink facts_reused=2602 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 0.167054,
+      "spannercg_s": 2.129326,
+      "clean_bloodcg_s": 0.445199,
+      "bloodcg_report": "mode=relink facts_reused=2602 facts_scanned=2 bytes_patched=2715008"
+    },
+    "spannercg_files": 2805
+  },
+  {
+    "rank": 21,
+    "repository": "thedotmack/claude-mem",
+    "stars": 124917,
+    "stage": "complete",
+    "commit": "e5e81e356bc9fba99fa844c8318ecba01bd3e79e",
+    "bloodcg_cold_s": 3.788448,
+    "bloodcg_build": "files=4596 syms=80494 edges=737810 sites=1360502 names=40849 snames=46499 bytes=32350048 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=3782",
+    "bloodcg_index_bytes": 32350048,
+    "bloodcg_cache_seed_s": 5.619408,
+    "bloodcg_cache_bytes": 88319386,
+    "spannercg_cold_s": 39.259947,
+    "spannercg_index_bytes": 496029696,
+    "import": {
+      "bloodcg_s": 2.274114,
+      "spannercg_s": 2.832608,
+      "clean_bloodcg_s": 5.331556,
+      "bloodcg_report": "mode=relink facts_reused=9190 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 2.185424,
+      "spannercg_s": 7.559575,
+      "clean_bloodcg_s": 3.879076,
+      "bloodcg_report": "mode=relink facts_reused=9190 facts_scanned=2 bytes_patched=31629181"
+    },
+    "spannercg_files": 4919
+  },
+  {
+    "rank": 22,
+    "repository": "pingdotgg/t3code",
+    "stars": 120714,
+    "stage": "SpannerCG cold build",
+    "commit": "70f738f6faaecdb6c99dad3bed944f08fbf0e8d0",
+    "bloodcg_cold_s": 4.673059,
+    "bloodcg_build": "files=9930 syms=93846 edges=444972 sites=1282998 names=73339 snames=94108 bytes=33253719 generated=1 skipped_utf8=0 skipped_sibling=0 build_ms=4659",
+    "bloodcg_index_bytes": 33253719,
+    "bloodcg_cache_seed_s": 13.240935,
+    "bloodcg_cache_bytes": 144318325,
+    "failure": "stage hit time or free-space limit"
+  },
+  {
+    "rank": 23,
+    "repository": "heygen-com/hyperframes",
+    "stars": 118355,
+    "stage": "complete",
+    "commit": "48dc4e1fa7b338ae20a74708ba7145df155dfb8a",
+    "bloodcg_cold_s": 15.829043,
+    "bloodcg_build": "files=7351 syms=106011 edges=1700625 sites=3232961 names=51170 snames=61475 bytes=69102663 generated=1 skipped_utf8=0 skipped_sibling=0 build_ms=15791",
+    "bloodcg_index_bytes": 69102663,
+    "bloodcg_cache_seed_s": 17.245943,
+    "bloodcg_cache_bytes": 183881141,
+    "spannercg_cold_s": 42.550948,
+    "spannercg_index_bytes": 685432832,
+    "import": {
+      "bloodcg_s": 3.603146,
+      "spannercg_s": 2.330902,
+      "clean_bloodcg_s": 14.547447,
+      "bloodcg_report": "mode=relink facts_reused=14700 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 6.037612,
+      "spannercg_s": 17.178439,
+      "clean_bloodcg_s": 11.942325,
+      "bloodcg_report": "mode=relink facts_reused=14700 facts_scanned=2 bytes_patched=67857479"
+    },
+    "spannercg_files": 7418
+  },
+  {
+    "rank": 24,
+    "repository": "supabase/supabase",
+    "stars": 116783,
+    "stage": "download",
+    "commit": "eebd1f8a849a7c3f8a40cc25d9096982f5e527ed",
+    "failure": "expanded checkout exceeds 512 MiB limit"
+  },
+  {
+    "rank": 25,
+    "repository": "nexu-io/open-design",
+    "stars": 114362,
+    "stage": "SpannerCG cold build",
+    "commit": "f7894f75dc31e4600f70f4becfbf7a6ce4147381",
+    "bloodcg_cold_s": 2.714852,
+    "bloodcg_build": "files=5554 syms=54294 edges=350405 sites=968780 names=39173 snames=47715 bytes=21778316 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=2662",
+    "bloodcg_index_bytes": 21778316,
+    "bloodcg_cache_seed_s": 5.725106,
+    "bloodcg_cache_bytes": 79830013,
+    "failure": "stage hit time or free-space limit"
+  },
+  {
+    "rank": 26,
+    "repository": "google-gemini/gemini-cli",
+    "stars": 110527,
+    "stage": "complete",
+    "commit": "4b0312ccb8e66991d2d927894b1baf2eaf4c3268",
+    "bloodcg_cold_s": 0.883344,
+    "bloodcg_build": "files=2310 syms=12585 edges=78280 sites=305378 names=10213 snames=13027 bytes=6347781 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=846",
+    "bloodcg_index_bytes": 6347781,
+    "bloodcg_cache_seed_s": 1.672101,
+    "bloodcg_cache_bytes": 26870282,
+    "spannercg_cold_s": 8.290457,
+    "spannercg_index_bytes": 192331776,
+    "import": {
+      "bloodcg_s": 0.892563,
+      "spannercg_s": 0.632276,
+      "clean_bloodcg_s": 0.859743,
+      "bloodcg_report": "mode=relink facts_reused=4618 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 0.339261,
+      "spannercg_s": 1.761229,
+      "clean_bloodcg_s": 0.833739,
+      "bloodcg_report": "mode=relink facts_reused=4618 facts_scanned=2 bytes_patched=6020134"
+    },
+    "spannercg_files": 2440
+  },
+  {
+    "rank": 27,
+    "repository": "microsoft/playwright",
+    "stars": 104172,
+    "stage": "complete",
+    "commit": "c2957ff364cff93d01c107fa2834c6c6753ec235",
+    "bloodcg_cold_s": 0.832317,
+    "bloodcg_build": "files=1567 syms=17233 edges=84383 sites=230478 names=10664 snames=13873 bytes=5426348 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=772",
+    "bloodcg_index_bytes": 5426348,
+    "bloodcg_cache_seed_s": 1.464552,
+    "bloodcg_cache_bytes": 22062218,
+    "spannercg_cold_s": 9.672657,
+    "spannercg_index_bytes": 186281984,
+    "import": {
+      "bloodcg_s": 0.810678,
+      "spannercg_s": 0.963371,
+      "clean_bloodcg_s": 0.692598,
+      "bloodcg_report": "mode=relink facts_reused=3132 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 0.292218,
+      "spannercg_s": 4.312919,
+      "clean_bloodcg_s": 0.72283,
+      "bloodcg_report": "mode=relink facts_reused=3132 facts_scanned=2 bytes_patched=5229773"
+    },
+    "spannercg_files": 1704
+  },
+  {
+    "rank": 28,
+    "repository": "angular/angular",
+    "stars": 101694,
+    "stage": "complete",
+    "commit": "cc84d0dcd204001988a4ff0214d71c4066f46199",
+    "bloodcg_cold_s": 1.684935,
+    "bloodcg_build": "files=6736 syms=47322 edges=227364 sites=502744 names=22129 snames=26890 bytes=13559807 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=1628",
+    "bloodcg_index_bytes": 13559807,
+    "bloodcg_cache_seed_s": 5.94124,
+    "bloodcg_cache_bytes": 43608136,
+    "spannercg_cold_s": 24.735402,
+    "spannercg_index_bytes": 464994304,
+    "import": {
+      "bloodcg_s": 5.776573,
+      "spannercg_s": 1.800769,
+      "clean_bloodcg_s": 1.690775,
+      "bloodcg_report": "mode=relink facts_reused=13470 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 1.051696,
+      "spannercg_s": 7.787704,
+      "clean_bloodcg_s": 1.637656,
+      "bloodcg_report": "mode=relink facts_reused=13470 facts_scanned=2 bytes_patched=12249046"
+    },
+    "spannercg_files": 7542
+  },
+  {
+    "rank": 29,
+    "repository": "OpenCut-app/editor",
+    "stars": 101517,
+    "stage": "complete",
+    "commit": "e668010778568641babef2cc40be4703ae6916d6",
+    "bloodcg_cold_s": 0.02034,
+    "bloodcg_build": "files=69 syms=398 edges=689 sites=941 names=394 snames=504 bytes=70673 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=13",
+    "bloodcg_index_bytes": 70673,
+    "bloodcg_cache_seed_s": 0.050121,
+    "bloodcg_cache_bytes": 295282,
+    "spannercg_cold_s": 0.634025,
+    "spannercg_index_bytes": 2265088,
+    "import": {
+      "bloodcg_s": 0.01975,
+      "spannercg_s": 0.35789,
+      "clean_bloodcg_s": 0.021495,
+      "bloodcg_report": "mode=relink facts_reused=136 facts_scanned=2 bytes_patched=70673"
+    },
+    "declaration": {
+      "bloodcg_s": 0.017862,
+      "spannercg_s": 0.377867,
+      "clean_bloodcg_s": 0.024261,
+      "bloodcg_report": "mode=relink facts_reused=136 facts_scanned=2 bytes_patched=70710"
+    },
+    "spannercg_files": 94
+  },
+  {
+    "rank": 30,
+    "repository": "ant-design/ant-design",
+    "stars": 100870,
+    "stage": "complete",
+    "commit": "4274724728557e219a3625a26d2218fe929c6679",
+    "bloodcg_cold_s": 0.456042,
+    "bloodcg_build": "files=2913 syms=6901 edges=47127 sites=101399 names=3713 snames=5348 bytes=2891559 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=451",
+    "bloodcg_index_bytes": 2891559,
+    "bloodcg_cache_seed_s": 1.56883,
+    "bloodcg_cache_bytes": 11010309,
+    "spannercg_cold_s": 3.926726,
+    "spannercg_index_bytes": 77475840,
+    "import": {
+      "bloodcg_s": 0.320377,
+      "spannercg_s": 0.50522,
+      "clean_bloodcg_s": 0.440508,
+      "bloodcg_report": "mode=relink facts_reused=5824 facts_scanned=2 bytes_patched=327712"
+    },
+    "declaration": {
+      "bloodcg_s": 0.325255,
+      "spannercg_s": 1.38021,
+      "clean_bloodcg_s": 0.443601,
+      "bloodcg_report": "mode=relink facts_reused=5824 facts_scanned=2 bytes_patched=2498376"
+    },
+    "spannercg_files": 3193
+  }
+]

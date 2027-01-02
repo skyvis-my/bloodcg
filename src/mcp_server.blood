@@ -5,7 +5,7 @@ priv const KINDS_MAX_BYTES: u64 = 256u64
 priv const CURSOR_MAX_BYTES: u64 = 64u64
 
 pub fn query_schema() -> str {
-    r#"{"type":"object","properties":{"op":{"type":"string","enum":["find","def","callers","callees","context"]},"name":{"type":"string","minLength":1,"maxLength":256},"limit":{"type":"integer","minimum":1,"maximum":500},"budget_tokens":{"type":"integer","minimum":1,"maximum":1024},"cursor":{"type":"string","maxLength":64},"kinds":{"type":"string","maxLength":256},"brief":{"type":"boolean"}},"required":["op","name","budget_tokens"],"additionalProperties":false}"#
+    r#"{"type":"object","properties":{"op":{"type":"string","enum":["find","def","callers","callees","context","deps","dependents","cycle","graph","diagnostics"]},"name":{"type":"string","minLength":1,"maxLength":256},"limit":{"type":"integer","minimum":1,"maximum":500},"budget_tokens":{"type":"integer","minimum":1,"maximum":1024},"cursor":{"type":"string","maxLength":64},"kinds":{"type":"string","maxLength":256},"brief":{"type":"boolean"}},"required":["op","name","budget_tokens"],"additionalProperties":false}"#
 }
 
 pub fn alias_schema() -> str {
@@ -25,6 +25,7 @@ fn opt_bool(c: std.json.Cursor, key: str) -> std.Option<bool> fails { std.json.B
 }
 
 fn valid_op(op: str) -> bool {
+    if bloodcg.query.module_op(op) { return true }
     if op == "find" { return true }
     if op == "def" { return true }
     if op == "callers" { return true }
@@ -46,11 +47,11 @@ pub fn handle(st: bloodcg.store.Store, tool: str, args: str) -> mcp.Tool.Result 
     if fixed_op.len() == 0u64 {
         let op_opt = opt_str(c, "op")?
         if op_opt.is_none() {
-            return mcp.Tool.Result.error("op is required and must be one of: find, def, callers, callees, context")
+            return mcp.Tool.Result.error("op is required and must be one of: find, def, callers, callees, context, deps, dependents, cycle, graph, diagnostics")
         }
         op = op_opt.unwrap_or("").clone()
         if !valid_op(op) {
-            return mcp.Tool.Result.error("op must be one of: find, def, callers, callees, context")
+            return mcp.Tool.Result.error("op must be one of: find, def, callers, callees, context, deps, dependents, cycle, graph, diagnostics")
         }
     }
 
@@ -111,7 +112,7 @@ pub fn handle(st: bloodcg.store.Store, tool: str, args: str) -> mcp.Tool.Result 
 
 pub fn serve(index_path: str) needs { std.sys.Fs, std.sys.Stdio } fails { mcp.Error, std.os.Errno } {
     let sch = mcp.Schema.parse(query_schema())?
-    let t1 = mcp.Tool.new("bloodcg_query", "Query the local BloodCG code graph. op is one of find, def, callers, callees, context. Edges are lexer-derived and name/FQN-matched, NOT compiler-verified; responses are pointer-only and capped by budget_tokens. Offsets are byte offsets into the exact hashed file bytes, and files added after indexing are invisible until the index is rebuilt. Set brief=true to drop the constant preamble and debug counters. A response may state d= once: every fN= legend entry below it is relative to that directory. It may also state row_prefixN= once per edge shape: a row carrying pN has that shape, and a row carrying no prefix has the row_prefix= shape.", sch)
+    let t1 = mcp.Tool.new("bloodcg_query", "Query the local BloodCG code graph. Use find, def, callers, callees or context for symbols. For deps, dependents or cycle pass a file path as name. For graph or diagnostics use name=*. Module cursors are decimal row offsets. Edges are lexer-derived and name/FQN-matched, NOT compiler-verified; responses are pointer-only and capped by budget_tokens. Offsets are byte offsets into the exact hashed file bytes, and files added after indexing are invisible until the index is rebuilt. Set brief=true to drop the constant preamble and debug counters. A response may state d= once: every fN= legend entry below it is relative to that directory. It may also state row_prefixN= once per edge shape: a row carrying pN has that shape, and a row carrying no prefix has the row_prefix= shape.", sch)
     let asch = mcp.Schema.parse(alias_schema())?
     let asch2 = mcp.Schema.parse(alias_schema())?
     let asch3 = mcp.Schema.parse(alias_schema())?
@@ -125,17 +126,20 @@ pub fn serve(index_path: str) needs { std.sys.Fs, std.sys.Stdio } fails { mcp.Er
     let config = mcp.Session.Config.new("bloodcg", "0.1.0")
     let session = mcp.Session.new(move config, move catalog)?
     let runner = mcp.stdio.Runner.new()
-    let st = try {
-        bloodcg.store.open(index_path)?
-    } catch {
-        std.sys.IoError { .. } => bloodcg.store.empty()
-        std.os.Errno { .. } => bloodcg.store.empty()
-    }
     let looped: bool = try {
         while runner.next(mut session)? is .Some(event) {
             match move event {
                 .CallTool(call) => {
+                    // Pin one graph and sidecar snapshot for this response. The
+                    // next call observes updates published since this one.
+                    let st = try {
+                        bloodcg.store.open(index_path)?
+                    } catch {
+                        std.sys.IoError { .. } => bloodcg.store.empty()
+                        std.os.Errno { .. } => bloodcg.store.empty()
+                    }
                     let out = try { handle(st, call.name, call.arguments_raw)? } catch { std.json.Bad { .. } => mcp.Tool.Result.error("arguments must be a JSON object with string op/name/kinds/cursor and integer limit/budget_tokens") }
+                    bloodcg.store.close(move st)?
                     let _ = session.reply_tool(call.id, move out)
                 }
                 _ => ()
@@ -144,7 +148,7 @@ pub fn serve(index_path: str) needs { std.sys.Fs, std.sys.Stdio } fails { mcp.Er
         true
     } catch {
         mcp.stdio.Error { .. } => false
+        _ => ?
     }
     let _ = looped
-    bloodcg.store.close(move st)?
 }

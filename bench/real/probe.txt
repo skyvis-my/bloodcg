@@ -1,0 +1,10 @@
+files=3 syms=4 edges=2 sites=2 names=3 snames=3 bytes=863 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=4
+total=1
+./use.ts	./lib.ts
+bloodcg callees run
+focus=run@./use.ts:67..88
+edge_kinds=calls
+total=1 returned=1 truncated=false remaining=0
+f0=./use.ts
+---
+edge calls tier=resolved via=same-file-unique dir=out at=80 to=pick@f0:47..64

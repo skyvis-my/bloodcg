@@ -1,0 +1,16 @@
+{
+  "suites": [
+    "linkedList",
+    "map"
+  ],
+  "signatureCount": 392,
+  "signatureHits": 392,
+  "passed": 53,
+  "failed": 0,
+  "pending": 0,
+  "sites": 392,
+  "observed": 392,
+  "covered": 392,
+  "possible": 401,
+  "misses": []
+}

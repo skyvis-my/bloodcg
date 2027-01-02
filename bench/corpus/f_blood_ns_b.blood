@@ -1,0 +1,9 @@
+namespace synth.shared
+
+pub fn shared_caller() -> u32 {
+    return shared_helper(1)
+}
+
+pub fn shared_caller2() -> u32 {
+    return shared_other(2)
+}

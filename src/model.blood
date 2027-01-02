@@ -1,7 +1,7 @@
 namespace bloodcg.model
 
 pub const MAGIC: u32 = 1112491330
-pub const VERSION: u32 = 2
+pub const VERSION: u32 = 3
 pub const NONE: u32 = 4294967295
 pub const HEADER_BYTES: u64 = 240
 pub const FOOTER_BYTES: u64 = 32
@@ -223,4 +223,11 @@ pub fn has_dot(s: str) -> bool {
         i += 1
     }
     false
+}
+
+
+pub fn index_width(maximum: u64) -> u64 {
+    if maximum <= 65535u64 { return 2u64 }
+    if maximum <= 16777215u64 { return 3u64 }
+    4u64
 }

@@ -1,0 +1,11 @@
+files=3 syms=4 edges=3 sites=3 names=3 snames=3 bytes=901 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=0
+total=2
+./barrel.ts	./lib.ts
+./use.ts	./lib.ts
+bloodcg callees run
+focus=run@./use.ts:67..88
+edge_kinds=calls
+total=1 returned=1 truncated=false remaining=0
+f0=./lib.ts
+---
+edge calls tier=resolved via=import-resolved dir=out at=80 to=pick@f0:0..33

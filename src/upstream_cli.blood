@@ -1,0 +1,474 @@
+/// `bloodcg upstream ...`: builds a `bloodcg.upstream.Config` from argv, resolves credentials from the
+/// environment or a dotfile, and drives one Streamable HTTP session over a pooled reactor client.
+///
+/// argv never carries a secret: flags name an environment variable or a file, so a credential cannot
+/// leak through `ps`, shell history, or a dumped argument vector. Reports print header names, secret
+/// names and pool counters only.
+namespace bloodcg.upstream_cli
+
+priv const DEFAULT_KEY_HEADER: str = "x-api-key"
+priv const DEFAULT_IDLE_PER_HOST: u64 = 8u64
+priv const DEFAULT_IDLE_TOTAL: u64 = 32u64
+priv const DEFAULT_IDLE_MS: u64 = 30_000u64
+
+priv fn usage() -> str {
+    let u: str = ""
+    u.push("usage:\n")
+    u.push("  bloodcg upstream check [flags]      validate policy; no socket is opened\n")
+    u.push("  bloodcg upstream tools [flags]      connect, list tools, report pool counters\n")
+    u.push("  bloodcg upstream call TOOL [flags]  connect and call one tool\n")
+    u.push("flags:\n")
+    u.push("  --endpoint URL        upstream MCP Streamable HTTP endpoint (required; https,\n")
+    u.push("                        or http only for localhost / 127.0.0.1 / [::1])\n")
+    u.push("  --allow ORIGIN        origin the endpoint may belong to; repeatable (required)\n")
+    u.push("  --api-key-env NAME    api key read from environment variable NAME\n")
+    u.push("  --api-key-file PATH   api key read from a file; one trailing newline is allowed\n")
+    u.push("  --bearer-env NAME     bearer token read from environment variable NAME\n")
+    u.push("  --bearer-file PATH    bearer token read from a file\n")
+    u.push("  --api-key-header NAME api key header name (default x-api-key)\n")
+    u.push("  --dotenv PATH         .env fallback for the -env names above\n")
+    u.push("  --header NAME:VALUE   inject a fixed upstream header; repeatable\n")
+    u.push("  --idle-per-host N     idle keep-alive sockets kept per origin (default 8)\n")
+    u.push("  --idle-total N        idle keep-alive sockets kept overall (default 32)\n")
+    u.push("  --idle-ms N           idle socket lifetime in ms (default 30000)\n")
+    u.push("  --max-conns N         active connections per origin, 0 for unlimited\n")
+    u.push("  --name N              client name advertised upstream (default bloodcg)\n")
+    u.push("  --product-version V   client version advertised upstream (default 0.1.0)\n")
+    u.push("  --json OBJ            arguments for call (default {})\n")
+    u.push("no flag accepts a secret value\n")
+    u
+}
+
+priv fn note(mut out: str, label: str, detail: str) {
+    out.push(label)
+    out.push(": ")
+    out.push(detail)
+    out.push("\n")
+}
+
+/// Upper-snake store key derived from a file name, so a report can name the source without holding the
+/// value or the full path.
+priv fn file_label(path: str) -> str {
+    let bs: [u8] = path
+    let at: u64 = 0u64
+    for i in 0..bs.len() {
+        if bs[i] == '/' { at = i + 1u64 }
+    }
+    let raw: std.bytes.Bytes = std.bytes.Bytes.new()
+    raw.push_str("FILE_")
+    for b in bs[at..] {
+        let up: u8 = if b >= 'a' && b <= 'z' { b - 32u8 } else { b }
+        if (up >= 'A' && up <= 'Z') || (up >= '0' && up <= '9') || up == '_' {
+            raw.push_byte(up)
+        }
+    }
+    let tail = try {
+        raw.to_str()?
+    } catch {
+        std.Malformed { .. } => return "FILE_SECRET"
+    }
+    if tail.len() <= 5u64 { return "FILE_SECRET" }
+    if tail.len() > 64u64 { return tail[..64u64].clone() }
+    tail.clone()
+}
+
+/// Credential from the environment, or from `dotenv` when that variable is unset.
+priv fn env_secret(name: str, dotenv: str, mut out: str) -> Option<bloodcg.secrets.Secret> needs {
+    std.sys.Env,
+    std.sys.Fs,
+} {
+    if dotenv.is_empty() {
+        let held = try {
+            bloodcg.secrets.from_env(name)?
+        } catch {
+            bloodcg.secrets.Error { kind, detail } => {
+                note(mut out, "secret", "${std.text.show(kind)} ${detail}")
+                return .None
+            }
+        }
+        return .Some(move held)
+    }
+    let store = try {
+        bloodcg.secrets.load([name.clone()], dotenv)?
+    } catch {
+        bloodcg.secrets.Error { kind, detail } => {
+            note(mut out, "secret", "${std.text.show(kind)} ${detail}")
+            return .None
+        }
+    }
+    let .Some(held) = store.take(name) else {
+        note(mut out, "secret", "${name} is unset and absent from ${dotenv}")
+        return .None
+    }
+    .Some(move held)
+}
+
+priv fn file_secret(path: str, mut out: str) -> Option<bloodcg.secrets.Secret> needs { std.sys.Fs } {
+    let held = try {
+        bloodcg.secrets.from_file(path, file_label(path))?
+    } catch {
+        bloodcg.secrets.Error { kind, detail } => {
+            note(mut out, "secret", "${std.text.show(kind)} ${detail}")
+            return .None
+        }
+    }
+    .Some(move held)
+}
+
+priv fn parse_header(spec: str, mut out: str) -> Option<bloodcg.upstream.Header> {
+    let at = try {
+        spec.find(":")?
+    } catch {
+        std.NotFound {} => {
+            note(mut out, "--header", "expected NAME:VALUE")
+            return .None
+        }
+    }
+    let name: str = std.text.trim(spec[..at]).clone()
+    let value: str = std.text.trim(spec[at + 1u64..]).clone()
+    .Some(bloodcg.upstream.Header { name: move name, value: move value })
+}
+
+priv fn flag_num(raw: str, flag: str, mut out: str) -> u64 {
+    let n = try {
+        std.text.parse_u64(raw)?
+    } catch {
+        std.Malformed { .. } => {
+            note(mut out, flag, "expected a non-negative integer")
+            return 0u64
+        }
+        std.Overflow {} => {
+            note(mut out, flag, "out of range")
+            return 0u64
+        }
+    }
+    n
+}
+
+/// One validated `upstream` invocation: the transport policy, the pooled client config derived from
+/// it, and the request to make. `main` provides the network stack from `reactor` and hands this to
+/// `execute`, because an FFI-backed layer cannot be provided inside a helper.
+pub struct Request {
+    pub cfg: bloodcg.upstream.Config
+    pub reactor: http.ClientReactorConfig
+    pub verb: str
+    pub tool: str
+    pub args_json: str
+}
+
+/// Flags that consume the following argument as their value.
+priv fn takes_value(flag: str) -> bool {
+    flag == "--endpoint" || flag == "--allow" || flag == "--header" || flag == "--api-key-env"
+        || flag == "--api-key-file" || flag == "--bearer-env" || flag == "--bearer-file"
+        || flag == "--api-key-header" || flag == "--dotenv" || flag == "--idle-per-host"
+        || flag == "--idle-total" || flag == "--idle-ms" || flag == "--max-conns"
+        || flag == "--name" || flag == "--product-version" || flag == "--json"
+}
+
+/// Parses argv and resolves credentials, appending every problem to `out` and returning `None` if any
+/// was recorded. Reads names from the environment; never accepts a secret value as an argument.
+priv fn build(verb: str, args: [str], mut out: str) -> Option<Request> needs { std.sys.Env, std.sys.Fs } {
+    let endpoint: str = ""
+    let allow: Vec<str> = []
+    let inject: Vec<bloodcg.upstream.Header> = []
+    let key_env: str = ""
+    let key_file: str = ""
+    let bearer_env: str = ""
+    let bearer_file: str = ""
+    let key_header: str = DEFAULT_KEY_HEADER
+    let dotenv: str = ""
+    let idle_per_host: u64 = DEFAULT_IDLE_PER_HOST
+    let idle_total: u64 = DEFAULT_IDLE_TOTAL
+    let idle_ms: u64 = DEFAULT_IDLE_MS
+    let max_conns: u64 = 0u64
+    let cname: str = "bloodcg"
+    let cversion: str = "0.1.0"
+    let tool: str = ""
+    let args_json: str = "{}"
+    let i: u64 = 0u64
+    while i < args.len() {
+        let t = args[i]
+        if takes_value(t) {
+            if i + 1u64 >= args.len() {
+                out.push("missing value for ")
+                out.push(t)
+                out.push("\n")
+            } else {
+                let v = args[i + 1u64]
+                if t == "--endpoint" { endpoint = v.clone() }
+                else if t == "--allow" { allow.push(v.clone()) }
+                else if t == "--header" {
+                    if parse_header(v, mut out) is .Some(h) { inject.push(h) }
+                }
+                else if t == "--api-key-env" { key_env = v.clone() }
+                else if t == "--api-key-file" { key_file = v.clone() }
+                else if t == "--bearer-env" { bearer_env = v.clone() }
+                else if t == "--bearer-file" { bearer_file = v.clone() }
+                else if t == "--api-key-header" { key_header = v.clone() }
+                else if t == "--dotenv" { dotenv = v.clone() }
+                else if t == "--name" { cname = v.clone() }
+                else if t == "--product-version" { cversion = v.clone() }
+                else if t == "--json" { args_json = v.clone() }
+                else if t == "--idle-per-host" { idle_per_host = flag_num(v, t, mut out) }
+                else if t == "--idle-total" { idle_total = flag_num(v, t, mut out) }
+                else if t == "--idle-ms" { idle_ms = flag_num(v, t, mut out) }
+                else { max_conns = flag_num(v, t, mut out) }
+                i += 1u64
+            }
+        } else if t.starts_with("--") {
+            out.push("unknown flag ")
+            out.push(t)
+            out.push("\n")
+        } else if tool.is_empty() { tool = t.clone() }
+        else {
+            out.push("unexpected argument ")
+            out.push(t)
+            out.push("\n")
+        }
+        i += 1u64
+    }
+    if endpoint.is_empty() { out.push("--endpoint is required\n") }
+    if allow.is_empty() { out.push("--allow is required at least once\n") }
+    let keyed = !key_env.is_empty() || !key_file.is_empty()
+    let bearer = !bearer_env.is_empty() || !bearer_file.is_empty()
+    if keyed && bearer { out.push("choose an api key or a bearer token, not both\n") }
+    if !key_env.is_empty() && !key_file.is_empty() {
+        out.push("--api-key-env and --api-key-file are alternatives\n")
+    }
+    if !bearer_env.is_empty() && !bearer_file.is_empty() {
+        out.push("--bearer-env and --bearer-file are alternatives\n")
+    }
+    if out.len() > 0u64 { return .None }
+
+    let auth: Option<bloodcg.upstream.Auth> = .None
+    if keyed {
+        let .Some(sec) = if !key_env.is_empty() {
+            env_secret(key_env, dotenv, mut out)
+        } else {
+            file_secret(key_file, mut out)
+        } else {
+            return .None
+        }
+        auth = .Some(bloodcg.upstream.Auth {
+            kind: .ApiKey,
+            header: key_header.clone(),
+            secret: move sec,
+        })
+    } else if bearer {
+        let .Some(sec) = if !bearer_env.is_empty() {
+            env_secret(bearer_env, dotenv, mut out)
+        } else {
+            file_secret(bearer_file, mut out)
+        } else {
+            return .None
+        }
+        auth = .Some(bloodcg.upstream.Auth {
+            kind: .Bearer,
+            header: key_header.clone(),
+            secret: move sec,
+        })
+    }
+    let cfg = bloodcg.upstream.Config {
+        endpoint: endpoint.clone(),
+        allowed_origins: move allow,
+        auth: move auth,
+        inject: move inject,
+        max_idle_per_host: idle_per_host,
+        max_idle_total: idle_total,
+        idle_pool_timeout_ms: idle_ms,
+        max_conns_per_host: max_conns,
+        client_name: cname.clone(),
+        client_version: cversion.clone(),
+    }
+    let reactor = try {
+        cfg.reactor()?
+    } catch {
+        bloodcg.upstream.Error { kind, detail } => {
+            note(mut out, "refused", "${std.text.show(kind)} ${detail}")
+            return .None
+        }
+    }
+    .Some(Request {
+        cfg: move cfg,
+        reactor: move reactor,
+        verb: verb.clone(),
+        tool: tool.clone(),
+        args_json: args_json.clone(),
+    })
+}
+
+/// Policy report: what will be sent, to which canonical resource, and under which origin allowlist.
+/// Pure, so `check` never touches the network stack.
+priv fn preview(req: Request, mut out: str) {
+    out.push(bloodcg.upstream.Config.describe(req.cfg))
+    out.push("\n")
+    let names = try {
+        req.cfg.header_names()?
+    } catch {
+        bloodcg.upstream.Error { kind, detail } => {
+            note(mut out, "refused", "${std.text.show(kind)} ${detail}")
+            return
+        }
+    }
+    out.push("headers=")
+    out.push(std.text.join(names, ","))
+    out.push("\n")
+    let resource = try {
+        bloodcg.upstream.Config.check_endpoint(req.cfg)?
+    } catch {
+        bloodcg.upstream.Error { kind, detail } => {
+            note(mut out, "refused", "${std.text.show(kind)} ${detail}")
+            return
+        }
+    }
+    out.push("resource=")
+    out.push(resource)
+    out.push("\n")
+}
+
+/// One session over the pooled client, started by `main` with the reactor this request asked for.
+/// Every failure becomes report text here, so no error path can carry a secret out of the process.
+pub fn execute(req: Request, mut out: str) needs {
+    http.Client,
+    http.ClientReactorCtrl,
+    std.sys.Clock,
+} {
+    let client = try {
+        bloodcg.upstream.connect(req.cfg)?
+    } catch {
+        bloodcg.upstream.Error { kind, detail } => {
+            note(mut out, "refused", "${std.text.show(kind)} ${detail}")
+            return
+        }
+        mcp.http.Client.Error { inner, www_authenticate, .. } => {
+            note(mut out, "session", std.text.show(inner))
+            if www_authenticate.is_some() {
+                out.push("  hint: the endpoint demanded authorization\n")
+            }
+            return
+        }
+    }
+    out.push("protocol=")
+    if client.protocol_version() is .Some(v) {
+        out.push(v)
+    } else {
+        out.push("unknown")
+    }
+    out.push(" era=")
+    if client.era() is .Some(e) {
+        out.push(std.text.show(e))
+    } else {
+        out.push("unknown")
+    }
+    out.push("\n")
+    if req.verb == "tools" {
+        let tools = try {
+            client.list_tools()?
+        } catch {
+            mcp.http.Client.Error { inner, .. } => {
+                note(mut out, "tools", std.text.show(inner))
+                client.close()
+                pool(mut out)
+                return
+            }
+        }
+        out.push("tools=")
+        std.text.push_u64(mut out, tools.len())
+        out.push("\n")
+        for t in tools {
+            out.push("  ")
+            out.push(t.name)
+            out.push("\n")
+        }
+    } else {
+        let params = try {
+            mcp.JsonObject.parse(req.args_json)?
+        } catch {
+            mcp.Error { .. } => {
+                out.push("--json is not a JSON object\n")
+                client.close()
+                pool(mut out)
+                return
+            }
+        }
+        let outcome = try {
+            client.call_tool(req.tool, .Some(move params))?
+        } catch {
+            mcp.http.Client.Error { inner, .. } => {
+                note(mut out, "call", std.text.show(inner))
+                client.close()
+                pool(mut out)
+                return
+            }
+        }
+        match move outcome {
+            .Complete { result } => {
+                out.push("is_error=")
+                out.push(if result.is_error { "true" } else { "false" })
+                out.push(" content=")
+                std.text.push_u64(mut out, result.content.len())
+                out.push("\n")
+                for c in result.content {
+                    if c is .Text {
+                        out.push("  ")
+                        out.push(std.text.show(c))
+                        out.push("\n")
+                    }
+                }
+            }
+            .InputRequired { .. } => out.push("result=input_required\n"),
+            .Other { result_type, .. } => out.push("result=${result_type}\n"),
+        }
+    }
+    client.close()
+    pool(mut out)
+}
+
+/// Keep-alive counters for the reactor `main` provided: one dial with reuse above zero is the proof
+/// that the upstream connection was pooled rather than redialled per request.
+priv fn pool(mut out: str) needs { http.ClientReactorCtrl } {
+    out.push("pool dials=")
+    std.text.push_u64(mut out, http.ClientReactorCtrl.dials())
+    out.push(" reuses=")
+    std.text.push_u64(mut out, http.ClientReactorCtrl.reuses())
+    out.push(" idle=")
+    std.text.push_u64(mut out, http.ClientReactorCtrl.idle_count())
+    out.push("\n")
+}
+
+/// Parses argv, resolves credentials by name, and reports the policy. Returns the request only when a
+/// session is warranted, so `check` never provides the network stack.
+pub fn plan(args: Vec<str>, mut out: str) -> Option<Request> needs { std.sys.Env, std.sys.Fs } {
+    if args.is_empty() {
+        out.push(usage())
+        return .None
+    }
+    let verb = args[0]
+    if verb == "help" {
+        out.push(usage())
+        return .None
+    }
+    if verb != "check" && verb != "tools" && verb != "call" {
+        out.push("unknown upstream verb ")
+        out.push(verb)
+        out.push("\n")
+        return .None
+    }
+    let tail: Vec<str> = []
+    let i: u64 = 1u64
+    while i < args.len() {
+        tail.push(args[i].clone())
+        i += 1u64
+    }
+    let .Some(req) = build(verb, tail.view_of(), mut out) else {
+        if out.is_empty() { out.push(usage()) }
+        return .None
+    }
+    if verb == "call" && req.tool.is_empty() {
+        out.push("call needs a TOOL name\n")
+        return .None
+    }
+    preview(req, mut out)
+    if verb == "check" { return .None }
+    .Some(move req)
+}

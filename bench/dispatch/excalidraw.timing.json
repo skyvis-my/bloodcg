@@ -1,0 +1,74 @@
+{
+  "name": "excalidraw",
+  "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+  "build_ms": [
+    631.62,
+    284.6,
+    289.81
+  ],
+  "index": {
+    "files": 844,
+    "syms": 5906,
+    "edges": 44540,
+    "sites": 108227,
+    "names": 5352,
+    "snames": 7619,
+    "bytes": 3350396,
+    "generated": 0,
+    "skipped_utf8": 0,
+    "skipped_sibling": 0,
+    "build_ms": 286
+  },
+  "graph": {
+    "ms": [
+      2.95,
+      3.03,
+      2.45,
+      2.49,
+      2.51
+    ],
+    "header": "total=4383 cursor=26"
+  },
+  "diagnostics": {
+    "ms": [
+      2.64,
+      2.36,
+      2.65,
+      3.36,
+      3.17
+    ],
+    "header": "total=1876 missing_relative=395 external_or_unmapped=1051 unresolved_binding=378 ambiguous_reexport=52 cursor=41"
+  },
+  "callers": {
+    "ms": [
+      3.23,
+      2.56,
+      2.72,
+      2.79,
+      2.56
+    ],
+    "header": "total=89 returned=50 truncated=true remaining=39 cursor=0:50"
+  },
+  "graph_middle": {
+    "ms": [
+      2.51,
+      2.64,
+      2.32,
+      2.28,
+      2.1
+    ],
+    "offset": 2191,
+    "header": "total=4383 cursor=2218"
+  },
+  "graph_last": {
+    "ms": [
+      2.32,
+      2.34,
+      2.2,
+      2.07,
+      2.16
+    ],
+    "offset": 4373,
+    "header": "total=4383"
+  }
+}

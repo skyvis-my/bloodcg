@@ -1,0 +1,181 @@
+{
+  "virtual": {
+    "observed": [
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "this",
+      "heritage"
+    ],
+    "unknown": false
+  },
+  "callback": {
+    "observed": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "callback",
+      "receiver",
+      "iteration",
+      "heritage"
+    ],
+    "unknown": true
+  },
+  "interface": {
+    "observed": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "receiver",
+      "structural",
+      "heritage"
+    ],
+    "unknown": false
+  },
+  "computed": {
+    "observed": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "receiver",
+      "computed",
+      "structural",
+      "heritage"
+    ],
+    "unknown": false
+  },
+  "literal": {
+    "observed": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "receiver",
+      "computed",
+      "structural",
+      "heritage"
+    ],
+    "unknown": false
+  },
+  "optional": {
+    "observed": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "receiver",
+      "structural",
+      "heritage"
+    ],
+    "unknown": false
+  },
+  "call": {
+    "observed": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "call",
+      "receiver",
+      "structural",
+      "heritage"
+    ],
+    "unknown": false
+  },
+  "apply": {
+    "observed": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "apply",
+      "receiver",
+      "structural",
+      "heritage"
+    ],
+    "unknown": false
+  },
+  "bound": {
+    "observed": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "possible": [
+      "alternate",
+      "base",
+      "derived"
+    ],
+    "reasons": [
+      "alias",
+      "bind",
+      "receiver",
+      "structural",
+      "heritage"
+    ],
+    "unknown": false
+  },
+  "concrete": {
+    "observed": [
+      "derived"
+    ],
+    "possible": [
+      "derived"
+    ],
+    "reasons": [
+      "receiver",
+      "constructed"
+    ],
+    "unknown": false
+  }
+}

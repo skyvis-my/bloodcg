@@ -1,0 +1,184 @@
+namespace bloodcg.facts
+
+// Bump this when the scanner or cached record layout changes.
+const SCHEMA: u32 = 1u32
+const MAX_FACT_BYTES: u64 = 16777216u64
+
+pub struct Scan {
+    pub out: bloodcg.extract.Out
+    pub hit: bool
+}
+
+fn key(dir: str, file: str, sites: bool) -> str {
+    let name = std.bytes.of_str(file)
+    let digest = std.hash.blake3(name.view_of())
+    let suffix = std.bytes.Bytes.with_capacity(33u64)
+    let i: u64 = 0u64
+    while i < 16u64 {
+        suffix.push_hex(digest[i].to_u64(), 2u64, .Lower)
+        i = i + 1u64
+    }
+    suffix.push_byte(if sites { 115u8 } else { 100u8 })
+    let stem = std.text.from_utf8_lossy(suffix.view_of())
+    "${dir}/${stem}"
+}
+
+fn put_text(mut data: std.bytes.Bytes, value: str) {
+    data.push_u32_le(value.len().to_u32())
+    data.push_str(value)
+}
+
+fn text(mut reader: std.bytes.Reader) -> str fails { std.Malformed } {
+    let n = reader.u32_le().unwrap_or(4294967295u32).to_u64()
+    if reader.take(n) is .Some(value) { return std.text.from_utf8_slice(value)? }
+    fail std.Malformed { at: 0u64 }
+}
+
+fn flags(out: bloodcg.extract.Out) -> u8 {
+    (if out.generated { 1u8 } else { 0u8 }) |
+    (if out.bom { 2u8 } else { 0u8 }) |
+    (if out.leaked { 4u8 } else { 0u8 })
+}
+
+fn encode(out: bloodcg.extract.Out, hash: [u8; 32]) -> std.bytes.Bytes {
+    let data = std.bytes.Bytes.with_capacity(256u64)
+    data.push_u32_le(SCHEMA)
+    data.push_bytes(hash)
+    data.push_u32_le(out.dyn_mask)
+    data.push_byte(flags(out))
+    data.push_u32_le(out.nss.len().to_u32())
+    data.push_u32_le(out.syms.len().to_u32())
+    data.push_u32_le(out.imps.len().to_u32())
+    data.push_u32_le(out.sites.len().to_u32())
+    let i: u64 = 0u64
+    while i < out.nss.len() {
+        put_text(mut data, out.nss[i])
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < out.syms.len() {
+        let row = bloodcg.extract.xsym_at(out.syms, i)
+        put_text(mut data, row.name)
+        data.push_u32_le(row.parent)
+        data.push_u32_le(row.start)
+        data.push_u32_le(row.body_start)
+        data.push_u32_le(row.end)
+        data.push_u32_le(row.line)
+        data.push_u32_le(row.ns)
+        data.push_byte(row.kind)
+        data.push_byte(row.flags)
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < out.imps.len() {
+        let row = bloodcg.extract.ximp_at(out.imps, i)
+        put_text(mut data, row.imported)
+        put_text(mut data, row.local)
+        put_text(mut data, row.source)
+        data.push_u32_le(row.off)
+        data.push_byte(if row.reexport { 1u8 } else { 0u8 })
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < out.sites.len() {
+        let row = bloodcg.extract.xsite_at(out.sites, i)
+        put_text(mut data, row.sname)
+        put_text(mut data, if row.name == row.sname { "" } else { row.name })
+        data.push_u32_le(row.off)
+        data.push_u32_le(row.sym)
+        data.push_u32_le(row.ns)
+        data.push_byte(row.kind)
+        data.push_byte(row.flags)
+        i = i + 1u64
+    }
+    let footer = std.hash.blake3(data.view_of())
+    data.push_bytes(footer)
+    data
+}
+
+fn decode(data: [u8], hash: [u8; 32]) -> std.Option<bloodcg.extract.Out> fails { std.Malformed } {
+    if data.len < 93u64 || data.len > MAX_FACT_BYTES { return .None }
+    if std.bytes.load_u32_le(data, 0u64) != SCHEMA || !std.bytes.eq(data[4u64..36u64], hash) { return .None }
+    let end = data.len - 32u64
+    if !std.bytes.eq(std.hash.blake3(data[0u64..end]), data[end..data.len]) { return .None }
+    let reader = std.bytes.Reader.new(data[36u64..end])
+    let dyn = reader.u32_le().unwrap_or(0u32)
+    let flag = reader.u8().unwrap_or(0u8)
+    let namespaces = reader.u32_le().unwrap_or(0u32).to_u64()
+    let syms = reader.u32_le().unwrap_or(0u32).to_u64()
+    let imports = reader.u32_le().unwrap_or(0u32).to_u64()
+    let sites = reader.u32_le().unwrap_or(0u32).to_u64()
+    if namespaces == 0u64 || namespaces * 4u64 + syms * 30u64 + imports * 17u64 +
+        sites * 22u64 > reader.remaining() { return .None }
+    let out = bloodcg.extract.Out {
+        nss: Vec.new<str>(), syms: Vec.new<bloodcg.extract.Sym>(),
+        imps: Vec.new<bloodcg.extract.Imp>(), sites: Vec.new<bloodcg.extract.Site>(),
+        dyn_mask: dyn, generated: (flag & 1u8) != 0u8, bom: (flag & 2u8) != 0u8, leaked: (flag & 4u8) != 0u8,
+    }
+    let i: u64 = 0u64
+    while i < namespaces {
+        out.nss.push(text(mut reader)?)
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < syms {
+        let name = text(mut reader)?
+        if reader.remaining() < 26u64 { return .None }
+        let parent = reader.u32_le().unwrap_or(bloodcg.model.NONE)
+        let start = reader.u32_le().unwrap_or(0u32)
+        let body = reader.u32_le().unwrap_or(0u32)
+        let end_at = reader.u32_le().unwrap_or(0u32)
+        let line = reader.u32_le().unwrap_or(0u32)
+        let ns = reader.u32_le().unwrap_or(0u32)
+        let kind = reader.u8().unwrap_or(0u8)
+        let flags = reader.u8().unwrap_or(0u8)
+        if ns.to_u64() >= namespaces || (parent != bloodcg.model.NONE && parent.to_u64() >= syms) { return .None }
+        out.syms.push(bloodcg.extract.Sym { name: name, parent: parent, start: start, body_start: body,
+            end: end_at, line: line, ns: ns, kind: kind, flags: flags })
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < imports {
+        let imported = text(mut reader)?
+        let local = text(mut reader)?
+        let source = text(mut reader)?
+        if reader.remaining() < 5u64 { return .None }
+        let off = reader.u32_le().unwrap_or(0u32)
+        let flag = reader.u8().unwrap_or(0u8)
+        out.imps.push(bloodcg.extract.Imp { imported: imported, local: local, source: source, off: off, reexport: flag != 0u8 })
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < sites {
+        let sname = text(mut reader)?
+        let full = text(mut reader)?
+        if reader.remaining() < 14u64 { return .None }
+        let off = reader.u32_le().unwrap_or(0u32)
+        let sym = reader.u32_le().unwrap_or(bloodcg.model.NONE)
+        let ns = reader.u32_le().unwrap_or(0u32)
+        let kind = reader.u8().unwrap_or(0u8)
+        let flags = reader.u8().unwrap_or(0u8)
+        if ns.to_u64() >= namespaces || (sym != bloodcg.model.NONE && sym.to_u64() >= syms) { return .None }
+        let name = if full == "" { sname.clone() } else { full }
+        out.sites.push(bloodcg.extract.Site { name: name, sname: sname, off: off, sym: sym, ns: ns, kind: kind, flags: flags })
+        i = i + 1u64
+    }
+    if reader.remaining() != 0u64 { return .None }
+    .Some(out)
+}
+
+pub fn scan(dir: str, file: str, source: str, lang: u8, hash: [u8; 32], sites: bool)
+    -> Scan needs { std.sys.Fs } {
+    let dialect = bloodcg.index.lang_name_of(file)
+    if dir == "" { return Scan { out: bloodcg.extract.scan(source, lang, dialect, sites), hit: false } }
+    let cache = key(dir, file, sites)
+    let saved: Vec<u8> = try { std.sys.Fs.read(cache)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
+    let previous = try { decode(saved.view_of(), hash)? } catch { std.Malformed { .. } => .None }
+    if previous is .Some(out) { return Scan { out: out, hit: true } }
+    let out = bloodcg.extract.scan(source, lang, dialect, sites)
+    let data = encode(out, hash)
+    if data.len() <= MAX_FACT_BYTES {
+        try { std.sys.Fs.write_atomic(cache, data.view_of())? } catch { std.sys.IoError { .. } => {} }
+    }
+    Scan { out: out, hit: false }
+}

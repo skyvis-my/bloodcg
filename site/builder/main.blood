@@ -31,6 +31,7 @@ priv fn nav_links() -> Vec<NavLink> {
         NavLink { href: "#skills", text: "Skills" },
         NavLink { href: "#limits", text: "Limits" },
         NavLink { href: "#reproduce", text: "Reproduce" },
+        NavLink { href: "benchmarks/", text: "Top-30 benchmark" },
     ]
 }
 

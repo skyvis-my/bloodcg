@@ -1,0 +1,21 @@
+namespace synth.qual
+
+pub fn Widget.build(a: u32) -> u32 {
+    return a
+}
+
+pub fn Widget.get(self) -> u32 {
+    return 1
+}
+
+pub fn Widget.set(self) -> u32 {
+    return 2
+}
+
+pub fn synth.qual.Widget.build2(a: u32) -> u32 {
+    return a
+}
+
+pub fn Widget.teardown(self) -> u32 {
+    return 3
+}

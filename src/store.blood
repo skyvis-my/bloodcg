@@ -1,6 +1,33 @@
 namespace bloodcg.store
 
+pub struct FileUpdate {
+    pub file: u64
+    pub size: u64
+    pub hash: [u8; 16]
+}
+
+pub struct Retarget {
+    pub site: u32
+    pub source: u32
+    pub original: u32
+    pub target: u32
+    pub file: u32
+    pub off: u32
+}
+
+struct Delta {
+    files: Vec<FileUpdate>
+    calls: Vec<Retarget>
+}
+
 pub struct Store {
+    pub calls: Vec<Retarget>
+    pub updates: Vec<FileUpdate>
+    pub version: u32
+    pub edge_width: u64
+    pub node_width: u64
+    pub site_width: u64
+    pub file_width: u64
     pub m: std.ReadMap
     pub ok: bool
     pub len: u64
@@ -67,6 +94,13 @@ pub struct SiteRow {
 
 pub fn empty() -> Store {
     Store {
+        version: 2u32,
+        edge_width: 4u64,
+        node_width: 4u64,
+        site_width: 4u64,
+        file_width: 4u64,
+        calls: Vec.new<Retarget>(),
+        updates: Vec.new<FileUpdate>(),
         m: std.ReadMap.empty(),
         ok: false,
         len: 0u64,
@@ -113,7 +147,7 @@ pub fn open(path: str) -> Store needs { std.sys.Fs } fails { std.sys.IoError, st
     }
     let magic = m.read_le(0u64, 4u64).to_u32()
     let ver = m.read_le(4u64, 4u64).to_u32()
-    if magic != bloodcg.model.MAGIC || ver != bloodcg.model.VERSION {
+    if magic != bloodcg.model.MAGIC || (ver != 2u32 && ver != bloodcg.model.VERSION) {
         m.close()?
         return empty()
     }
@@ -158,7 +192,16 @@ pub fn open(path: str) -> Store needs { std.sys.Fs } fails { std.sys.IoError, st
     let off_sites = m.read_le(208u64, 8u64)
     let off_site_off = m.read_le(216u64, 8u64)
     let off_site_idx = m.read_le(224u64, 8u64)
+    let base = m.view_of()[len - 32u64..len]
+    let delta = load_updates(path, base, n_files.to_u64(), n_syms.to_u64(), n_sites.to_u64())
     Store {
+        version: ver,
+        edge_width: if ver == 2u32 { 4u64 } else { bloodcg.model.index_width(n_edges.to_u64()) },
+        node_width: if ver == 2u32 { 4u64 } else { bloodcg.model.index_width(n_files.to_u64() + n_syms.to_u64()) },
+        site_width: if ver == 2u32 { 4u64 } else { bloodcg.model.index_width(n_sites.to_u64()) },
+        file_width: if ver == 2u32 { 4u64 } else { bloodcg.model.index_width(n_files.to_u64()) },
+        calls: delta.calls,
+        updates: delta.files,
         m: m,
         ok: true,
         len: len,
@@ -298,10 +341,21 @@ pub fn file_row(s: Store, i: u64) -> FileRow {
         h[k] = u8_at(s, b + 16u64 + k)
         k = k + 1u64
     }
+    let size = u64_at(s, b + 8u64)
+    let j: u64 = 0u64
+    while j < s.updates.len() {
+        let update = update_at(s.updates, j)
+        if update.file == i {
+            size = update.size
+            h = update.hash
+            break
+        }
+        j = j + 1u64
+    }
     FileRow {
         path_off: u32_at(s, b),
         path_len: u32_at(s, b + 4u64),
-        size: u64_at(s, b + 8u64),
+        size: size,
         hash: h,
         dyn_mask: u32_at(s, b + 32u64),
         lang: u8_at(s, b + 36u64),
@@ -310,8 +364,8 @@ pub fn file_row(s: Store, i: u64) -> FileRow {
 }
 
 pub fn file_path(s: Store, i: u64) -> str {
-    let f = file_row(s, i)
-    str_at(s, f.path_off.to_u64(), f.path_len.to_u64())
+    let at = s.off_files + i * bloodcg.model.FILE_ROW_BYTES
+    str_at(s, u32_at(s, at).to_u64(), u32_at(s, at + 4u64).to_u64())
 }
 
 pub fn file_symoff(s: Store, i: u64) -> u32 { u32_at(s, s.off_file_symoff + i * 4u64) }
@@ -320,54 +374,210 @@ pub fn sbn_off(s: Store, i: u64) -> u32 { u32_at(s, s.off_sbn_off + i * 4u64) }
 
 pub fn sbn_sym(s: Store, i: u64) -> u32 { u32_at(s, s.off_sbn_sym + i * 4u64) }
 
-pub fn fwd_off(s: Store, i: u64) -> u32 { u32_at(s, s.off_fwd_off + i * 4u64) }
+pub fn fwd_off(s: Store, i: u64) -> u32 { s.m.read_le(s.off_fwd_off + i * s.edge_width, s.edge_width).to_u32() }
 
-pub fn fwd_tgt(s: Store, i: u64) -> u32 { u32_at(s, s.off_fwd_tgt + i * 4u64) }
+pub fn base_fwd_tgt(s: Store, i: u64) -> u32 { s.m.read_le(s.off_fwd_tgt + i * s.node_width, s.node_width).to_u32() }
 
-pub fn fwd_site(s: Store, i: u64) -> u32 { u32_at(s, s.off_fwd_site + i * 4u64) }
+pub fn fwd_site(s: Store, i: u64) -> u32 { s.m.read_le(s.off_fwd_site + i * s.site_width, s.site_width).to_u32() }
 
-pub fn fwd_meta(s: Store, i: u64) -> u8 { u8_at(s, s.off_fwd_meta + i) }
-
-pub fn rev_off(s: Store, i: u64) -> u32 { u32_at(s, s.off_rev_off + i * 4u64) }
-
-pub fn rev_tgt(s: Store, i: u64) -> u32 { u32_at(s, s.off_rev_tgt + i * 4u64) }
-
-pub fn rev_site(s: Store, i: u64) -> u32 { u32_at(s, s.off_rev_site + i * 4u64) }
-
-pub fn rev_meta(s: Store, i: u64) -> u8 { u8_at(s, s.off_rev_meta + i) }
-
-pub fn site_row(s: Store, i: u64) -> SiteRow {
-    let b = s.off_sites + i * bloodcg.model.SITE_ROW_BYTES
-    SiteRow { file: u32_at(s, b), off: u32_at(s, b + 4u64), meta: u32_at(s, b + 8u64) }
+pub fn fwd_meta(s: Store, i: u64) -> u8 {
+    if s.version == 2u32 { return u8_at(s, s.off_fwd_meta + i) }
+    packed_edge_meta(s, fwd_site(s, i))
 }
 
-pub fn site_off(s: Store, i: u64) -> u32 { u32_at(s, s.off_site_off + i * 4u64) }
+pub fn rev_off(s: Store, i: u64) -> u32 { s.m.read_le(s.off_rev_off + i * s.edge_width, s.edge_width).to_u32() }
 
-pub fn site_idx(s: Store, i: u64) -> u32 { u32_at(s, s.off_site_idx + i * 4u64) }
+pub fn rev_tgt(s: Store, i: u64) -> u32 { s.m.read_le(s.off_rev_tgt + i * s.node_width, s.node_width).to_u32() }
+
+pub fn rev_site(s: Store, i: u64) -> u32 { s.m.read_le(s.off_rev_site + i * s.site_width, s.site_width).to_u32() }
+
+pub fn rev_meta(s: Store, i: u64) -> u8 {
+    if s.version == 2u32 { return u8_at(s, s.off_rev_meta + i) }
+    packed_edge_meta(s, rev_site(s, i))
+}
+
+fn packed_edge_meta(s: Store, site: u32) -> u8 {
+    let at = s.off_sites + site.to_u64() * (s.file_width + 7u64) + s.file_width + 4u64
+    let meta = s.m.read_le(at, 3u64).to_u32()
+    bloodcg.model.pack_edge_meta(bloodcg.model.site_kind(meta), bloodcg.model.site_via(meta))
+}
+
+pub struct Adjacent {
+    pub node: u32
+    pub site: u32
+    pub meta: u8
+}
+
+pub struct Adjacency {
+    pub start: u64
+    pub len: u64
+    pub reverse: bool
+    pub rows: Vec<Adjacent>
+}
+
+fn base_edge(s: Store, i: u64, reverse: bool) -> Adjacent {
+    if reverse { return Adjacent { node: rev_tgt(s, i), site: rev_site(s, i), meta: rev_meta(s, i) } }
+    Adjacent { node: base_fwd_tgt(s, i), site: fwd_site(s, i), meta: fwd_meta(s, i) }
+}
+
+pub fn adjacent(s: Store, slice: Adjacency, i: u64) -> Adjacent {
+    if slice.rows.len() == 0u64 { return base_edge(s, slice.start + i, slice.reverse) }
+    slice.rows[i]
+}
+
+pub fn adjacent_meta(s: Store, slice: Adjacency, i: u64) -> u8 {
+    if slice.rows.len() > 0u64 { return adjacent(s, slice, i).meta }
+    if slice.reverse { return rev_meta(s, slice.start + i) }
+    fwd_meta(s, slice.start + i)
+}
+
+pub fn no_edges() -> Adjacency {
+    Adjacency { start: 0u64, len: 0u64, reverse: false, rows: Vec.new<Adjacent>() }
+}
+
+// Import edges precede scanned source sites. Within the latter group the
+// sealed build emits sites in file and source order.
+fn order_key(s: Store, edge: Adjacent) -> u64 {
+    let kind = bloodcg.model.meta_kind(edge.meta)
+    if kind == bloodcg.model.E_IMPORT_BINDING || kind == bloodcg.model.E_REEXPORT {
+        return edge.site.to_u64()
+    }
+    let site = site_row(s, edge.site.to_u64())
+    ((site.file.to_u64() + 1u64) << 32u64) | site.off.to_u64()
+}
+
+pub fn adjacency(s: Store, node: u32, reverse: bool) -> Adjacency {
+    let n = node.to_u64()
+    let start = if reverse { rev_off(s, n) } else { fwd_off(s, n) }
+    let end = if reverse { rev_off(s, n + 1u64) } else { fwd_off(s, n + 1u64) }
+    let changes = Vec.new<Retarget>()
+    let j: u64 = 0u64
+    while j < s.calls.len() {
+        let call = retarget_at(s.calls, j)
+        if (reverse && (call.original == node || call.target == node)) ||
+           (!reverse && call.source == node) { changes.push(call) }
+        j = j + 1u64
+    }
+    let rows = Vec.new<Adjacent>()
+    if changes.len() == 0u64 {
+        return Adjacency { start: start.to_u64(), len: (end - start).to_u64(), reverse: reverse, rows: rows }
+    }
+    let i = start.to_u64()
+    let last: u64 = 0u64
+    let last_site: u32 = 0u32
+    let emitted = false
+    loop {
+        let edge = if i < end.to_u64() { base_edge(s, i, reverse) } else {
+            Adjacent { node: bloodcg.model.NONE, site: bloodcg.model.NONE, meta: 0u8 }
+        }
+        let next = if i < end.to_u64() { order_key(s, edge) } else { 18446744073709551615u64 }
+        let chosen = Adjacent { node: 0u32, site: bloodcg.model.NONE, meta: 0u8 }
+        let best: u64 = next
+        let removed = false
+        j = 0u64
+        while j < changes.len() {
+            let call = retarget_at(changes, j)
+            if call.site == edge.site { removed = true }
+            if call.target != bloodcg.model.NONE && (!reverse || call.target == node) {
+                let delta = Adjacent { node: if reverse { call.source } else { call.target }, site: call.site,
+                    meta: bloodcg.model.pack_edge_meta(bloodcg.model.E_CALLS, bloodcg.model.V_SAME_FILE) }
+                let key = order_key(s, delta)
+                if (!emitted || key > last || (key == last && delta.site > last_site)) &&
+                    (key < best || (key == best && delta.site <= edge.site && delta.site < chosen.site)) {
+                    best = key
+                    chosen = delta
+                }
+            }
+            j = j + 1u64
+        }
+        if chosen.site != bloodcg.model.NONE {
+            last = best
+            last_site = chosen.site
+            rows.push(chosen)
+            emitted = true
+        } else if i < end.to_u64() {
+            if !removed { rows.push(edge) }
+            i = i + 1u64
+        } else { break }
+    }
+    Adjacency { start: 0u64, len: rows.len(), reverse: reverse, rows: rows }
+}
+
+pub fn site_row(s: Store, i: u64) -> SiteRow {
+    if i >= s.n_sites.to_u64() {
+        let j: u64 = 0u64
+        while j < s.calls.len() {
+            let entry = retarget_at(s.calls, j)
+            if entry.site.to_u64() == i {
+                return SiteRow { file: entry.file, off: entry.off, meta: bloodcg.model.pack_site_meta(
+                    bloodcg.model.E_CALLS, bloodcg.model.T_RESOLVED, bloodcg.model.V_SAME_FILE, 1u8) }
+            }
+            j = j + 1u64
+        }
+        return SiteRow { file: 0u32, off: 0u32, meta: 0u32 }
+    }
+    let meta_width = if s.version == 2u32 { 4u64 } else { 3u64 }
+    let b = s.off_sites + i * (s.file_width + 4u64 + meta_width)
+    SiteRow { file: s.m.read_le(b, s.file_width).to_u32(), off: u32_at(s, b + s.file_width),
+        meta: s.m.read_le(b + s.file_width + 4u64, meta_width).to_u32() }
+}
+
+pub fn edge_count(s: Store) -> u64 {
+    let count = s.n_edges.to_u64()
+    let i: u64 = 0u64
+    while i < s.calls.len() {
+        let entry = retarget_at(s.calls, i)
+        if entry.original == bloodcg.model.NONE { count = count + 1u64 }
+        else if entry.target == bloodcg.model.NONE && count > 0u64 { count = count - 1u64 }
+        i = i + 1u64
+    }
+    count
+}
+
+pub fn site_count(s: Store) -> u64 {
+    s.n_sites.to_u64() + edge_count(s) - s.n_edges.to_u64()
+}
+
+pub fn site_off(s: Store, i: u64) -> u32 { s.m.read_le(s.off_site_off + i * s.site_width, s.site_width).to_u32() }
+
+pub fn site_idx(s: Store, i: u64) -> u32 { s.m.read_le(s.off_site_idx + i * s.site_width, s.site_width).to_u32() }
+
+fn hash_hits(s: Store, start: u64, count: u32, q: str) -> Vec<u32> {
+    let out = Vec.new<u32>()
+    let h = bloodcg.index.fnv(q)
+    let needle: [u8; 4] = [h.to_u8(), (h >> 8u32).to_u8(), (h >> 16u32).to_u8(), (h >> 24u32).to_u8()]
+    let end = start + count.to_u64() * 4u64
+    let view = s.m.view_of()
+    if end > view.len { return out }
+    let at = start
+    while at < end {
+        let hit = std.bytes.find(view, at, end, needle)
+        if hit == end { break }
+        if (hit - start) % 4u64 == 0u64 { out.push(((hit - start) / 4u64).to_u32()) }
+        at = hit + 1u64
+    }
+    out
+}
 
 pub fn find_snames(s: Store, q: str) -> Vec<u32> {
-    let out: Vec<u32> = Vec.new<u32>()
-    let h = bloodcg.index.fnv(q)
-    let n = s.n_snames.to_u64()
+    let out = Vec.new<u32>()
+    let hits = hash_hits(s, s.off_sname_hash, s.n_snames, q)
     let i: u64 = 0u64
-    while i < n {
-        if sname_hash(s, i) == h {
-            if sname_str(s, i) == q { out.push(i.to_u32()) }
-        }
+    while i < hits.len() {
+        let id = hits[i]
+        if sname_str(s, id.to_u64()) == q { out.push(id) }
         i = i + 1u64
     }
     out
 }
 
 pub fn find_names(s: Store, q: str) -> Vec<u32> {
-    let out: Vec<u32> = Vec.new<u32>()
-    let h = bloodcg.index.fnv(q)
-    let n = s.n_names.to_u64()
+    let out = Vec.new<u32>()
+    let hits = hash_hits(s, s.off_name_hash, s.n_names, q)
     let i: u64 = 0u64
-    while i < n {
-        if name_hash(s, i) == h {
-            if name_str(s, i) == q { out.push(i.to_u32()) }
-        }
+    while i < hits.len() {
+        let id = hits[i]
+        if name_str(s, id.to_u64()) == q { out.push(id) }
         i = i + 1u64
     }
     out
@@ -418,4 +628,128 @@ pub fn enclosing_sym(s: Store, file: u32, off: u32) -> u32 {
 
 pub fn close(move s: Store) fails { std.os.Errno } {
     s.m.close()?
+}
+
+// A metadata update contains the immutable image's footer, file records, and
+// a checksum. It can change freshness metadata without changing the graph.
+pub const UPDATE_LIMIT: u64 = 256u64
+
+pub fn update_at(updates: Vec<FileUpdate>, i: u64) -> FileUpdate {
+    updates.get_cloned(i).unwrap_or(FileUpdate { file: 0u64, size: 0u64, hash: [0u8; 16] })
+}
+
+fn update_u64(bytes: [u8], at: u64) -> u64 {
+    let result: u64 = 0u64
+    let i: u64 = 0u64
+    while i < 8u64 {
+        result = result | (bytes[at + i].to_u64() << (8u64 * i))
+        i = i + 1u64
+    }
+    result
+}
+
+fn load_updates(path: str, base: [u8], files: u64, syms: u64, sites: u64) -> Delta needs { std.sys.Fs } {
+    let side = "${path}.meta"
+    let hint = try { std.sys.Fs.lstat(side)?.len } catch { std.sys.IoError { .. } => 0u64 }
+    let rows = Delta { files: Vec.new<FileUpdate>(), calls: Vec.new<Retarget>() }
+    if hint < 96u64 || hint > (UPDATE_LIMIT + 2u64) * 32u64 { return rows }
+    let data: Vec<u8> = try { std.sys.Fs.read(side)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
+    let size = data.len()
+    if size < 96u64 || size > (UPDATE_LIMIT + 2u64) * 32u64 || size % 32u64 != 0u64 { return rows }
+    let bytes = data.view_of()
+    if !std.bytes.eq(bytes[0u64..32u64], base) { return rows }
+    let end = size - 32u64
+    let seal = std.hash.blake3(bytes[0u64..end])
+    if !std.bytes.eq(seal, bytes[end..size]) { return rows }
+    let at: u64 = 32u64
+    while at < end {
+        let file = update_u64(bytes, at)
+        if file >= RETARGET_TAG {
+            let site = file - RETARGET_TAG
+            let source = std.bytes.load_u32_le(bytes, at + 8u64)
+            let original = std.bytes.load_u32_le(bytes, at + 12u64)
+            let target = std.bytes.load_u32_le(bytes, at + 16u64)
+            let nodes = files + syms
+            let src_file = std.bytes.load_u32_le(bytes, at + 20u64)
+            let off = std.bytes.load_u32_le(bytes, at + 24u64)
+            let add = original == bloodcg.model.NONE
+            if site >= bloodcg.model.NONE.to_u64() || source.to_u64() >= nodes ||
+                (add && (site < sites || src_file.to_u64() >= files || target == bloodcg.model.NONE)) ||
+                (!add && (site >= sites || original.to_u64() >= nodes)) ||
+                (target != bloodcg.model.NONE && target.to_u64() >= nodes) {
+                return Delta { files: Vec.new<FileUpdate>(), calls: Vec.new<Retarget>() }
+            }
+            rows.calls.push(Retarget { site: site.to_u32(), source: source, original: original, target: target, file: src_file, off: off })
+            at = at + 32u64
+            continue
+        }
+        if file >= files { return Delta { files: Vec.new<FileUpdate>(), calls: Vec.new<Retarget>() } }
+        let hash: [u8; 16] = [0u8; 16]
+        let i: u64 = 0u64
+        while i < 16u64 {
+            hash[i] = bytes[at + 16u64 + i]
+            i = i + 1u64
+        }
+        rows.files.push(FileUpdate { file: file, size: update_u64(bytes, at + 8u64), hash: hash })
+        at = at + 32u64
+    }
+    rows
+}
+
+const RETARGET_TAG: u64 = 9223372036854775808u64
+
+pub fn retarget_at(calls: Vec<Retarget>, i: u64) -> Retarget {
+    calls.get_cloned(i).unwrap_or(Retarget { site: bloodcg.model.NONE, source: 0u32, original: 0u32, target: 0u32, file: 0u32, off: 0u32 })
+}
+
+fn push_retarget(mut data: std.bytes.Bytes, call: Retarget) {
+    data.push_u64_le(RETARGET_TAG + call.site.to_u64())
+    data.push_u32_le(call.source)
+    data.push_u32_le(call.original)
+    data.push_u32_le(call.target)
+    data.push_u32_le(call.file)
+    data.push_u32_le(call.off)
+    data.push_u32_le(0u32)
+}
+
+pub fn write_update(s: Store, path: str, change: FileUpdate, calls: Vec<Retarget>) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let data = std.bytes.Bytes.with_capacity((s.updates.len() + 3u64) * 32u64)
+    data.push_bytes(s.m.view_of()[s.image_len - 32u64..s.image_len])
+    let i: u64 = 0u64
+    let kept: u64 = 0u64
+    while i < s.updates.len() {
+        let row = update_at(s.updates, i)
+        if row.file != change.file {
+            data.push_u64_le(row.file)
+            data.push_u64_le(row.size)
+            data.push_bytes(row.hash)
+            kept = kept + 1u64
+        }
+        i = i + 1u64
+    }
+    let j: u64 = 0u64
+    while j < s.calls.len() {
+        let call = retarget_at(s.calls, j)
+        let k: u64 = 0u64
+        while k < calls.len() && retarget_at(calls, k).site != call.site { k = k + 1u64 }
+        if k == calls.len() {
+            push_retarget(mut data, call)
+            kept = kept + 1u64
+        }
+        j = j + 1u64
+    }
+    if kept + calls.len() >= UPDATE_LIMIT { return false }
+    j = 0u64
+    while j < calls.len() {
+        let call = retarget_at(calls, j)
+        if call.target != call.original { push_retarget(mut data, call) }
+        j = j + 1u64
+    }
+    data.push_u64_le(change.file)
+    data.push_u64_le(change.size)
+    data.push_bytes(change.hash)
+    let seal = std.hash.blake3(data.view_of())
+    data.push_bytes(seal)
+    std.sys.Fs.write_atomic("${path}.meta", data.view_of())?
+    true
 }

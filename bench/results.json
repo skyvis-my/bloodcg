@@ -1,0 +1,494 @@
+{
+ "binary": "/tmp/bloodcg-bench-bin",
+ "synthetic": {
+  "attribution": {
+   "accuracy": 0.8888888888888888,
+   "examples": [
+    {
+     "enclosing": "get",
+     "file": "f_blood_impl.blood",
+     "off": 117,
+     "src": ""
+    },
+    {
+     "enclosing": "inner",
+     "file": "f_blood_locals.blood",
+     "off": 323,
+     "src": "nested"
+    }
+   ],
+   "in_body_sites": 18,
+   "to_enclosing": 16,
+   "to_file": 0,
+   "to_other_symbol": 2
+  },
+  "corpus": "synthetic",
+  "edge_calls": {
+   "by_tier": {
+    "resolved": {
+     "matched_gt": 15,
+     "pred": 15
+    }
+   },
+   "f1": 0.8108108108108109,
+   "gt": 22,
+   "missed_gt": [
+    {
+     "callee": "Counter.get",
+     "enclosing": "Counter.bump",
+     "file": "f_blood_impl.blood",
+     "member": false,
+     "note": null,
+     "off": 168
+    },
+    {
+     "callee": "inner",
+     "enclosing": "nested",
+     "file": "f_blood_locals.blood",
+     "member": false,
+     "note": null,
+     "off": 354
+    },
+    {
+     "callee": "mem_target",
+     "enclosing": "mem_caller",
+     "file": "f_js_member.js",
+     "member": true,
+     "note": "member call whose member name is a declared symbol",
+     "off": 131
+    },
+    {
+     "callee": "mem_other",
+     "enclosing": "mem_caller",
+     "file": "f_js_member.js",
+     "member": true,
+     "note": "chained member call",
+     "off": 151
+    },
+    {
+     "callee": "generic",
+     "enclosing": "gencaller",
+     "file": "f_ts_params.ts",
+     "member": false,
+     "note": "generic call site f<T>(x)",
+     "off": 372
+    },
+    {
+     "callee": "tpl_helper",
+     "enclosing": "tpl",
+     "file": "f_ts_template.ts",
+     "member": false,
+     "note": null,
+     "off": 182
+    },
+    {
+     "callee": "tpl_other",
+     "enclosing": "tpl",
+     "file": "f_ts_template.ts",
+     "member": false,
+     "note": null,
+     "off": 201
+    }
+   ],
+   "precision": 1.0,
+   "pred": 15,
+   "recall": 0.6818181818181818,
+   "tp": 15,
+   "unmatched_examples": []
+  },
+  "files": 17,
+  "fqn_collisions": {
+   "colliding_dotted_names": 2,
+   "colliding_stored_names": 5,
+   "fqns_in_collisions": 10,
+   "fqns_in_dotted_collisions": 4,
+   "stored_names_seen": 25,
+   "worst": [
+    {
+     "distinct_fqns": 2,
+     "examples": [
+      "synth.basic.Point",
+      "synth.basic.Point.get"
+     ],
+     "stored": "Point"
+    },
+    {
+     "distinct_fqns": 2,
+     "examples": [
+      "pkg.alpha.Foo.bar",
+      "pkg.beta.Foo.bar"
+     ],
+     "stored": "Foo.bar"
+    },
+    {
+     "distinct_fqns": 2,
+     "examples": [
+      "pkg.alpha.Foo.get",
+      "pkg.beta.Foo.get"
+     ],
+     "stored": "Foo"
+    },
+    {
+     "distinct_fqns": 2,
+     "examples": [
+      "pkg.alpha.Foo.keep",
+      "pkg.beta.Foo.keep"
+     ],
+     "stored": "Foo.keep"
+    },
+    {
+     "distinct_fqns": 2,
+     "examples": [
+      "synth.locals.inner",
+      "synth.locals.nested"
+     ],
+     "stored": "nested"
+    }
+   ]
+  },
+  "fqn_round_trip": {
+   "fqns": 31,
+   "missing": [
+    {
+     "count": 2,
+     "example_file": "f_blood_impl.blood",
+     "fqn": "synth.impl.Counter"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_basic.blood",
+     "fqn": "synth.basic.Point"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_basic.blood",
+     "fqn": "synth.basic.Point.get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_basic.blood",
+     "fqn": "synth.basic.Point.set"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_basic.blood",
+     "fqn": "synth.basic.Point.norm"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_basic.blood",
+     "fqn": "synth.basic.helper"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_basic.blood",
+     "fqn": "synth.basic.norm2"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_basic.blood",
+     "fqn": "synth.basic.with_clauses"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_collide_a.blood",
+     "fqn": "pkg.alpha.Foo.bar"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_collide_a.blood",
+     "fqn": "pkg.alpha.Foo.get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_collide_a.blood",
+     "fqn": "pkg.alpha.Foo.keep"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_collide_b.blood",
+     "fqn": "pkg.beta.Foo.bar"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_collide_b.blood",
+     "fqn": "pkg.beta.Foo.get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_collide_b.blood",
+     "fqn": "pkg.beta.Foo.keep"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_impl.blood",
+     "fqn": "synth.impl.get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_impl.blood",
+     "fqn": "synth.impl.bump"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_impl.blood",
+     "fqn": "synth.impl.UseCounter"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_locals.blood",
+     "fqn": "synth.locals.many_locals"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_locals.blood",
+     "fqn": "synth.locals.leaf"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_locals.blood",
+     "fqn": "synth.locals.nested"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_locals.blood",
+     "fqn": "synth.locals.inner"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_ns_a.blood",
+     "fqn": "synth.shared.shared_helper"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_ns_a.blood",
+     "fqn": "synth.shared.shared_other"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_ns_b.blood",
+     "fqn": "synth.shared.shared_caller"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_ns_b.blood",
+     "fqn": "synth.shared.shared_caller2"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_qualified.blood",
+     "fqn": "synth.qual.Widget.build"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_qualified.blood",
+     "fqn": "synth.qual.Widget.get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_qualified.blood",
+     "fqn": "synth.qual.Widget.set"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_qualified.blood",
+     "fqn": "synth.qual.synth.qual.Widget.build2"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_qualified.blood",
+     "fqn": "synth.qual.Widget.teardown"
+    }
+   ],
+   "missing_distinct": 30,
+   "queryable": 0,
+   "round_trip": 0.0
+  },
+  "gt_gap_symbols": 3,
+  "gt_symbols": 68,
+  "index": {
+   "bytes": 9152,
+   "csr_problems": [],
+   "edges": 22,
+   "files": 17,
+   "layout_mismatches": [],
+   "names": 64,
+   "sites": 22,
+   "snames": 63,
+   "symbols": 70
+  },
+  "known_gaps": {
+   "declared": [
+    {
+     "detail": "test \"...\" {} must not be indexed as a declaration",
+     "feature": "blood-test-block",
+     "file": "f_blood_basic.blood"
+    },
+    {
+     "detail": "JSX elements and calls inside JSX attributes are a known gap",
+     "feature": "jsx",
+     "file": "f_tsx_jsx.tsx"
+    },
+    {
+     "detail": "decorators on classes and methods are a known gap",
+     "feature": "decorator",
+     "file": "f_ts_decorators.ts"
+    }
+   ],
+   "symbols": [
+    {
+     "file": "f_tsx_jsx.tsx",
+     "gap": "jsx",
+     "name": "JsxComp"
+    },
+    {
+     "file": "f_ts_decorators.ts",
+     "gap": "decorator",
+     "name": "method"
+    },
+    {
+     "file": "f_ts_decorators.ts",
+     "gap": "decorator",
+     "name": "Decorated"
+    }
+   ]
+  },
+  "local_leakage": {
+   "examples": [
+    {
+     "file": "f_blood_basic.blood",
+     "kind": "let",
+     "name": "inner",
+     "off": 501,
+     "sym_start": 497
+    }
+   ],
+   "indexed_as_symbols": 1,
+   "leak_rate": 0.1,
+   "locals": 10
+  },
+  "name_coverage": {
+   "declarations": 71,
+   "global_coverage": 0.9295774647887324,
+   "global_covered": 66,
+   "missing": [
+    {
+     "count": 2,
+     "example_file": "f_blood_collide_a.blood",
+     "name": "Foo.get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_basic.blood",
+     "name": "Point.get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_impl.blood",
+     "name": "get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_locals.blood",
+     "name": "inner"
+    },
+    {
+     "count": 1,
+     "example_file": "f_blood_qualified.blood",
+     "name": "Widget.get"
+    },
+    {
+     "count": 1,
+     "example_file": "f_ts_decorators.ts",
+     "name": "method"
+    }
+   ],
+   "missing_distinct": 6,
+   "missing_total": 7,
+   "same_file_coverage": 0.9014084507042254,
+   "same_file_covered": 64
+  },
+  "name_integrity": {
+   "declarations": 71,
+   "exact": 64,
+   "exact_rate": 0.9014084507042254,
+   "missing": 0,
+   "other": 2,
+   "other_pairs": [
+    {
+     "count": 1,
+     "declared": "inner",
+     "example_file": "f_blood_locals.blood",
+     "stored": "nested"
+    },
+    {
+     "count": 1,
+     "declared": "method",
+     "example_file": "f_ts_decorators.ts",
+     "stored": "Decorated"
+    }
+   ],
+   "truncated": 5,
+   "truncated_distinct": 4,
+   "truncated_pairs": [
+    {
+     "count": 2,
+     "declared": "Foo.get",
+     "example_file": "f_blood_collide_a.blood",
+     "stored": "Foo"
+    },
+    {
+     "count": 1,
+     "declared": "Point.get",
+     "example_file": "f_blood_basic.blood",
+     "stored": "Point"
+    },
+    {
+     "count": 1,
+     "declared": "get",
+     "example_file": "f_blood_impl.blood",
+     "stored": ""
+    },
+    {
+     "count": 1,
+     "declared": "Widget.get",
+     "example_file": "f_blood_qualified.blood",
+     "stored": "Widget"
+    }
+   ]
+  },
+  "oracle_selfcheck": {
+   "agree": 71,
+   "gt": 71,
+   "gt_only": [],
+   "scan": 71,
+   "scan_only": []
+  },
+  "span_validity": {
+   "empty_names": 1,
+   "examples": [],
+   "invalid": 0,
+   "reasons": {},
+   "symbols": 70,
+   "valid": 70,
+   "validity": 1.0
+  },
+  "symbol_name_kind": {
+   "f1": 0.8985507246376812,
+   "gt": 68,
+   "precision": 0.8857142857142857,
+   "pred": 70,
+   "recall": 0.9117647058823529,
+   "tp": 62
+  },
+  "symbol_span": {
+   "f1": 0.9710144927536232,
+   "gt": 68,
+   "precision": 0.9571428571428572,
+   "pred": 70,
+   "recall": 0.9852941176470589,
+   "tp": 67
+  }
+ },
+ "work": "/tmp/bloodcg-bench-work"
+}

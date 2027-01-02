@@ -36,6 +36,9 @@ pub struct SiteRow {
 }
 
 pub struct Report {
+    pub bytes_written: u64
+    pub facts_reused: u64
+    pub facts_scanned: u64
     pub files: u64
     pub syms: u64
     pub edges: u64
@@ -163,7 +166,7 @@ pub fn resolve_spec(base_dir: str, spec: str) -> str {
     let out: str = ""
     let k: u64 = 0u64
     while k < stack.len() {
-        out.push("/")
+        if k > 0u64 || base_dir.starts_with("/") { out.push("/") }
         out.push(stack[k])
         k = k + 1u64
     }

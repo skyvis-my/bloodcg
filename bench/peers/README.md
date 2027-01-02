@@ -1,0 +1,85 @@
+# BloodCG peer benchmark · 2 January 2027
+
+## Latest five-run comparison
+
+Current results.json reports 6.62 ms for BloodCG and 246.50 ms for CodeGraph 1.6.0 on the 100-file fixture. Both recovered 192/192 caller pairs with zero extras. The nine module tools each matched 192/192 imports. These construction timings exclude dispatch analysis and query time. See ../dispatch/peer.json for the separate dynamic caller comparison.
+
+## Historical rerun after resolver and module graph changes
+
+BloodCG recovered all 192 function pairs and all 192 import pairs for both absolute and dot roots. No extra pairs. CodeGraph returned the same function pairs. The new absolute-root index is 37,406 bytes, up from 28,002 bytes. It includes the recovered calls and bindings plus a sealed MOD1 module section. The five build times were 7.07, 7.42, 11.15, 7.32 and 9.48 ms. The two runs were separate and do not establish a speedup.
+
+| Tool | Median ms | Measured result |
+|---|---:|---|
+| BloodCG | 7.42 | 192 calls, 192 imports |
+| CodeGraph | 296.26 | 192 calls |
+| @vercel/nft | 74.67 | 192 imports |
+| dependency-cruiser | 240.59 | 192 imports |
+| dependency-tree | 213.97 | 192 imports |
+| dpdm | 94.55 | 192 imports |
+| esbuild | 54.21 | 192 imports |
+| madge | 205.70 | 192 imports |
+| skott | 458.88 | 192 imports |
+| ts-morph | 175.01 | 192 imports |
+| typescript | 149.21 | 192 imports |
+
+The compiler oracle checks four JS emit specifiers against TypeScript NodeNext resolution. The regression fixture covers renamed re-exports, a conflicting export, three root spellings, a cycle, forward and reverse traversal, missing and ambiguous dependencies, and paged CLI/MCP agreement. The benchmark measures construction only. Graph export, caller verification and MCP tests are outside the timed region.
+
+Run from the project root after installing the locked dependencies in bench/peers or copying the oracle to the scratch peers directory.
+
+```sh
+python3 bench/peers/regression.py "$work/bloodcg"
+node "$work/peers/typescript-oracle.mjs" "$work/bloodcg"
+```
+
+## Original baseline (baseline.json)
+
+Five shuffled fresh-process runs per tool on macOS arm64, Node 25.9.0, Blood 0.0.30 #76630ce8. Each run writes a fresh flat fixture outside the timed region. Each of 100 JS files defines one function. Function i imports and calls i+1 directly and i+7 under a local alias when present. Each import therefore has one corresponding call. Input is static ESM, with no cycles, real-world package layout, dynamic dispatch or type-only imports.
+
+| Symbol index | Median build | Direct callers | Renamed callers | Extra pairs |
+|---|---:|---:|---:|---:|
+| BloodCG absolute root | 10.00 ms | 99/99 | 0/93 | 0 |
+| BloodCG dot root | untimed | 0/99 | 0/93 | 0 |
+| [CodeGraph](https://github.com/colbymchenry/codegraph) 1.6.0 | 294.33 ms | 99/99 | 93/93 | 0 |
+
+Queried all 100 targets after the first build, outside timing. Compared unique function-name pairs, excluding CodeGraph file references. Each target has at most two callers. BloodCG reports 198 total edges with an absolute root, including non-call edges. Rebuilding with dot retains 100 symbols but reports zero edges. A separate two-file run also reproduced the root difference. These times include startup and index persistence. The faster index omits work and cannot support an equivalent-speed claim.
+
+## Module graphs
+
+Nine tools returned the exact 100 files by count and 192 directed import pairs with zero extras in all five trials. Node startup, library load, traversal and normalized JSON output are timed together. The adapters use different APIs and perform different amounts of work. No disk index required. The TypeScript APIs share compiler lineage. This is a relevance shortlist covering agent queries, dependency analysis, build graphs and compiler resolution, without a popularity ranking.
+
+| Peer | Version | Median ms | Experiment to bring to BloodCG |
+|---|---|---:|---|
+| [esbuild](https://github.com/evanw/esbuild) | 0.28.2 | 58.37 | Export a machine-readable file adjacency list to test resolution separately from calls. |
+| [Node File Trace](https://github.com/vercel/nft) | 1.11.23 | 81.82 | Retain parent and resolution reason. Test conditional exports with separate import and require targets. |
+| [dpdm](https://github.com/acrazing/dpdm) | 5.0.0 | 91.34 | Preserve request, resolved ID and import kind. Test a cycle closed by a dynamic import. |
+| [TypeScript](https://github.com/microsoft/TypeScript) | 5.9.3 | 151.46 | Use compiler resolution as an oracle for .js specifiers targeting .ts sources. |
+| [ts-morph](https://github.com/dsherret/ts-morph) | 29.1.1 | 182.50 | Compare local bindings with exported declarations through a renamed re-export. |
+| [dependency-tree](https://github.com/dependents/node-dependency-tree) | 12.0.1 | 215.31 | Report unresolved requests separately from intentionally excluded external packages. |
+| [Madge](https://github.com/pahen/madge) | 8.0.0 | 221.06 | Check reverse file dependencies even when no function call exists. |
+| [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | 17.4.3 | 237.92 | Run a forbidden dependency rule over exported file edges, including a side-effect-only import. |
+| [Skott](https://github.com/antoine-coulon/skott) | 0.35.12 | 460.80 | Return a bounded cycle witness for a three-file loop with an unrelated branch. |
+
+## Original recommendations
+
+1. Canonicalize the root once before walking. src/main.blood lines 123–127 pass the argument through. src/index.blood lines 141–167 prepend slashes when rebuilding a specifier, while src/build.blood lines 504–507 look it up against walked paths. Require identical caller pairs for dot, absolute and nested relative roots. Compare pairs independently of the alias fix.
+2. Preserve both names and their spans. src/extract.blood lines 744–747 replace the original name on encountering an alias. Resolve the exported name in the target and bind the local spelling at the call site in src/build.blood. Require all 93 renamed pairs and keep all 99 direct pairs. Add a negative control where the target also exports an unrelated function with the alias spelling.
+3. Add unresolved counts by reason and a bounded example to CLI and MCP. A missing module, excluded package and ambiguous re-export should yield distinct reasons. Require identical counts across pagination and enforce the existing byte budget.
+4. Add file graph export before traversal features. Compare exact source-target pairs against the fixture oracle, then add barrel, cycle and mixed JS/TS fixtures. Measure again on real repositories before choosing a performance target.
+
+Twenty Qoder CLI Efficient review scopes covered resolution and query behavior for each peer. Seven scopes were rerun after package documentation became available. reviews.json records the accepted runs. Suggestions are hypotheses except where measured. A proposed missing directory fallback was discarded because src/build.blood already includes /index.js. The original review preceded implementation.
+
+## Reproduce from the project root
+
+Use codegraph 1.6.0 on PATH and the toolchain above.
+
+```sh
+work=$(mktemp -d)
+blood build -o "$work/bloodcg"
+cp -R bench/peers "$work/peers"
+cd "$work/peers"
+npm ci --ignore-scripts
+python3 run.py "$work/bloodcg"
+python3 score.py
+```
+
+The lockfile pins the nine JS packages. TypeScript 5.9.3 was selected because the installed Skott parser failed to load with TypeScript 7.1.2. results.json retains individual timings, graph differences and all caller responses after normalization. Timing varies with machine load and OS caches.

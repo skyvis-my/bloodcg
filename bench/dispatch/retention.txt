@@ -1,0 +1,2 @@
+plain mask 0 sites 0 edges 0
+unrelated bind mask 16 sites 1 edges 0

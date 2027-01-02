@@ -1,0 +1,23 @@
+namespace synth.locals
+
+pub fn many_locals() -> u32 {
+    let la = 1
+    let lb = 1
+    let lc = 1
+    let ld = 1
+    let mut le = 2
+    return leaf(la)
+}
+
+pub fn leaf(a: u32) -> u32 {
+    return a
+}
+
+pub fn nested() -> u32 {
+    let outer_local = 1
+    fn inner(a: u32) -> u32 {
+        let inner_local = a
+        return leaf(inner_local)
+}
+    return inner(outer_local)
+}

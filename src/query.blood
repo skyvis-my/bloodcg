@@ -429,9 +429,8 @@ fn file_fresh(s: bloodcg.store.Store, fi: u32) -> bool needs { std.sys.Fs } fail
     true
 }
 
-fn resolve_targets(s: bloodcg.store.Store, name: str) -> Vec<u32> {
+fn resolve_targets(s: bloodcg.store.Store, name: str, sids: Vec<u32>) -> Vec<u32> {
     let out: Vec<u32> = Vec.new<u32>()
-    let sids = bloodcg.store.find_snames(s, name)
     let i: u64 = 0u64
     while i < sids.len() {
         let syms = bloodcg.store.syms_of_sname(s, sids[i])
@@ -501,7 +500,7 @@ fn envelope(s: bloodcg.store.Store, op: str, name: str, kinds: str, p: Page, bri
         out.push(" files / ")
         std.text.push_u64(mut out, s.n_syms.to_u64())
         out.push(" symbols / ")
-        std.text.push_u64(mut out, s.n_edges.to_u64())
+        std.text.push_u64(mut out, bloodcg.store.edge_count(s))
         out.push(" edges\n")
     }
     out.push("edge_kinds=")
@@ -668,6 +667,7 @@ fn refusal(s: bloodcg.store.Store, e: Echo, prose: str) -> str {
 }
 
 pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
+    if module_op(o.op) { return modules(s, o) }
     let name_echo = clip(o.name, NAME_ECHO_MAX)
     let kinds_echo = clip(o.kinds, KINDS_ECHO_MAX)
     let limit = if o.limit < 1u64 { 1u64 } else { o.limit }
@@ -704,7 +704,8 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
         return refusal(s, Echo { op: o.op.clone(), name: name_echo, kinds: kinds_echo, brief: o.brief }, g)
     }
 
-    let targets = resolve_targets(s, o.name)
+    let sids = bloodcg.store.find_snames(s, o.name)
+    let targets = resolve_targets(s, o.name, sids)
     if targets.len() == 0u64 {
         let nf: str = ""
         nf.push("not found: ")
@@ -740,7 +741,6 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
     let unresolved: u64 = 0u64
     let shown_sites: Vec<u32> = Vec.new<u32>()
     let cand_total: u64 = 0u64
-    let sids = bloodcg.store.find_snames(s, o.name)
     let ci2: u64 = 0u64
     while ci2 < sids.len() {
         cand_total = cand_total + (bloodcg.store.sbn_off(s, sids[ci2].to_u64() + 1u64).to_u64() - bloodcg.store.sbn_off(s, sids[ci2].to_u64()).to_u64())
@@ -777,12 +777,10 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
         let i: u64 = 0u64
         while i < targets.len() {
             let node = targets[i]
-            let a = bloodcg.store.rev_off(s, node.to_u64()).to_u64()
-            let b = bloodcg.store.rev_off(s, node.to_u64() + 1u64).to_u64()
-            let fa = bloodcg.store.fwd_off(s, node.to_u64()).to_u64()
-            let fb = bloodcg.store.fwd_off(s, node.to_u64() + 1u64).to_u64()
-            let nb: u64 = if want_rev { b - a } else { 0u64 }
-            let nf: u64 = if want_fwd { fb - fa } else { 0u64 }
+            let reverse = if want_rev { bloodcg.store.adjacency(s, node, true) } else { bloodcg.store.no_edges() }
+            let forward = if want_fwd { bloodcg.store.adjacency(s, node, false) } else { bloodcg.store.no_edges() }
+            let nb = reverse.len
+            let nf: u64 = forward.len
             if nb + nf > max_slots { max_slots = nb + nf }
             let cut: u64 = 0u64
             if i < start_a {
@@ -792,7 +790,7 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
             }
             let k: u64 = 0u64
             while k < nb {
-                if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.rev_meta(s, a + k))) {
+                if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.adjacent_meta(s, reverse, k))) {
                     total = total + 1u64
                     if k < cut { before = before + 1u64 }
                 } else {
@@ -802,10 +800,10 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
             }
             let k2: u64 = 0u64
             while k2 < nf {
-                if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.fwd_meta(s, fa + k2))) {
+                if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.adjacent_meta(s, forward, k2))) {
                     // A self-edge already sits in this node's rev list. Counting it here as
                     // well would make total exceed the rows the query can actually deliver.
-                    if !(want_rev && (bloodcg.store.fwd_tgt(s, fa + k2) == node)) {
+                    if !(want_rev && (bloodcg.store.adjacent(s, forward, k2).node == node)) {
                         total = total + 1u64
                         if nb + k2 < cut { before = before + 1u64 }
                     }
@@ -862,16 +860,14 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
         let si3: u64 = 0u64
         while si3 < targets.len() {
             let nd = targets[si3]
-            let ra = bloodcg.store.rev_off(s, nd.to_u64()).to_u64()
-            let rb = bloodcg.store.rev_off(s, nd.to_u64() + 1u64).to_u64()
-            let fa2 = bloodcg.store.fwd_off(s, nd.to_u64()).to_u64()
-            let fb2 = bloodcg.store.fwd_off(s, nd.to_u64() + 1u64).to_u64()
             if want_rev {
+                let reverse = bloodcg.store.adjacency(s, nd, true)
                 let k3: u64 = 0u64
-                while k3 < rb - ra {
-                    let m3 = bloodcg.store.rev_meta(s, ra + k3)
+                while k3 < reverse.len {
+                    let edge = bloodcg.store.adjacent(s, reverse, k3)
+                    let m3 = edge.meta
                     if kind_wanted(padded, bloodcg.model.meta_kind(m3)) {
-                        let st3 = bloodcg.store.rev_site(s, ra + k3)
+                        let st3 = edge.site
                         let sr3 = bloodcg.store.site_row(s, st3.to_u64())
                         named.insert(sr3.file)
                         let key3 = edge_key(m3, sr3.meta, if dedup { 1u8 } else { 0u8 })
@@ -883,14 +879,16 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
                 }
             }
             if want_fwd {
+                let forward = bloodcg.store.adjacency(s, nd, false)
                 let k4: u64 = 0u64
-                while k4 < fb2 - fa2 {
-                    let m4 = bloodcg.store.fwd_meta(s, fa2 + k4)
-                    if kind_wanted(padded, bloodcg.model.meta_kind(m4)) && !(want_rev && (bloodcg.store.fwd_tgt(s, fa2 + k4) == nd)) {
-                        let st4 = bloodcg.store.fwd_site(s, fa2 + k4)
+                while k4 < forward.len {
+                    let edge = bloodcg.store.adjacent(s, forward, k4)
+                    let m4 = edge.meta
+                    if kind_wanted(padded, bloodcg.model.meta_kind(m4)) && !(want_rev && (edge.node == nd)) {
+                        let st4 = edge.site
                         let sr4 = bloodcg.store.site_row(s, st4.to_u64())
                         named.insert(sr4.file)
-                        named.insert(node_file(s, bloodcg.store.fwd_tgt(s, fa2 + k4)))
+                        named.insert(node_file(s, edge.node))
                         let key4 = edge_key(m4, sr4.meta, if dedup { 2u8 } else { 0u8 })
                         let c4 = shapes.lookup(key4)
                         let v4: u32 = c4.unwrap_or(0u32) + 1u32
@@ -982,22 +980,21 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
         while i < targets.len() {
             if stop { break }
             let node = targets[i]
-            let a = bloodcg.store.rev_off(s, node.to_u64()).to_u64()
-            let b = bloodcg.store.rev_off(s, node.to_u64() + 1u64).to_u64()
-            let fa = bloodcg.store.fwd_off(s, node.to_u64()).to_u64()
-            let fb = bloodcg.store.fwd_off(s, node.to_u64() + 1u64).to_u64()
-            let nb: u64 = if want_rev { b - a } else { 0u64 }
-            let nf: u64 = if want_fwd { fb - fa } else { 0u64 }
+            let reverse = if want_rev { bloodcg.store.adjacency(s, node, true) } else { bloodcg.store.no_edges() }
+            let forward = if want_fwd { bloodcg.store.adjacency(s, node, false) } else { bloodcg.store.no_edges() }
+            let nb = reverse.len
+            let nf: u64 = forward.len
             let skip: u64 = 0u64
             if i == start_a { skip = start_b }
             if skip < nb {
                 let k: u64 = skip
                 while k < nb {
                     if stop { break }
-                    if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.rev_meta(s, a + k))) {
-                        let src = bloodcg.store.rev_tgt(s, a + k)
-                        let site = bloodcg.store.rev_site(s, a + k)
-                        let meta = bloodcg.store.rev_meta(s, a + k)
+                    let edge = bloodcg.store.adjacent(s, reverse, k)
+                    if kind_wanted(padded, bloodcg.model.meta_kind(edge.meta)) {
+                        let src = edge.node
+                        let site = edge.site
+                        let meta = edge.meta
                         let snap_n = ids.len()
                         let snap_b = lg_bytes
                         let ro = edge_row(s, src, node, site, meta, if dedup { 1u8 } else { 0u8 }, dict, pre, mut ids)
@@ -1031,10 +1028,10 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
                 if skip > nb { k2 = skip - nb }
                 while k2 < nf {
                     if stop { break }
-                    if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.fwd_meta(s, fa + k2))) && !(want_rev && (bloodcg.store.fwd_tgt(s, fa + k2) == node)) {
-                        let tgt = bloodcg.store.fwd_tgt(s, fa + k2)
-                        let site2 = bloodcg.store.fwd_site(s, fa + k2)
-                        let meta2 = bloodcg.store.fwd_meta(s, fa + k2)
+                    if kind_wanted(padded, bloodcg.model.meta_kind(bloodcg.store.adjacent_meta(s, forward, k2))) && !(want_rev && (bloodcg.store.adjacent(s, forward, k2).node == node)) {
+                        let tgt = bloodcg.store.adjacent(s, forward, k2).node
+                        let site2 = bloodcg.store.adjacent(s, forward, k2).site
+                        let meta2 = bloodcg.store.adjacent_meta(s, forward, k2)
                         let snap_n2 = ids.len()
                         let snap_b2 = lg_bytes
                         let ro2 = edge_row(s, node, tgt, site2, meta2, if dedup { 2u8 } else { 0u8 }, dict, pre, mut ids)
@@ -1258,9 +1255,9 @@ pub fn stats(s: bloodcg.store.Store, selfcheck: bool) -> str {
     out.push(" symbols=")
     std.text.push_u64(mut out, s.n_syms.to_u64())
     out.push(" edges=")
-    std.text.push_u64(mut out, s.n_edges.to_u64())
+    std.text.push_u64(mut out, bloodcg.store.edge_count(s))
     out.push(" sites=")
-    std.text.push_u64(mut out, s.n_sites.to_u64())
+    std.text.push_u64(mut out, bloodcg.store.site_count(s))
     out.push(" names=")
     std.text.push_u64(mut out, s.n_names.to_u64())
     out.push(" snames=")
@@ -1274,7 +1271,7 @@ pub fn stats(s: bloodcg.store.Store, selfcheck: bool) -> str {
     }
     out.push(" bytes_per_edge=")
     if s.n_edges > 0u32 {
-        std.text.push_u64(mut out, s.len / s.n_edges.to_u64())
+        std.text.push_u64(mut out, s.len / bloodcg.store.edge_count(s))
     } else {
         out.push("n/a")
     }
@@ -1335,4 +1332,170 @@ pub fn stats(s: bloodcg.store.Store, selfcheck: bool) -> str {
         out.push(" (a fn/method body under 32 bytes usually means the recorded body is a needs/fails/where clause)\n")
     }
     out
+}
+
+pub fn module_op(op: str) -> bool {
+    op == "graph" || op == "diagnostics" || op == "deps" || op == "dependents" || op == "cycle"
+}
+
+fn modules(s: bloodcg.store.Store, o: Opts) -> str {
+    let start = s.off_site_idx + s.n_sites.to_u64() * s.site_width
+    let end = s.image_len - bloodcg.model.FOOTER_BYTES
+    if start + 8u64 > end { return "module graph unavailable; reindex\n" }
+    let version = bloodcg.store.str_at(s, start, 4u64)
+    let packed = version == "MOD2"
+    let count = bloodcg.store.u32_at(s, start + 4u64).to_u64()
+    let base = start + 8u64
+    let stride: u64 = 16u64
+    if packed {
+        if start + 12u64 > end { return "invalid module graph\n" }
+        let problems = bloodcg.store.u32_at(s, start + 8u64).to_u64()
+        base = start + 12u64
+        stride = 8u64
+        if base + count * stride + problems * 12u64 != end { return "invalid module graph\n" }
+        if o.op == "graph" { return graph_page(s, o, base, count) }
+        if o.op == "diagnostics" {
+            base = base + count * stride
+            stride = 12u64
+            count = problems
+        }
+    } else if version != "MOD1" || base + count * stride != end { return "invalid module graph\n" }
+    let root = bloodcg.model.NONE
+    if o.op != "graph" && o.op != "diagnostics" {
+        if o.name.len() == 0u64 { return "file path required\n" }
+        let fi: u64 = 0u64
+        while fi < s.n_files.to_u64() {
+            let path = bloodcg.store.file_path(s, fi)
+            if path == o.name { root = fi.to_u32(); break }
+            if path.ends_with("/${o.name}") {
+                if root != bloodcg.model.NONE { return "ambiguous file; use indexed path\n" }
+                root = fi.to_u32()
+            }
+            fi = fi + 1u64
+        }
+        if root == bloodcg.model.NONE { return "file not found\n" }
+    }
+    let adj = std.Map.new<u32, Vec<u32>>()
+    let pairs = std.Set.new<u64>()
+    let rows = Vec.new<str>()
+    let counts = Vec.filled<u64>(5u64, 0u64)
+    let i: u64 = 0u64
+    while i < count {
+        let at = base + i * stride
+        let a = bloodcg.store.u32_at(s, at)
+        let b = bloodcg.store.u32_at(s, at + 4u64)
+        let why = if packed { 0u64 } else { bloodcg.store.u32_at(s, at + 8u64).to_u64() }
+        if packed && o.op == "diagnostics" { why = b.to_u64(); b = bloodcg.model.NONE }
+        if a >= s.n_files || (b != bloodcg.model.NONE && b >= s.n_files) || why > 4u64 { return "invalid module record\n" }
+        if o.op == "diagnostics" && why > 0u64 {
+            counts[why] = counts[why] + 1u64
+            let label = if why == 1u64 { "missing_relative" } else if why == 2u64 { "external_or_unmapped" } else if why == 4u64 { "ambiguous_reexport" } else { "unresolved_binding" }
+            let off = bloodcg.store.u32_at(s, at + stride - 4u64)
+            let file = bloodcg.store.file_path(s, a.to_u64())
+            rows.push("${label} ${file}:${off}\n")
+        } else if b != bloodcg.model.NONE && o.op != "diagnostics" {
+            let pair = (a.to_u64() << 32u64) | b.to_u64()
+            if packed || !pairs.contains(pair) {
+                if !packed { pairs.insert(move pair) }
+                if o.op == "graph" {
+                    let src = bloodcg.store.file_path(s, a.to_u64())
+                    let dst = bloodcg.store.file_path(s, b.to_u64())
+                    rows.push("${src}\t${dst}\n")
+                } else {
+                    let from = if o.op == "dependents" { b } else { a }
+                    let to = if o.op == "dependents" { a } else { b }
+                    let list = adj.lookup(from).unwrap_or(Vec.new<u32>())
+                    list.push(to)
+                    adj.insert(move from, move list)
+                }
+            }
+        }
+        i = i + 1u64
+    }
+    if root != bloodcg.model.NONE {
+        let queue = Vec.new<u32>()
+        let parent = Vec.filled<u32>(s.n_files.to_u64(), bloodcg.model.NONE)
+        parent[root.to_u64()] = root
+        queue.push(root)
+        let q: u64 = 0u64
+        while q < queue.len() {
+            let node = queue[q]
+            let neighbors = adj.lookup(node).unwrap_or(Vec.new<u32>())
+            let j: u64 = 0u64
+            while j < neighbors.len() {
+                let next = neighbors[j]
+                if next == root && o.op == "cycle" {
+                    let chain = Vec.new<u32>()
+                    let cur = node
+                    while cur != root {
+                        chain.push(cur)
+                        cur = parent[cur.to_u64()]
+                    }
+                    let first = bloodcg.store.file_path(s, root.to_u64())
+                    rows.push("${first}\n")
+                    while chain.len() > 0u64 {
+                        let step = chain.pop() ?? 0u32
+                        let path = bloodcg.store.file_path(s, step.to_u64())
+                        rows.push("${path}\n")
+                    }
+                    rows.push("${first}\n")
+                    break
+                }
+                if parent[next.to_u64()] == bloodcg.model.NONE {
+                    parent[next.to_u64()] = node
+                    queue.push(next)
+                    if o.op != "cycle" {
+                        let path = bloodcg.store.file_path(s, next.to_u64())
+                        rows.push("${path}\n")
+                    }
+                }
+                j = j + 1u64
+            }
+            if o.op == "cycle" && rows.len() > 0u64 { break }
+            q = q + 1u64
+        }
+    }
+    let total = rows.len()
+    let out = "total=${total}"
+    if o.op == "diagnostics" { out.push(" missing_relative=${counts[1u64]} external_or_unmapped=${counts[2u64]} unresolved_binding=${counts[3u64]} ambiguous_reexport=${counts[4u64]}") }
+    let first = if o.cursor.len() == 0u64 { 0u64 } else { parse_u32(o.cursor).to_u64() }
+    if first > total { return "invalid cursor\n" }
+    let n = first
+    let body: str = ""
+    let cap = if o.budget_tokens > 1024u64 { 4096u64 } else { o.budget_tokens * 4u64 }
+    while n < total && n - first < o.limit {
+        if out.len() + body.len() + rows[n].len() + 32u64 > cap { break }
+        body.push(rows[n])
+        n = n + 1u64
+    }
+    if n == first && n < total { return "row exceeds budget; increase --budget or --limit\n" }
+    if n < total { out.push(" cursor=${n}") }
+    out.push("\n")
+    out.push(body)
+    out
+}
+
+fn graph_page(s: bloodcg.store.Store, o: Opts, base: u64, total: u64) -> str {
+    let first = if o.cursor.len() == 0u64 { 0u64 } else { parse_u32(o.cursor).to_u64() }
+    if first > total { return "invalid cursor\n" }
+    let n = first
+    let header = "total=${total}"
+    let body: str = ""
+    let cap = if o.budget_tokens > 1024u64 { 4096u64 } else { o.budget_tokens * 4u64 }
+    while n < total && n - first < o.limit {
+        let at = base + n * 8u64
+        let a = bloodcg.store.u32_at(s, at)
+        let b = bloodcg.store.u32_at(s, at + 4u64)
+        if a >= s.n_files || b >= s.n_files { return "invalid module record\n" }
+        let src = bloodcg.store.file_path(s, a.to_u64())
+        let dst = bloodcg.store.file_path(s, b.to_u64())
+        if header.len() + body.len() + src.len() + dst.len() + 34u64 > cap { break }
+        body.push("${src}\t${dst}\n")
+        n = n + 1u64
+    }
+    if n == first && n < total { return "row exceeds budget; increase --budget or --limit\n" }
+    if n < total { header.push(" cursor=${n}") }
+    header.push("\n")
+    header.push(body)
+    header
 }

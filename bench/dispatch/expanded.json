@@ -1,0 +1,64 @@
+{
+  "suites": [
+    "linkedList",
+    "map",
+    "prefixTree",
+    "buffer",
+    "ManualPromise",
+    "BinaryHeap"
+  ],
+  "bySuite": {
+    "ManualPromise": {
+      "observed": 3,
+      "flow": 3,
+      "flowCandidates": 3,
+      "typescript": 3,
+      "companion": 3
+    },
+    "BinaryHeap": {
+      "observed": 7,
+      "flow": 7,
+      "flowCandidates": 7,
+      "typescript": 7,
+      "companion": 7
+    },
+    "linkedList": {
+      "observed": 40,
+      "flow": 40,
+      "flowCandidates": 40,
+      "typescript": 40,
+      "companion": 40
+    },
+    "map": {
+      "observed": 352,
+      "flow": 352,
+      "flowCandidates": 352,
+      "typescript": 352,
+      "companion": 352
+    },
+    "prefixTree": {
+      "observed": 68,
+      "flow": 68,
+      "flowCandidates": 68,
+      "typescript": 68,
+      "companion": 68
+    },
+    "buffer": {
+      "observed": 36,
+      "flow": 36,
+      "flowCandidates": 36,
+      "typescript": 33,
+      "companion": 36
+    }
+  },
+  "signatureCount": 503,
+  "signatureHits": 503,
+  "passed": 103,
+  "failed": 0,
+  "pending": 0,
+  "sites": 506,
+  "observed": 506,
+  "covered": 506,
+  "possible": 515,
+  "misses": []
+}

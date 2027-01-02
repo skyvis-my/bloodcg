@@ -1,0 +1,348 @@
+/// Single-upstream MCP Streamable HTTP client: fail-closed origin allowlist, api-key or bearer
+/// auth, custom upstream header injection, and keep-alive pooling. Credentials arrive as
+/// `bloodcg.secrets.Secret` holders and materialize into the transport config only at connect time.
+namespace bloodcg.upstream
+
+priv const DEFAULT_API_KEY_HEADER: str = "x-api-key"
+priv const DEFAULT_IDLE_PER_HOST: u64 = 8u64
+priv const DEFAULT_IDLE_TOTAL: u64 = 32u64
+priv const DEFAULT_IDLE_MS: u64 = 30_000u64
+
+/// Refusal raised before a byte reaches the network, so a bad rule never sends a credential.
+@derive(Copy, Eq, Show)
+pub enum Refusal {
+    EndpointEmpty,
+    EndpointInvalid,
+    AllowListEmpty,
+    OriginNotAllowed,
+    HeaderNameInvalid,
+    HeaderConflict,
+    HeaderTooMany,
+    PoolingDisabled,
+}
+
+/// `detail` carries the offending name or origin, never a credential value.
+@derive(Eq, Show)
+pub struct Error {
+    pub kind: Refusal
+    pub detail: str
+}
+
+priv fn refuse(kind: Refusal, detail: str) -> Error {
+    Error { kind, detail: detail.clone() }
+}
+
+/// Which header carries the credential upstream.
+@derive(Copy, Eq, Show)
+pub enum AuthKind {
+    ApiKey,
+    Bearer,
+}
+
+/// One credential. `Show` prints the header name and kind only.
+pub struct Auth {
+    pub kind: AuthKind
+    /// Api-key header name; ignored for `Bearer`, which always uses `Authorization`.
+    pub header: str = DEFAULT_API_KEY_HEADER
+    /// Held credential: validated at ingest, named, and never formatted.
+    pub secret: bloodcg.secrets.Secret
+}
+
+impl std.Show for Auth {
+    fn show(x: Self, mut s: str) {
+        s.push("Auth { kind: ")
+        std.Show.show(x.kind, mut s)
+        s.push(", header: ")
+        std.Show.show(x.header, mut s)
+        s.push(", secret: ")
+        std.Show.show(x.secret, mut s)
+        s.push(" }")
+    }
+}
+
+/// A non-secret header injected into every upstream request.
+@derive(Eq, Show)
+pub struct Header {
+    pub name: str
+    pub value: str
+}
+
+/// Transport and policy for exactly one upstream MCP server.
+pub struct Config {
+    /// MCP Streamable HTTP endpoint; `https://`, or `http://` only for a loopback host.
+    pub endpoint: str
+    /// Origins this endpoint may belong to. Empty refuses every endpoint rather than allowing all.
+    pub allowed_origins: Vec<str>
+    pub auth: Option<Auth>
+    pub inject: Vec<Header>
+    /// Keep-alive pool size per origin; `0` disables reuse and is refused by `reactor`.
+    pub max_idle_per_host: u64 = DEFAULT_IDLE_PER_HOST
+    pub max_idle_total: u64 = DEFAULT_IDLE_TOTAL
+    pub idle_pool_timeout_ms: u64 = DEFAULT_IDLE_MS
+    /// `0` means unlimited concurrent active connections per origin.
+    pub max_conns_per_host: u64 = 0u64
+    pub max_injected: u64 = 32u64
+    /// Identity advertised to the upstream server.
+    pub client_name: str = "bloodcg"
+    pub client_version: str = "0.1.0"
+}
+
+impl std.Show for Config {
+    fn show(x: Self, mut s: str) {
+        s.push("Config { endpoint: ")
+        std.Show.show(x.endpoint, mut s)
+        s.push(", allowed_origins: ")
+        std.Show.show(x.allowed_origins, mut s)
+        s.push(", auth: ")
+        if x.auth is .Some(a) {
+            std.Show.show(a, mut s)
+        } else {
+            s.push("None")
+        }
+        s.push(", inject: ")
+        std.Show.show(x.inject, mut s)
+        s.push(", max_idle_per_host: ")
+        std.Show.show(x.max_idle_per_host, mut s)
+        s.push(", max_injected: ")
+        std.Show.show(x.max_injected, mut s)
+        s.push(" }")
+    }
+}
+
+/// Header names `mcp.http` owns; injecting one would be silently dropped, so it is refused.
+priv fn reserved_header(name: str) -> bool {
+    let n = std.text.ascii_lower_str(name)
+    n == "content-type" || n == "accept" || n == "connection" || n == "mcp-protocol-version"
+        || n == "mcp-session-id" || n == "mcp-method" || n == "mcp-name"
+}
+
+/// Framing names are refused here rather than at the transport so the diagnostic carries our own
+/// error type. Header value legality is owned by `bloodcg.secrets.header_value_ok`.
+priv fn framing_header(name: str) -> bool {
+    let n = std.text.ascii_lower_str(name)
+    n == "host" || n == "content-length" || n == "transfer-encoding"
+}
+
+priv fn header_token_ok(name: str) -> bool {
+    if name.is_empty() { return false }
+    let bytes: [u8] = name
+    for b in bytes {
+        let ok = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
+            || b == '!' || b == '#' || b == '$' || b == '%' || b == '&' || b == '\'' || b == '*'
+            || b == '+' || b == '-' || b == '.' || b == '^' || b == '_' || b == '`' || b == '|'
+            || b == '~'
+        if !ok { return false }
+    }
+    true
+}
+
+priv fn header_value_ok(value: str) -> bool {
+    bloodcg.secrets.header_value_ok(value)
+}
+
+/// Canonical origin of `url`, or `None` when it is not a parseable http(s) URL with a host.
+pub fn origin_of(url: str) -> Option<str> {
+    let u = try { std.url.parse(url)? } catch { std.Malformed { .. } => return .None }
+    let o = u.origin()
+    if o.is_empty() { return .None }
+    .Some(o)
+}
+
+/// `true` when `url` parses and its canonical origin appears in `origins`. An empty list allows
+/// nothing, so every dialler — the MCP endpoint and each OAuth discovery, authorization-server and
+/// registration URL — is gated by the same rule.
+pub fn origin_allowed(url: str, origins: [str]) -> bool {
+    if origins.is_empty() { return false }
+    let .Some(origin) = origin_of(url) else { return false }
+    for want in origins {
+        if origin_of(want) is .Some(w) {
+            if w == origin { return true }
+        }
+    }
+    false
+}
+
+/// Validates the endpoint and checks it against `allowed_origins`, failing closed on an empty list.
+/// Cleartext is refused for anything that is not a loopback origin. Returns the canonical RFC 8707
+/// resource URI, which is also the OAuth `resource` parameter.
+pub fn Config.check_endpoint(c: Config) -> str fails { Error } {
+    if c.endpoint.is_empty() { fail refuse(.EndpointEmpty, "endpoint is empty") }
+    let resource = try { mcp.oauth.canonical_resource_uri(c.endpoint)? } catch {
+        mcp.oauth.Error { .. } => fail refuse(.EndpointInvalid, c.endpoint.clone())
+    }
+    if c.allowed_origins.is_empty() {
+        fail refuse(.AllowListEmpty, "no allowed_origins configured")
+    }
+    let .Some(origin) = origin_of(resource.clone()) else {
+        fail refuse(.EndpointInvalid, resource.clone())
+    }
+    // The scheme rule (https, or http for loopback only) is owned by `canonical_resource_uri`, which
+    // already refused anything else above; re-checking it here would be a second copy of one rule.
+    if origin_allowed(resource.clone(), c.allowed_origins.view_of()) { return resource }
+    fail refuse(.OriginNotAllowed, origin)
+}
+
+priv fn mk_header(name: str, value: str) -> mcp.http.Header fails { Error } {
+    if !header_token_ok(name) || !bloodcg.secrets.header_value_ok(value) {
+        fail refuse(.HeaderNameInvalid, name.clone())
+    }
+    try { mcp.http.Header.new(name.clone(), value.clone())? } catch {
+        mcp.http.Error { .. } => fail refuse(.HeaderNameInvalid, name.clone())
+    }
+}
+
+/// Injected headers plus the api-key credential header, in that order. Duplicate names, framing and
+/// reserved names, and a second `Authorization` all fail before any request is built. Bearer
+/// credentials are absent by design: they travel in `Client.Config.bearer`, see `bearer_token`.
+pub fn Config.request_headers(c: Config) -> Vec<mcp.http.Header> fails { Error } {
+    let out: Vec<mcp.http.Header> = []
+    let seen: Vec<str> = []
+    if c.inject.len() > c.max_injected {
+        fail refuse(.HeaderTooMany, "injected header count above max_injected")
+    }
+    for h in c.inject {
+        if framing_header(h.name) || reserved_header(h.name) {
+            fail refuse(.HeaderConflict, h.name.clone())
+        }
+        let lower = std.text.ascii_lower_str(h.name)
+        for s in seen.view_of() {
+            if s == lower { fail refuse(.HeaderConflict, h.name.clone()) }
+        }
+        out.push(mk_header(h.name, h.value)?)
+        seen.push(lower)
+    }
+    if c.auth is .None { return out }
+    if c.auth is .Some(a) {
+        let name: str = match a.kind {
+            .ApiKey => a.header.clone()
+            .Bearer => "Authorization"
+        }
+        if framing_header(name) { fail refuse(.HeaderConflict, name.clone()) }
+        if a.kind is .ApiKey && reserved_header(name) { fail refuse(.HeaderConflict, name.clone()) }
+        let lower = std.text.ascii_lower_str(name)
+        for s in seen.view_of() {
+            if s == lower { fail refuse(.HeaderConflict, name) }
+        }
+        if a.kind is .ApiKey {
+            out.push(mk_header(name, a.secret.reveal())?)
+        }
+    }
+    out
+}
+
+/// The bearer token for the transport's own `bearer` slot, or `None` for api-key auth.
+///
+/// `mcp.http` prints `Authorization: Bearer <token>` itself, redacts that slot in its `Show`, and
+/// refreshes it through `Client.set_bearer`. An api key has no equivalent slot, so it goes out as a
+/// named header; note that `mcp.http.Client.Config.show` redacts only `authorization`,
+/// `proxy-authorization` and `cookie`, so a config carrying an api key must not be logged.
+pub fn Config.bearer_token(c: Config) -> Option<str> {
+    if c.auth is .Some(a) {
+        if a.kind is .Bearer { return .Some(a.secret.reveal()) }
+    }
+    .None
+}
+
+/// Header names that will be sent, after the same validation `request_headers` applies. Values never
+/// leave this module, so a `check` run can be logged.
+pub fn Config.header_names(c: Config) -> Vec<str> fails { Error } {
+    let out: Vec<str> = []
+    for h in c.request_headers()? {
+        out.push(h.name.clone())
+    }
+    if c.bearer_token().is_some() {
+        out.push("Authorization")
+    }
+    out
+}
+
+/// `mcp.http.Client.Config` for this upstream.
+pub fn Config.to_mcp(c: Config) -> mcp.http.Client.Config fails { Error } {
+    let resource = c.check_endpoint()?
+    mcp.http.Client.Config {
+        endpoint: resource,
+        client: mcp.client.Client.Config {
+            client: mcp.Implementation {
+                name: c.client_name.clone(),
+                version: c.client_version.clone(),
+            },
+        },
+        headers: c.request_headers()?,
+        bearer: c.bearer_token(),
+    }
+}
+
+/// Keep-alive pooling config. A zero in any pool knob would silently disable reuse, so it is refused.
+/// Cleartext is enabled only for the same loopback literals `mcp.http` accepts, so a mistyped
+/// production origin can never be dialled in the clear.
+pub fn Config.reactor(c: Config) -> http.ClientReactorConfig fails { Error } {
+    if c.max_idle_per_host == 0u64 || c.max_idle_total == 0u64 || c.idle_pool_timeout_ms == 0u64 {
+        fail refuse(.PoolingDisabled, "pooling knobs must all be non-zero")
+    }
+    let resource = c.check_endpoint()?
+    let .Some(origin) = origin_of(resource) else {
+        fail refuse(.EndpointInvalid, resource.clone())
+    }
+    let base = http.ClientReactorConfig.default()
+    let cfg = if loopback_cleartext(origin) {
+        base.with_allow_http(true).with_allow_private_ips(true)
+    } else {
+        base
+    }
+    cfg.with_max_idle_per_host(c.max_idle_per_host)
+        .with_max_idle_total(c.max_idle_total)
+        .with_idle_pool_timeout_ms(c.idle_pool_timeout_ms)
+        .with_max_conns_per_host(c.max_conns_per_host)
+}
+
+/// `true` for `http://localhost`, `http://127.0.0.1` or `http://[::1]` with an optional port,
+/// matching the loopback literals `mcp.http.Client.Config.client_fetch_config` permits.
+priv fn loopback_cleartext(origin: str) -> bool {
+    if !origin.starts_with("http://") { return false }
+    let rest = origin[7..]
+    if rest.starts_with("[::1]") { return rest.len() == 5u64 || rest.byte(5u64) == ':' }
+    let at = rest.find(":") ?? rest.len()
+    let host: str = rest[..at]
+    host == "localhost" || host == "127.0.0.1"
+}
+
+/// Validates `c`, then negotiates the Streamable HTTP session over whatever `http.Client` is in
+/// scope. Connect with `http.Client.Reactor(c.reactor()?)` for keep-alive reuse; `http.ClientFetch`
+/// opens a fresh connection per request and buffers the body.
+pub fn connect(c: Config) -> mcp.http.Client needs { http.Client, std.sys.Clock } fails {
+    Error,
+    mcp.http.Client.Error,
+} {
+    mcp.http.Client.connect(c.to_mcp()?)?
+}
+
+/// Safe one-line summary for logs: origin, allowlist size, auth kind, header count. Never a secret.
+pub fn Config.describe(c: Config) -> str {
+    let out: str = ""
+    let kind: str = "none"
+    let name: str = ""
+    if c.auth is .Some(a) {
+        if a.kind is .ApiKey {
+            kind = "api_key"
+            name = a.header.clone()
+        } else {
+            kind = "bearer"
+            name = "Authorization"
+        }
+    }
+    out.push("auth=")
+    out.push(kind)
+    if !name.is_empty() {
+        out.push(" header=")
+        out.push(name)
+    }
+    out.push(" endpoint=")
+    out.push(c.endpoint)
+    out.push(" allow=")
+    std.text.push_u64(mut out, c.allowed_origins.len())
+    out.push(" inject=")
+    std.text.push_u64(mut out, c.inject.len())
+    out.push(" idle_per_host=")
+    std.text.push_u64(mut out, c.max_idle_per_host)
+    out
+}

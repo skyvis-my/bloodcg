@@ -1,3 +1,9 @@
 site/.blood-web/
 site/target/
 site/db/
+
+# Local build and benchmark artifacts
+__pycache__/
+*.pyc
+node_modules/
+*.bin.facts/

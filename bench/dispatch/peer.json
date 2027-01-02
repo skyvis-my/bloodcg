@@ -1,0 +1,50 @@
+{
+  "version": "1.6.0",
+  "expected": [
+    "applyHelper",
+    "bound",
+    "callHelper",
+    "computed",
+    "concrete",
+    "dispatch",
+    "forward",
+    "invoke",
+    "literal",
+    "optional"
+  ],
+  "bloodcg": {
+    "hits": [
+      "applyHelper",
+      "bound",
+      "callHelper",
+      "computed",
+      "concrete",
+      "dispatch",
+      "forward",
+      "invoke",
+      "literal",
+      "optional"
+    ],
+    "missing": [],
+    "extra": []
+  },
+  "codegraph": {
+    "hits": [
+      "concrete",
+      "forward"
+    ],
+    "missing": [
+      "applyHelper",
+      "bound",
+      "callHelper",
+      "computed",
+      "dispatch",
+      "invoke",
+      "literal",
+      "optional"
+    ],
+    "extra": [
+      "run"
+    ]
+  }
+}

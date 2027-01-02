@@ -1,0 +1,74 @@
+{
+  "name": "vscode",
+  "commit": "c4648a5720ccc97447ee1d12966883571e9cb047",
+  "build_ms": [
+    7916.94,
+    7934.43,
+    7992.18
+  ],
+  "index": {
+    "files": 15565,
+    "syms": 206730,
+    "edges": 1368663,
+    "sites": 3031766,
+    "names": 120105,
+    "snames": 154450,
+    "bytes": 96542377,
+    "generated": 0,
+    "skipped_utf8": 0,
+    "skipped_sibling": 0,
+    "build_ms": 7987
+  },
+  "graph": {
+    "ms": [
+      4.07,
+      3.22,
+      2.49,
+      2.37,
+      2.42
+    ],
+    "header": "total=181951 cursor=20"
+  },
+  "diagnostics": {
+    "ms": [
+      7.52,
+      7.54,
+      7.6,
+      7.42,
+      7.43
+    ],
+    "header": "total=47427 missing_relative=5803 external_or_unmapped=15078 unresolved_binding=26546 ambiguous_reexport=0 cursor=32"
+  },
+  "callers": {
+    "ms": [
+      3.77,
+      3.64,
+      3.39,
+      3.24,
+      3.21
+    ],
+    "header": "total=298 returned=32 truncated=true remaining=266 cursor=1:29"
+  },
+  "graph_middle": {
+    "ms": [
+      2.42,
+      2.34,
+      2.23,
+      2.38,
+      2.17
+    ],
+    "offset": 90975,
+    "header": "total=181951 cursor=90996"
+  },
+  "graph_last": {
+    "ms": [
+      2.28,
+      2.17,
+      2.04,
+      2.51,
+      3.0
+    ],
+    "offset": 181941,
+    "header": "total=181951"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "elapsed_ms": 1059,
+  "sample": 1500,
+  "typed": 210,
+  "body": 210,
+  "bodyHit": 210,
+  "contractOnly": 0,
+  "contractHit": 0,
+  "truncated": 0,
+  "possibleCount": 210,
+  "withPossible": 210,
+  "misses": []
+}

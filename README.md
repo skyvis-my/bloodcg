@@ -1,104 +1,84 @@
-# bloodcg — benchmark results site
+<img src="assets/icon.svg" width="64" height="64" alt="">
 
-Marketing-and-method page for **bloodcg**, a code-graph query tool for coding agents, built from one
-session's measured benchmark results. Also carries the source, so the "Get started" instructions on the
-page actually work. Served by GitHub Pages from `docs/` on the default branch.
+# BloodCG
 
-- Live page: https://skyvis-my.github.io/bloodcg/
-- Dataset the page cites: [`docs/data/results.json`](docs/data/results.json)
-- Harness that produced it: [`bench/`](bench/)
-- Agent skill: [`skills/bloodcg/SKILL.md`](skills/bloodcg/SKILL.md)
+A local code-graph indexer and MCP query tool.
 
-## Layout
+[Project site](https://skyvis-my.github.io/bloodcg/) · [SpannerCG benchmark](https://skyvis-my.github.io/bloodcg/benchmarks/) · [Agent skill](skills/bloodcg/SKILL.md)
 
-```
-docs/                       the published page, copied verbatim from site/target/site-dist
-site/app/*.blood            the five animated islands, compiled into one page.wasm
-site/builder/*.blood        the static DOM, generated from docs/data/results.json
-site/styles.css             the page's stylesheet
-site/build.sh               the whole build (pins blood-web @ 3f1b259, toolchain 0.0.29)
-site/verify.mjs             headless-Chrome proof: islands resume, poses settle, no overflow, no stray fetches
-tools/check_site.py         static checker: claim scope, dataset cross-check, forbidden tokens, module size
-tools/text_diff.py          prose word counts, so the page does not drift back into an essay
-NOTICE.md                   third-party notices for the two upstream MIT projects
-src/*.blood                 the tool itself (Blood), so `blood build` works from a clone
-package.blood, package.lock pinned manifests (deps from anomalyco/blood at a recorded commit)
-skills/bloodcg/SKILL.md     instructions for a coding agent using bloodcg in its own repo
-bench/task_bench.py         mixed agent workload, cost + scope + pointer verification
-bench/recall_bench.py       recall against a parsed ground truth
-bench/occs.js               TypeScript-API occurrence classifier
-bench/agent_bench.py        CLI/MCP surface, latency, RSS, output-contract checks
-bench/perf_bench.py         query + build performance vs codegraph
-bench/bloodindex.py         binary index format reader
-```
-
-## Editing
-
-Nothing in `docs/` is hand-written — it is the build output, published as it lands. Edit `site/` instead:
+Build the CLI with Blood 0.0.30.
 
 ```sh
-cd site && ./build.sh                     # -> site/target/site-dist/
-python3 -I ../tools/check_site.py --page target/site-dist/index.html   # static proof
-bun verify.mjs                            # headless Chrome: 3 widths × 2 motions
-rsync -a --delete target/site-dist/ ../docs/
+blood build -o ./bloodcg
+./bloodcg index .
 ```
 
-Every number originates in `docs/data/results.json`, which the builder reads twice over: once for the
-static tables and once to seed the islands, so an island cannot be handed a figure the page does not also
-print. If you change a figure, change only the JSON and rebuild.
+The project landing page is generated from `site/` and served from `docs/`. The top-30 benchmark lives in `docs/benchmarks/`.
 
-Two rules the build enforces structurally rather than by review: every claim atom carries its `%` scope
-marker next to its number, and each exhibit animates one clamped pose so a drawn rail equals value ÷ axis.
-Bar widths, dot counts and revealed digits all derive from that pose — there is no hand-set width to get
-wrong.
-
-## What this page may not claim
-
-Eight constraints are enforced in the page's own "What these numbers do not say" section, and they bind
-any edit:
-
-1. Edges are lexer-derived and name/FQN-matched, **not compiler-verified**. Never imply correctness the
-   type-checker would give, and never claim bloodcg replaces `grep` for plain-text search.
-2. A large Blood-language corpus exited 1 on pointer verification with an undiagnosed failure. **No
-   measurement of any kind from that run may appear** — not index size, build time, bytes, rows, nor
-   file or line counts. Refer to it only as an excluded, unverified run.
-3. Three further corpora have unestablished provenance and are **withheld in full, not relabelled**.
-   Do not reintroduce them by name, by opaque ID, or by aggregate, and never describe them as private —
-   provenance is unestablished, which is a different claim.
-4. Two corpora is a small sample that disagrees with itself (bloodcg beats codegraph 6.8× on zod and
-   loses 2.2× on excalidraw). Never generalise to "TypeScript codebases".
-5. No language model ran in any measurement. These are bytes-to-answer, not agent task outcomes. Never
-   present a byte ratio as an end-to-end result.
-6. Recall is measured against a *syntactic* ground truth from the TypeScript parser, not a type-checker.
-   Say which, every time recall is quoted.
-7. Every figure comes from one macOS arm64 machine in one session.
-8. No invented testimonials, no customer logos, no claims beyond the tables, and no "up to *N*×"
-   headline that hides the per-corpus range. Quotients of two published cells (the latency/RSS ratio
-   columns) must be labelled as derived, not measured.
-
-The two published corpora, `zod` and `excalidraw`, name public open-source projects, which is why their
-numbers are publishable at all.
-
-## Local preview
+## Updating an index
 
 ```sh
-python3 -m http.server --directory docs
+bloodcg index "$PWD"
+bloodcg sync "$PWD" src/main.ts
 ```
 
-Served, not `file://`: the islands fetch `page.wasm` and `data/results.json`. With JavaScript or wasm
-unavailable, the page still reads complete — every island is server-rendered with its final figures and
-the animation only replays them.
+Pass every changed path relative to the indexed root, including additions, removals and changes to ignore or resolution configuration. Use the same root spelling and index path as the original build. The CLI prints `mode=incremental` when it can keep the existing graph, or `mode=rebuild` when it needs to refresh it.
 
-## Publishing
+The graph-sidecar path handles a single existing source file. For edits that replace or delete existing bytes, pass `--before PATH` with a copy of the previous file kept outside the indexed root. BloodCG verifies that copy against the index before comparing declarations and call sites. In JavaScript and TypeScript files with no imports, BloodCG can add, remove, or retarget resolved bare calls to top-level functions in the same file while preserving declaration spans and the other indexed references. An appended top-level call and a call inserted into existing padding are supported.
 
-GitHub Pages builds from `docs/` on the default branch, so a merge to `main` is what publishes:
+Incremental updates write a checksummed `.meta` sidecar beside the sealed index. Keep the two files together when copying the current index. BloodCG applies file metadata and call changes only to the graph they were written for. A full rebuild folds the changes into the index and clears the sidecar. The sidecar holds up to 256 file and call records combined.
+
+For declaration or import changes, enable the extraction cache and let `sync` discover edits:
 
 ```sh
-gh api repos/skyvis-my/bloodcg/pages    # status: built, source main:/docs
+bloodcg index "$PWD" --keep-facts
+bloodcg sync "$PWD"
 ```
 
-## Open question
+BloodCG rescans files whose content changed and reuses validated declaration and call-site facts for unchanged files. It still resolves the complete graph so changes to exports, aliases, or import configuration propagate to dependents. During publication it compares the rebuilt image with a staged copy of the previous index and patches only differing ranges. `mode=relink` reports cache hits, misses, and explicitly patched bytes. On copy-on-write filesystems the staging copy can share unchanged data blocks. The opt-in `.facts` directory can be discarded without losing the index. Keep the index and its cache outside the source tree when benchmarking both tools.
 
-The repo has **no license file**. Upstream `anomalyco/blood` is MIT and every dependency here comes from
-it, so MIT is the likely match, but licensing the project is its owner's decision and a published license
-grant is hard to retract. Nothing here should add one unasked.
+New builds write compact v3 indexes. Current readers also support v2 indexes. The v3 format narrows graph IDs according to each column's range and derives edge tags from site metadata.
+
+## Module queries
+
+Rebuild older indexes with `bloodcg index .` to enable the module graph. Keep the working directory stable when indexing relative paths.
+
+```sh
+bloodcg graph                         # direct file edges, source and target separated by a tab
+bloodcg deps src/main.ts              # transitive dependencies in breadth-first order
+bloodcg dependents src/lib.ts         # reverse traversal
+bloodcg cycle src/main.ts             # shortest cycle through this file, repeating the start
+bloodcg diagnostics --limit 10        # counts plus source path and byte offset per binding
+```
+
+Use an exact indexed path or a unique suffix. Pass the returned decimal offset to `--cursor` for the next page. The same operations are available through MCP `bloodcg_query`. Set `name` to the file path, or `*` for graph and diagnostics, and provide `budget_tokens`.
+
+Diagnostics distinguish missing relative modules, external or unmapped bare requests, unresolved bindings and ambiguous re-exports. Counts cover the whole index. A bare package may be intentionally outside the indexed tree. These are static lexer results. Dynamic dispatch, computed imports and compiler configuration can change the runtime graph. The page budget limits output. New indexes store deduplicated file pairs and diagnostics separately. Graph pages seek directly to their first pair. Transitive queries build traversal lists from the stored pairs. Older MOD1 indexes remain readable, with the original scan cost until rebuilt.
+
+See [benchmark methodology and results](bench/peers/README.md).
+
+## Possible dispatch targets
+
+Build a fresh index, then run the optional TypeScript analyzer from the same working directory. It reads the index file list and current source on disk. Reindex after edits. Use trusted local indexes.
+
+```sh
+npm ci --prefix tools/dispatch --omit=dev --ignore-scripts
+bloodcg index .
+node tools/dispatch/dispatch.cjs .bloodcg/index.bin src/example.ts
+```
+
+Pass one or more indexed JS or TS files. Each JSON line describes a call by file, UTF-8 byte offset, line and expression. The analyzer reports candidate implementations in `possible` and signatures without bodies in `contracts`. Both are separate from native calls. Check `reasons`, `optional`, `unknown` and `truncated` before drawing conclusions. Each list is capped at 32. An empty list cannot establish that a call is dead.
+
+This companion command uses TypeScript with a common Bundler configuration, without default libraries or automatic ambient types. It does not execute the indexed project. Explicit heritage is indexed across the program. Implicit structural matching stays local. Callback propagation also follows named imports of exported functions. Mutable aliases can follow the last direct assignment in the same block and remain marked unknown. Reassignment, runtime mutation, untyped external values, complex scopes and dynamic keys limit coverage. Native CLI and MCP queries retain their existing confirmed-edge format. See the [dispatch benchmark](bench/dispatch/README.md).
+
+For a separate read-only MCP server, start `node tools/dispatch/mcp.cjs .bloodcg/index.bin` from the indexing directory. Call `dispatch` with `file` and a UTF-8 byte `offset` at the beginning of the call expression. Each request rebuilds the TypeScript program. Use the batch CLI for large scans. The reader loads the file table and paths directly from the index, leaving graph data on disk.
+
+### Independent JS/TS flow analysis (experimental)
+
+Run `node tools/dispatch/dispatch.cjs --flow .bloodcg/index.bin src/main.ts src/lib.ts` after indexing. This opt-in path uses TypeScript to parse syntax. Its own evaluator follows lexical bindings, relative named imports, calls, returns, receiver classes, aliases and writes. It never asks the TypeScript checker for targets. Include the caller file to propagate actual arguments into a callee. JSON lines contain possible targets with file and line information. An absent row or empty set means the analysis has no evidence. All rows remain marked unknown because evaluation is bounded. The default command and MCP still use the compiler-assisted implementation.
+
+See the [evaluation and limitations](bench/dispatch/FLOW.md).
+
+## Maintaining the project site
+
+Build the landing page from its pinned Blood web workspace with `cd site && ./build.sh`. Copy its output to `docs/` with `rsync -a --delete --exclude /benchmarks/ target/site-dist/ ../docs/` from `site/`. Update the benchmark publication independently in `docs/benchmarks/`.

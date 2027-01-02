@@ -1,0 +1,53 @@
+"""Run with python3 bench/peers/regression.py /path/to/bloodcg."""
+import subprocess, sys, tempfile, json
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from agent_bench import Mcp
+
+binary = Path(sys.argv[1]).resolve()
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp).resolve()
+    project = root / 'project'
+    project.mkdir()
+    def cli(*args, cwd=project):
+        return subprocess.check_output([binary,*args],cwd=cwd,text=True,timeout=10)
+    sources = {
+        'main.ts': 'import {published as alias} from "./api.js";\nexport function use(){return alias();}\n',
+        'api.ts': 'export {original as published} from "./lib.js";\n',
+        'lib.ts': 'import "./main.js";\nexport function original(){return 1;}\nexport function alias(){return 2;}\n',
+        'broken.ts': 'import "./absent.js";\nimport "outside";\nimport {unknown} from "./lib.js";\n',
+        'left.ts': 'export function shared(){return 1;}\n',
+        'right.ts': 'export function shared(){return 2;}\n',
+        'mix.ts': 'export * from "./left.js";\nexport * from "./right.js";\n',
+        'consumer.ts': 'import {shared} from "./mix.js";\n',
+    }
+    for name, body in sources.items():
+        (project/name).write_text(body)
+    for cwd, arg in [(root,'project'),(project,str(project)),(project,'.')]:
+        cli('index',arg,cwd=cwd)
+        assert 'from=use@' in cli('callers','original','--brief',cwd=cwd)
+        assert 'total=0 ' in cli('callers','alias','--brief',cwd=cwd)
+    assert cli('cycle','main.ts').splitlines()[1:] == ['./main.ts','./api.ts','./lib.ts','./main.ts']
+    assert cli('deps','consumer.ts').splitlines()[1:] == ['./mix.ts','./left.ts','./right.ts']
+    assert cli('dependents','left.ts').splitlines()[1:] == ['./mix.ts','./consumer.ts']
+    diag = cli('diagnostics','--verify-full')
+    for reason in ['missing_relative','external_or_unmapped','unresolved_binding','ambiguous_reexport']:
+        assert reason+'=1' in diag, diag
+    rows = cli('graph').splitlines()[1:]
+    assert len(rows)==7 and len(set(rows))==7, rows
+    m = Mcp(str(binary),str(project/'.bloodcg/index.bin'))
+    try:
+        for op in ['graph','diagnostics']:
+            args=dict(op=op,name='*',budget_tokens=1024,limit=1)
+            actual=[]
+            for _ in range(20):
+                text,_,err,_ = m.call('bloodcg_query', args)
+                assert not err and len(text.encode())<=4096, text
+                header,*page=text.splitlines()
+                actual.extend(page)
+                if 'cursor=' not in header: break
+                args['cursor']=header.split('cursor=')[1]
+            assert actual==cli(op).splitlines()[1:],actual
+    finally:
+        m.close()
+print('Graph, diagnostics, aliases, roots and MCP pagination passed')

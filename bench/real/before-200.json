@@ -1,0 +1,420 @@
+[
+  {
+    "name": "excalidraw",
+    "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+    "build_ms": [
+      320.3,
+      279.79,
+      283.37
+    ],
+    "index": {
+      "files": 844,
+      "syms": 5993,
+      "edges": 44682,
+      "sites": 50229,
+      "names": 5396,
+      "snames": 5393,
+      "bytes": 2365096,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 280
+    },
+    "graph": {
+      "ms": [
+        2.82,
+        2.65,
+        2.66,
+        2.61,
+        2.36
+      ],
+      "header": "total=4382 cursor=26"
+    },
+    "diagnostics": {
+      "ms": [
+        2.38,
+        2.74,
+        3.05,
+        2.49,
+        2.53
+      ],
+      "header": "total=1879 missing_relative=398 external_or_unmapped=1051 unresolved_binding=378 ambiguous_reexport=52 cursor=41"
+    },
+    "callers": {
+      "ms": [
+        2.45,
+        2.41,
+        2.34,
+        2.47,
+        2.37
+      ],
+      "header": "total=89 returned=50 truncated=true remaining=39 cursor=0:50"
+    },
+    "graph_middle": {
+      "ms": [
+        2.15,
+        2.06,
+        2.3,
+        2.6,
+        2.13
+      ],
+      "offset": 2191,
+      "header": "total=4382 cursor=2218"
+    },
+    "graph_last": {
+      "ms": [
+        2.33,
+        2.19,
+        2.19,
+        2.01,
+        1.96
+      ],
+      "offset": 4372,
+      "header": "total=4382"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 814,
+    "excluded_requests": 329,
+    "module_pairs": 3131,
+    "module_hits": 3131,
+    "module_misses_by_statement": {},
+    "missing_examples": [],
+    "no_edge_detail": {
+      "no_site": 19
+    },
+    "frequent_wrong_names": [],
+    "calls": {
+      "all": {
+        "hit": 5953,
+        "no_edge": 19
+      },
+      "variable": {
+        "hit": 5413,
+        "no_edge": 19
+      },
+      "plain": {
+        "hit": 5951,
+        "no_edge": 19
+      },
+      "function": {
+        "hit": 540
+      },
+      "renamed": {
+        "hit": 2
+      }
+    },
+    "examples": {
+      "no_edge": [
+        {
+          "site": "packages/excalidraw/actions/actionLink.tsx:57",
+          "local": "t",
+          "expected": "packages/excalidraw/i18n.ts#t",
+          "actual": []
+        },
+        {
+          "site": "packages/excalidraw/actions/actionLink.tsx:58",
+          "local": "t",
+          "expected": "packages/excalidraw/i18n.ts#t",
+          "actual": []
+        },
+        {
+          "site": "packages/excalidraw/actions/actionLink.tsx:59",
+          "local": "getShortcutKey",
+          "expected": "packages/excalidraw/shortcut.ts#getShortcutKey",
+          "actual": []
+        },
+        {
+          "site": "packages/excalidraw/actions/actionProperties.tsx:659",
+          "local": "t",
+          "expected": "packages/excalidraw/i18n.ts#t",
+          "actual": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "playwright",
+    "commit": "3190f0199405ed336b1b60598e0d419ce9e75e69",
+    "build_ms": [
+      547.02,
+      535.52,
+      536.19
+    ],
+    "index": {
+      "files": 1564,
+      "syms": 17276,
+      "edges": 84299,
+      "sites": 102720,
+      "names": 10680,
+      "snames": 10676,
+      "bytes": 4852506,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 532
+    },
+    "graph": {
+      "ms": [
+        3.0,
+        2.59,
+        2.51,
+        3.05,
+        2.89
+      ],
+      "header": "total=4549 cursor=22"
+    },
+    "diagnostics": {
+      "ms": [
+        3.29,
+        3.12,
+        3.04,
+        3.36,
+        2.92
+      ],
+      "header": "total=3166 missing_relative=709 external_or_unmapped=1696 unresolved_binding=761 ambiguous_reexport=0 cursor=40"
+    },
+    "callers": {
+      "ms": [
+        3.58,
+        3.04,
+        3.1,
+        3.21,
+        3.16
+      ],
+      "header": "total=133 returned=45 truncated=true remaining=88 cursor=0:98"
+    },
+    "graph_middle": {
+      "ms": [
+        2.56,
+        2.47,
+        2.49,
+        2.45,
+        2.33
+      ],
+      "offset": 2274,
+      "header": "total=4549 cursor=2296"
+    },
+    "graph_last": {
+      "ms": [
+        2.44,
+        2.31,
+        2.42,
+        2.42,
+        2.23
+      ],
+      "offset": 4539,
+      "header": "total=4549"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 1375,
+    "excluded_requests": 564,
+    "module_pairs": 3178,
+    "module_hits": 3178,
+    "module_misses_by_statement": {},
+    "missing_examples": [],
+    "no_edge_detail": {
+      "no_site": 7
+    },
+    "frequent_wrong_names": [],
+    "calls": {
+      "all": {
+        "hit": 4665,
+        "no_edge": 7
+      },
+      "function": {
+        "hit": 2792,
+        "no_edge": 7
+      },
+      "plain": {
+        "hit": 4657,
+        "no_edge": 7
+      },
+      "variable": {
+        "hit": 1873
+      },
+      "renamed": {
+        "hit": 8
+      }
+    },
+    "examples": {
+      "no_edge": [
+        {
+          "site": "packages/isomorphic/codegen/javascript.ts:186",
+          "local": "formatObjectOrVoid",
+          "expected": "packages/isomorphic/stringUtils.ts#formatObjectOrVoid",
+          "actual": []
+        },
+        {
+          "site": "packages/playwright-core/src/server/registry/browserFetcher.ts:36",
+          "local": "browserDirectoryToMarkerFilePath",
+          "expected": "packages/playwright-core/src/server/registry/index.ts#browserDirectoryToMarkerFilePath",
+          "actual": []
+        },
+        {
+          "site": "packages/playwright-core/src/server/registry/browserFetcher.ts:100",
+          "local": "browserDirectoryToMarkerFilePath",
+          "expected": "packages/playwright-core/src/server/registry/index.ts#browserDirectoryToMarkerFilePath",
+          "actual": []
+        },
+        {
+          "site": "packages/playwright-core/src/server/registry/browserFetcher.ts:101",
+          "local": "browserDirectoryToMarkerFilePath",
+          "expected": "packages/playwright-core/src/server/registry/index.ts#browserDirectoryToMarkerFilePath",
+          "actual": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "vscode",
+    "commit": "c4648a5720ccc97447ee1d12966883571e9cb047",
+    "build_ms": [
+      7777.83,
+      7817.49,
+      7808.39
+    ],
+    "index": {
+      "files": 15565,
+      "syms": 207097,
+      "edges": 1369710,
+      "sites": 1750760,
+      "names": 120154,
+      "snames": 120074,
+      "bytes": 74907882,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 7803
+    },
+    "graph": {
+      "ms": [
+        3.29,
+        2.75,
+        2.49,
+        2.45,
+        2.54
+      ],
+      "header": "total=181948 cursor=20"
+    },
+    "diagnostics": {
+      "ms": [
+        7.82,
+        7.68,
+        7.79,
+        7.61,
+        7.9
+      ],
+      "header": "total=47305 missing_relative=5806 external_or_unmapped=15079 unresolved_binding=26420 ambiguous_reexport=0 cursor=32"
+    },
+    "callers": {
+      "ms": [
+        3.89,
+        3.28,
+        3.88,
+        4.07,
+        3.7
+      ],
+      "header": "total=298 returned=32 truncated=true remaining=266 cursor=1:29"
+    },
+    "graph_middle": {
+      "ms": [
+        2.56,
+        2.55,
+        2.32,
+        2.62,
+        2.5
+      ],
+      "offset": 90974,
+      "header": "total=181948 cursor=90995"
+    },
+    "graph_last": {
+      "ms": [
+        2.71,
+        2.47,
+        2.27,
+        2.31,
+        2.08
+      ],
+      "offset": 181938,
+      "header": "total=181948"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 15470,
+    "excluded_requests": 1849,
+    "module_pairs": 180817,
+    "module_hits": 180817,
+    "module_misses_by_statement": {},
+    "missing_examples": [],
+    "no_edge_detail": {
+      "no_site": 171,
+      "call_without_target": 1
+    },
+    "frequent_wrong_names": [],
+    "calls": {
+      "all": {
+        "hit": 237956,
+        "no_edge": 172,
+        "absent_symbol": 2
+      },
+      "function": {
+        "hit": 237241,
+        "no_edge": 151,
+        "absent_symbol": 2
+      },
+      "plain": {
+        "hit": 237253,
+        "no_edge": 172,
+        "absent_symbol": 2
+      },
+      "renamed": {
+        "hit": 703
+      },
+      "variable": {
+        "hit": 715,
+        "no_edge": 21
+      }
+    },
+    "examples": {
+      "no_edge": [
+        {
+          "site": "extensions/copilot/src/extension/prompts/node/inline/inlineChatFix3Prompt.tsx:179",
+          "local": "getCustomMarker",
+          "expected": "extensions/copilot/src/extension/prompts/node/codeMapper/patchEditGeneration.tsx#getCustomMarker",
+          "actual": []
+        },
+        {
+          "site": "extensions/copilot/src/extension/prompts/node/inline/inlineChatFix3Prompt.tsx:228",
+          "local": "getPatchEditReplyProcessor",
+          "expected": "extensions/copilot/src/extension/prompts/node/codeMapper/patchEditGeneration.tsx#getPatchEditReplyProcessor",
+          "actual": []
+        },
+        {
+          "site": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookCommonPromptElements.tsx:216",
+          "local": "createFencedCodeBlock",
+          "expected": "extensions/copilot/src/util/common/markdown.ts#createFencedCodeBlock",
+          "actual": []
+        },
+        {
+          "site": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookCommonPromptElements.tsx:265",
+          "local": "getSelectionAndCodeAroundSelection",
+          "expected": "extensions/copilot/src/extension/context/node/resolvers/inlineChatSelection.ts#getSelectionAndCodeAroundSelection",
+          "actual": []
+        }
+      ],
+      "absent_symbol": [
+        {
+          "site": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookEditPrompt.tsx:60",
+          "local": "generateSelectionContextInNotebook",
+          "expected": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookCommonPromptElements.tsx#generateSelectionContextInNotebook",
+          "actual": []
+        },
+        {
+          "site": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookGeneratePrompt.tsx:172",
+          "local": "generateSelectionContextInNotebook",
+          "expected": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookCommonPromptElements.tsx#generateSelectionContextInNotebook",
+          "actual": []
+        }
+      ]
+    }
+  }
+]

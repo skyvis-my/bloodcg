@@ -1,0 +1,587 @@
+[
+  {
+    "name": "excalidraw",
+    "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+    "build_ms": [
+      711.26,
+      303.3,
+      300.04
+    ],
+    "index": {
+      "files": 844,
+      "syms": 6152,
+      "edges": 41724,
+      "sites": 47973,
+      "names": 5418,
+      "snames": 5415,
+      "bytes": 2403028,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 296
+    },
+    "graph": {
+      "ms": [
+        4.02,
+        3.85,
+        3.48,
+        3.39,
+        3.81
+      ],
+      "header": "total=4350 cursor=26"
+    },
+    "diagnostics": {
+      "ms": [
+        2.93,
+        3.45,
+        3.03,
+        3.19,
+        3.14
+      ],
+      "header": "total=2209 missing_relative=334 external_or_unmapped=1046 unresolved_binding=802 ambiguous_reexport=27 cursor=41"
+    },
+    "callers": {
+      "ms": [
+        2.82,
+        2.7,
+        2.81,
+        2.79,
+        3.33
+      ],
+      "header": "total=89 returned=50 truncated=true remaining=39 cursor=0:50"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 814,
+    "excluded_requests": 329,
+    "module_pairs": 3131,
+    "module_hits": 3103,
+    "module_misses_by_statement": {
+      "type": 2,
+      "import": 3,
+      "reexport": 26
+    },
+    "missing_examples": [
+      "packages/element/src/transform.ts:113 -> ./types",
+      "packages/excalidraw/actions/actionProperties.tsx:164 -> ../components/icons",
+      "packages/excalidraw/actions/index.ts:7 -> ./actionZindex",
+      "packages/excalidraw/actions/index.ts:24 -> ./actionProperties",
+      "packages/excalidraw/actions/index.ts:34 -> ./actionCanvas"
+    ],
+    "no_edge_detail": {
+      "no_site": 432,
+      "non_call": 10,
+      "call_without_target": 116
+    },
+    "frequent_wrong_names": [
+      [
+        "t",
+        11
+      ],
+      [
+        "trackEvent",
+        5
+      ],
+      [
+        "linearPath",
+        3
+      ],
+      [
+        "curve",
+        2
+      ],
+      [
+        "getSelectedElements",
+        1
+      ]
+    ],
+    "calls": {
+      "all": {
+        "hit": 5389,
+        "no_edge": 558,
+        "wrong": 25,
+        "wrong_same_file": 25,
+        "with_extra": 25
+      },
+      "variable": {
+        "hit": 4857,
+        "no_edge": 558,
+        "wrong": 17,
+        "wrong_same_file": 17,
+        "with_extra": 17
+      },
+      "plain": {
+        "hit": 5388,
+        "no_edge": 557,
+        "wrong": 25,
+        "wrong_same_file": 25,
+        "with_extra": 25
+      },
+      "function": {
+        "hit": 532,
+        "wrong": 8,
+        "wrong_same_file": 8,
+        "with_extra": 8
+      },
+      "renamed": {
+        "no_edge": 1,
+        "hit": 1
+      }
+    },
+    "examples": {
+      "no_edge": [
+        {
+          "site": "excalidraw-app/collab/Collab.tsx:436",
+          "local": "resetBrowserStateVersions",
+          "expected": "excalidraw-app/data/tabSync.ts#resetBrowserStateVersions",
+          "actual": []
+        },
+        {
+          "site": "excalidraw-app/collab/Collab.tsx:1395",
+          "local": "saveUsernameToLocalStorage",
+          "expected": "excalidraw-app/data/localStorage.ts#saveUsernameToLocalStorage",
+          "actual": []
+        },
+        {
+          "site": "packages/common/src/utils.ts:149",
+          "local": "getFontFamilyFallbacks",
+          "expected": "packages/common/src/constants.ts#getFontFamilyFallbacks",
+          "actual": []
+        },
+        {
+          "site": "packages/excalidraw/actions/actionAlign.tsx:105",
+          "local": "getShortcutKey",
+          "expected": "packages/excalidraw/shortcut.ts#getShortcutKey",
+          "actual": []
+        }
+      ],
+      "wrong": [
+        {
+          "site": "packages/element/src/Scene.ts:212",
+          "local": "getSelectedElements",
+          "expected": "packages/element/src/selection.ts#getSelectedElements",
+          "actual": [
+            "packages/element/src/Scene.ts#getSelectedElements"
+          ]
+        },
+        {
+          "site": "packages/excalidraw/components/App.tsx:2994",
+          "local": "trackEvent",
+          "expected": "packages/excalidraw/analytics.ts#trackEvent",
+          "actual": [
+            "packages/excalidraw/components/App.tsx#trackEvent"
+          ]
+        },
+        {
+          "site": "packages/excalidraw/components/App.tsx:3021",
+          "local": "trackEvent",
+          "expected": "packages/excalidraw/analytics.ts#trackEvent",
+          "actual": [
+            "packages/excalidraw/components/App.tsx#trackEvent"
+          ]
+        },
+        {
+          "site": "packages/excalidraw/components/App.tsx:3052",
+          "local": "trackEvent",
+          "expected": "packages/excalidraw/analytics.ts#trackEvent",
+          "actual": [
+            "packages/excalidraw/components/App.tsx#trackEvent"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "playwright",
+    "commit": "3190f0199405ed336b1b60598e0d419ce9e75e69",
+    "build_ms": [
+      598.59,
+      619.14,
+      604.47
+    ],
+    "index": {
+      "files": 1564,
+      "syms": 17364,
+      "edges": 83845,
+      "sites": 101093,
+      "names": 10692,
+      "snames": 10688,
+      "bytes": 4902134,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 601
+    },
+    "graph": {
+      "ms": [
+        4.17,
+        4.09,
+        3.7,
+        3.67,
+        3.62
+      ],
+      "header": "total=4544 cursor=22"
+    },
+    "diagnostics": {
+      "ms": [
+        3.2,
+        3.37,
+        3.19,
+        2.94,
+        3.33
+      ],
+      "header": "total=3236 missing_relative=709 external_or_unmapped=1685 unresolved_binding=842 ambiguous_reexport=0 cursor=40"
+    },
+    "callers": {
+      "ms": [
+        3.58,
+        3.21,
+        3.35,
+        3.3,
+        3.3
+      ],
+      "header": "total=120 returned=44 truncated=true remaining=76 cursor=0:97"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 1375,
+    "excluded_requests": 564,
+    "module_pairs": 3178,
+    "module_hits": 3173,
+    "module_misses_by_statement": {
+      "reexport": 5
+    },
+    "missing_examples": [
+      "packages/isomorphic/trace/trace.ts:17 -> ./versions/traceV10",
+      "packages/playwright/src/runner/index.ts:32 -> ../reporters/reporterV2",
+      "packages/playwright-core/src/server/index.ts:34 -> ./frames",
+      "packages/playwright-core/src/tools/index.ts:39 -> ./backend/tool",
+      "packages/playwright-core/src/tools/index.ts:43 -> ./utils/mcp/tool"
+    ],
+    "no_edge_detail": {
+      "no_site": 72,
+      "call_without_target": 14
+    },
+    "frequent_wrong_names": [
+      [
+        "generateSelector",
+        2
+      ],
+      [
+        "getAllElementsMatchingExpectAriaTemplate",
+        2
+      ],
+      [
+        "addLocationAndSnippetToError",
+        2
+      ],
+      [
+        "beginAriaCaches",
+        1
+      ],
+      [
+        "endAriaCaches",
+        1
+      ]
+    ],
+    "calls": {
+      "all": {
+        "hit": 4573,
+        "wrong": 13,
+        "wrong_same_file": 13,
+        "with_extra": 13,
+        "no_edge": 86
+      },
+      "function": {
+        "hit": 2706,
+        "wrong": 13,
+        "wrong_same_file": 13,
+        "with_extra": 13,
+        "no_edge": 80
+      },
+      "plain": {
+        "hit": 4565,
+        "wrong": 13,
+        "wrong_same_file": 13,
+        "with_extra": 13,
+        "no_edge": 86
+      },
+      "variable": {
+        "hit": 1867,
+        "no_edge": 6
+      },
+      "renamed": {
+        "hit": 8
+      }
+    },
+    "examples": {
+      "wrong": [
+        {
+          "site": "packages/injected/src/injectedScript.ts:282",
+          "local": "generateSelector",
+          "expected": "packages/injected/src/selectorGenerator.ts#generateSelector",
+          "actual": [
+            "packages/injected/src/injectedScript.ts#generateSelector"
+          ]
+        },
+        {
+          "site": "packages/injected/src/injectedScript.ts:286",
+          "local": "generateSelector",
+          "expected": "packages/injected/src/selectorGenerator.ts#generateSelector",
+          "actual": [
+            "packages/injected/src/injectedScript.ts#generateSelector"
+          ]
+        },
+        {
+          "site": "packages/injected/src/injectedScript.ts:379",
+          "local": "getAllElementsMatchingExpectAriaTemplate",
+          "expected": "packages/injected/src/ariaSnapshot.ts#getAllElementsMatchingExpectAriaTemplate",
+          "actual": [
+            "packages/injected/src/injectedScript.ts#getAllElementsMatchingExpectAriaTemplate"
+          ]
+        },
+        {
+          "site": "packages/injected/src/injectedScript.ts:410",
+          "local": "beginAriaCaches",
+          "expected": "packages/injected/src/roleUtils.ts#beginAriaCaches",
+          "actual": [
+            "packages/injected/src/injectedScript.ts#beginAriaCaches"
+          ]
+        }
+      ],
+      "no_edge": [
+        {
+          "site": "packages/injected/src/injectedScript.ts:1332",
+          "local": "beginAriaCaches",
+          "expected": "packages/injected/src/roleUtils.ts#beginAriaCaches",
+          "actual": []
+        },
+        {
+          "site": "packages/injected/src/injectedScript.ts:1333",
+          "local": "beginDOMCaches",
+          "expected": "packages/injected/src/domUtils.ts#beginDOMCaches",
+          "actual": []
+        },
+        {
+          "site": "packages/injected/src/injectedScript.ts:1343",
+          "local": "endDOMCaches",
+          "expected": "packages/injected/src/domUtils.ts#endDOMCaches",
+          "actual": []
+        },
+        {
+          "site": "packages/injected/src/injectedScript.ts:1344",
+          "local": "endAriaCaches",
+          "expected": "packages/injected/src/roleUtils.ts#endAriaCaches",
+          "actual": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "vscode",
+    "commit": "c4648a5720ccc97447ee1d12966883571e9cb047",
+    "build_ms": [
+      8123.11,
+      8136.81,
+      8241.89
+    ],
+    "index": {
+      "files": 15565,
+      "syms": 218099,
+      "edges": 1350994,
+      "sites": 1711587,
+      "names": 120462,
+      "snames": 120382,
+      "bytes": 77599097,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 8235
+    },
+    "graph": {
+      "ms": [
+        40.75,
+        39.24,
+        39.78,
+        41.51,
+        40.36
+      ],
+      "header": "total=181919 cursor=20"
+    },
+    "diagnostics": {
+      "ms": [
+        10.86,
+        10.91,
+        10.41,
+        10.22,
+        10.41
+      ],
+      "header": "total=46924 missing_relative=2453 external_or_unmapped=14988 unresolved_binding=29483 ambiguous_reexport=0 cursor=32"
+    },
+    "callers": {
+      "ms": [
+        4.31,
+        3.74,
+        3.67,
+        3.75,
+        3.41
+      ],
+      "header": "total=290 returned=32 truncated=true remaining=258 cursor=9:34"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 15470,
+    "excluded_requests": 1849,
+    "module_pairs": 180817,
+    "module_hits": 180788,
+    "module_misses_by_statement": {
+      "reexport": 17,
+      "import": 18,
+      "type": 1
+    },
+    "missing_examples": [
+      "extensions/copilot/src/util/vs/base/common/observableInternal/index.ts:24 -> ./utils/utils",
+      "src/vs/base/common/observableInternal/index.ts:22 -> ./utils/utils.js",
+      "src/vs/base/test/common/timeTravelScheduler.ts:29 -> ./virtualScheduling/index.js",
+      "src/vs/base/test/common/timeTravelScheduler.ts:35 -> ./virtualScheduling/index.js",
+      "src/vs/platform/agentHost/common/agentHostStarter.config.contribution.ts:47 -> ./agentService.js"
+    ],
+    "no_edge_detail": {
+      "no_site": 10108,
+      "non_call": 164,
+      "call_without_target": 1890
+    },
+    "frequent_wrong_names": [
+      [
+        "mock",
+        1790
+      ],
+      [
+        "append",
+        549
+      ],
+      [
+        "localize",
+        399
+      ],
+      [
+        "createSessionDataService",
+        354
+      ],
+      [
+        "dispose",
+        209
+      ]
+    ],
+    "calls": {
+      "all": {
+        "hit": 221930,
+        "no_edge": 12162,
+        "wrong": 4036,
+        "wrong_same_file": 4036,
+        "with_extra": 4036,
+        "absent_symbol": 2
+      },
+      "function": {
+        "hit": 221227,
+        "no_edge": 12133,
+        "wrong": 4032,
+        "wrong_same_file": 4032,
+        "with_extra": 4032,
+        "absent_symbol": 2
+      },
+      "plain": {
+        "hit": 221232,
+        "no_edge": 12157,
+        "wrong": 4036,
+        "wrong_same_file": 4036,
+        "with_extra": 4036,
+        "absent_symbol": 2
+      },
+      "renamed": {
+        "hit": 698,
+        "no_edge": 5
+      },
+      "variable": {
+        "hit": 703,
+        "no_edge": 29,
+        "wrong": 4,
+        "wrong_same_file": 4,
+        "with_extra": 4
+      }
+    },
+    "examples": {
+      "no_edge": [
+        {
+          "site": "extensions/copilot/src/extension/byok/common/test/byokProvider.spec.ts:142",
+          "local": "resolveModelTokenLimits",
+          "expected": "extensions/copilot/src/util/vs/platform/agentHost/common/byokModelTokenLimits.ts#resolveModelTokenLimits",
+          "actual": []
+        },
+        {
+          "site": "extensions/copilot/src/extension/byok/common/test/byokProvider.spec.ts:150",
+          "local": "resolveModelTokenLimits",
+          "expected": "extensions/copilot/src/util/vs/platform/agentHost/common/byokModelTokenLimits.ts#resolveModelTokenLimits",
+          "actual": []
+        },
+        {
+          "site": "extensions/copilot/src/extension/byok/common/test/byokProvider.spec.ts:158",
+          "local": "resolveModelTokenLimits",
+          "expected": "extensions/copilot/src/util/vs/platform/agentHost/common/byokModelTokenLimits.ts#resolveModelTokenLimits",
+          "actual": []
+        },
+        {
+          "site": "extensions/copilot/src/extension/byok/common/test/byokProvider.spec.ts:166",
+          "local": "resolveModelTokenLimits",
+          "expected": "extensions/copilot/src/util/vs/platform/agentHost/common/byokModelTokenLimits.ts#resolveModelTokenLimits",
+          "actual": []
+        }
+      ],
+      "wrong": [
+        {
+          "site": "extensions/copilot/src/extension/byok/vscode-node/test/openAIProvider.spec.ts:32",
+          "local": "mock",
+          "expected": "extensions/copilot/src/util/common/test/simpleMock.ts#mock",
+          "actual": [
+            "extensions/copilot/src/extension/byok/vscode-node/test/openAIProvider.spec.ts#mock"
+          ]
+        },
+        {
+          "site": "extensions/copilot/src/extension/chatSessions/vscode-node/taskTurnStreamer.ts:437",
+          "local": "flushPendingAssistantMessage",
+          "expected": "extensions/copilot/src/extension/chatSessions/common/sessionEventRenderer.ts#flushPendingAssistantMessage",
+          "actual": [
+            "extensions/copilot/src/extension/chatSessions/vscode-node/taskTurnStreamer.ts#flushPendingAssistantMessage"
+          ]
+        },
+        {
+          "site": "extensions/copilot/src/extension/chatSessions/vscode-node/test/copilotCloudSessionsProvider.spec.ts:82",
+          "local": "mock",
+          "expected": "extensions/copilot/src/util/common/test/simpleMock.ts#mock",
+          "actual": [
+            "extensions/copilot/src/extension/chatSessions/vscode-node/test/copilotCloudSessionsProvider.spec.ts#mock"
+          ]
+        },
+        {
+          "site": "extensions/copilot/src/extension/chatSessions/vscode-node/test/copilotCloudSessionsProvider.spec.ts:414",
+          "local": "mock",
+          "expected": "extensions/copilot/src/util/common/test/simpleMock.ts#mock",
+          "actual": [
+            "extensions/copilot/src/extension/chatSessions/vscode-node/test/copilotCloudSessionsProvider.spec.ts#mock"
+          ]
+        }
+      ],
+      "absent_symbol": [
+        {
+          "site": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookEditPrompt.tsx:60",
+          "local": "generateSelectionContextInNotebook",
+          "expected": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookCommonPromptElements.tsx#generateSelectionContextInNotebook",
+          "actual": []
+        },
+        {
+          "site": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookGeneratePrompt.tsx:172",
+          "local": "generateSelectionContextInNotebook",
+          "expected": "extensions/copilot/src/extension/prompts/node/inline/inlineChatNotebookCommonPromptElements.tsx#generateSelectionContextInNotebook",
+          "actual": []
+        }
+      ]
+    }
+  }
+]

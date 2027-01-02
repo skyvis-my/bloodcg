@@ -1,0 +1,18 @@
+namespace synth.impl
+
+pub struct Counter {
+    pub n: u32
+}
+
+impl Counter {
+    fn get(self) -> u32 {
+        return self.n
+}
+    fn bump(self) -> u32 {
+        return get(self)
+}
+}
+
+pub fn UseCounter(c: Counter) -> u32 {
+    return bump(c)
+}

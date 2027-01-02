@@ -1,0 +1,74 @@
+{
+  "name": "playwright",
+  "commit": "3190f0199405ed336b1b60598e0d419ce9e75e69",
+  "build_ms": [
+    564.18,
+    556.34,
+    558.1
+  ],
+  "index": {
+    "files": 1564,
+    "syms": 17229,
+    "edges": 84317,
+    "sites": 230236,
+    "names": 10662,
+    "snames": 13871,
+    "bytes": 6985948,
+    "generated": 0,
+    "skipped_utf8": 0,
+    "skipped_sibling": 0,
+    "build_ms": 554
+  },
+  "graph": {
+    "ms": [
+      2.53,
+      2.16,
+      2.11,
+      2.51,
+      2.17
+    ],
+    "header": "total=4557 cursor=22"
+  },
+  "diagnostics": {
+    "ms": [
+      2.43,
+      2.82,
+      2.71,
+      2.82,
+      2.9
+    ],
+    "header": "total=3168 missing_relative=707 external_or_unmapped=1700 unresolved_binding=761 ambiguous_reexport=0 cursor=40"
+  },
+  "callers": {
+    "ms": [
+      3.28,
+      3.1,
+      3.05,
+      2.78,
+      2.9
+    ],
+    "header": "total=133 returned=44 truncated=true remaining=89 cursor=0:97"
+  },
+  "graph_middle": {
+    "ms": [
+      2.23,
+      2.07,
+      2.19,
+      2.15,
+      2.17
+    ],
+    "offset": 2278,
+    "header": "total=4557 cursor=2300"
+  },
+  "graph_last": {
+    "ms": [
+      2.01,
+      2.14,
+      2.12,
+      2.15,
+      2.11
+    ],
+    "offset": 4547,
+    "header": "total=4557"
+  }
+}

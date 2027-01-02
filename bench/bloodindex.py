@@ -36,7 +36,7 @@ import struct
 import sys
 
 MAGIC = 1112491330
-VERSION = 2
+VERSION = 3
 NONE = 0xFFFFFFFF
 HEADER_BYTES = 240
 FOOTER_BYTES = 32
@@ -92,6 +92,26 @@ def _u8_array(buf, off, count):
     return bytearray(buf[off:off + count])
 
 
+def _width(maximum):
+    if maximum <= 0xFFFF:
+        return 2
+    if maximum <= 0xFFFFFF:
+        return 3
+    return 4
+
+
+def _index_array(buffer, offset, count, width):
+    if width == 4:
+        return _u32_array(buffer, offset, count)
+    octets = buffer[offset:offset + count * width]
+    if width == 2:
+        values = array.array('H', octets)
+        if sys.byteorder != 'little':
+            values.byteswap()
+        return values
+    return array.array('I', (a | b << 8 | c << 16 for a,b,c in zip(octets[::3], octets[1::3], octets[2::3])))
+
+
 class Index(object):
     """Parsed bloodcg index. Parallel arrays, no per-row Python objects."""
 
@@ -107,7 +127,7 @@ class Index(object):
          self.n_sites, self.n_edges) = struct.unpack_from("<8I", m, 0)
         if magic != MAGIC:
             raise ValueError("bad magic %d" % magic)
-        if version != VERSION:
+        if version not in (2, VERSION):
             raise ValueError("unsupported version %d" % version)
         (self.image_len,) = struct.unpack_from("<Q", m, 32)
         if self.image_len != self.len:
@@ -120,6 +140,14 @@ class Index(object):
          self.off_fwd_meta, self.off_rev_off, self.off_rev_tgt, self.off_rev_site,
          self.off_rev_meta, self.off_sites, self.off_site_off, self.off_site_idx) = offs
         self.n_nodes = self.n_files + self.n_syms
+        self.version = version
+        self.edge_width = _width(self.n_edges) if version == 3 else 4
+        self.node_width = _width(self.n_nodes) if version == 3 else 4
+        self.site_width = _width(self.n_sites) if version == 3 else 4
+        self.file_width = _width(self.n_files) if version == 3 else 4
+        self.meta_width = 3 if version == 3 else 4
+        self.site_row_bytes = self.file_width + 4 + self.meta_width
+        self.edge_meta_bytes = 0 if version == 3 else self.n_edges
         self._check_sections()
 
         self.file_path_off = array.array("I")
@@ -169,25 +197,41 @@ class Index(object):
         self.sbn_off = _u32_array(m, self.off_sbn_off, self.n_snames + 1)
         self.sbn_sym = _u32_array(m, self.off_sbn_sym, self.n_syms)
 
-        self.fwd_off = _u32_array(m, self.off_fwd_off, self.n_nodes + 1)
-        self.fwd_tgt = _u32_array(m, self.off_fwd_tgt, self.n_edges)
-        self.fwd_site = _u32_array(m, self.off_fwd_site, self.n_edges)
-        self.fwd_meta = _u8_array(m, self.off_fwd_meta, self.n_edges)
-        self.rev_off = _u32_array(m, self.off_rev_off, self.n_nodes + 1)
-        self.rev_tgt = _u32_array(m, self.off_rev_tgt, self.n_edges)
-        self.rev_site = _u32_array(m, self.off_rev_site, self.n_edges)
-        self.rev_meta = _u8_array(m, self.off_rev_meta, self.n_edges)
+        self.fwd_off = _index_array(m, self.off_fwd_off, self.n_nodes + 1, self.edge_width)
+        self.fwd_tgt = _index_array(m, self.off_fwd_tgt, self.n_edges, self.node_width)
+        self.fwd_site = _index_array(m, self.off_fwd_site, self.n_edges, self.site_width)
+        self.rev_off = _index_array(m, self.off_rev_off, self.n_nodes + 1, self.edge_width)
+        self.rev_tgt = _index_array(m, self.off_rev_tgt, self.n_edges, self.node_width)
+        self.rev_site = _index_array(m, self.off_rev_site, self.n_edges, self.site_width)
 
         self.site_file = array.array("I")
         self.site_off = array.array("I")
         self.site_meta = array.array("I")
-        for (f, o, mt) in struct.iter_unpack(
-                "<3I", m[self.off_sites:self.off_sites + self.n_sites * SITE_ROW_BYTES]):
-            self.site_file.append(f)
-            self.site_off.append(o)
-            self.site_meta.append(mt)
-        self.site_csr = _u32_array(m, self.off_site_off, self.n_snames + 1)
-        self.site_idx = _u32_array(m, self.off_site_idx, self.n_sites)
+        if version == 2:
+            for (f, o, mt) in struct.iter_unpack(
+                    "<3I", m[self.off_sites:self.off_sites + self.n_sites * self.site_row_bytes]):
+                self.site_file.append(f)
+                self.site_off.append(o)
+                self.site_meta.append(mt)
+            self.fwd_meta = _u8_array(m, self.off_fwd_meta, self.n_edges)
+            self.rev_meta = _u8_array(m, self.off_rev_meta, self.n_edges)
+        else:
+            start = self.off_sites
+            rows = m[start:start + self.n_sites * self.site_row_bytes]
+            for i in range(0, len(rows), self.site_row_bytes):
+                off = i + self.file_width
+                self.site_file.append(int.from_bytes(rows[i:off], 'little'))
+                self.site_off.append(struct.unpack_from('<I', rows, off)[0])
+                self.site_meta.append(int.from_bytes(rows[off + 4:off + 7], 'little'))
+
+            def edge_meta(sites):
+                return bytearray((self.site_meta[i] & 7) | ((self.site_meta[i] >> 3) & 0x78)
+                                 for i in sites)
+
+            self.fwd_meta = edge_meta(self.fwd_site)
+            self.rev_meta = edge_meta(self.rev_site)
+        self.site_csr = _index_array(m, self.off_site_off, self.n_snames + 1, self.site_width)
+        self.site_idx = _index_array(m, self.off_site_idx, self.n_sites, self.site_width)
 
         self._names = None
         self._snames = None
@@ -209,7 +253,14 @@ class Index(object):
         for a, b in zip(order, order[1:]):
             if b < a:
                 raise ValueError("section offsets not monotonic: %d > %d" % (a, b))
-        if self.off_site_idx + self.n_sites * 4 + FOOTER_BYTES != self.len:
+        graph = self.off_site_idx + self.n_sites * self.site_width
+        self.module_bytes = 0
+        if graph + 8 + FOOTER_BYTES <= self.len and self._mm[graph:graph+4] == b"MOD1":
+            self.module_bytes = 8 + 16 * struct.unpack_from("<I", self._mm, graph+4)[0]
+        if graph + 12 + FOOTER_BYTES <= self.len and self._mm[graph:graph+4] == b"MOD2":
+            pairs, diagnostics = struct.unpack_from("<II", self._mm, graph+4)
+            self.module_bytes = 12 + 8*pairs + 12*diagnostics
+        if graph + self.module_bytes + FOOTER_BYTES != self.len:
             raise ValueError("image_len does not match final section + footer")
         # Fixed-width sections must be exactly the row count implied by the header.
         fixed = [
@@ -223,17 +274,17 @@ class Index(object):
             ("file_symoff", self.off_file_symoff, (self.n_files + 1) * 4),
             ("sbn_off", self.off_sbn_off, (self.n_snames + 1) * 4),
             ("sbn_sym", self.off_sbn_sym, self.n_syms * 4),
-            ("fwd_off", self.off_fwd_off, (self.n_nodes + 1) * 4),
-            ("fwd_tgt", self.off_fwd_tgt, self.n_edges * 4),
-            ("fwd_site", self.off_fwd_site, self.n_edges * 4),
-            ("fwd_meta", self.off_fwd_meta, self.n_edges),
-            ("rev_off", self.off_rev_off, (self.n_nodes + 1) * 4),
-            ("rev_tgt", self.off_rev_tgt, self.n_edges * 4),
-            ("rev_site", self.off_rev_site, self.n_edges * 4),
-            ("rev_meta", self.off_rev_meta, self.n_edges),
-            ("sites", self.off_sites, self.n_sites * SITE_ROW_BYTES),
-            ("site_off", self.off_site_off, (self.n_snames + 1) * 4),
-            ("site_idx", self.off_site_idx, self.n_sites * 4),
+            ("fwd_off", self.off_fwd_off, (self.n_nodes + 1) * self.edge_width),
+            ("fwd_tgt", self.off_fwd_tgt, self.n_edges * self.node_width),
+            ("fwd_site", self.off_fwd_site, self.n_edges * self.site_width),
+            ("fwd_meta", self.off_fwd_meta, self.edge_meta_bytes),
+            ("rev_off", self.off_rev_off, (self.n_nodes + 1) * self.edge_width),
+            ("rev_tgt", self.off_rev_tgt, self.n_edges * self.node_width),
+            ("rev_site", self.off_rev_site, self.n_edges * self.site_width),
+            ("rev_meta", self.off_rev_meta, self.edge_meta_bytes),
+            ("sites", self.off_sites, self.n_sites * self.site_row_bytes),
+            ("site_off", self.off_site_off, (self.n_snames + 1) * self.site_width),
+            ("site_idx", self.off_site_idx, self.n_sites * self.site_width),
         ]
         starts = {
             "files": self.off_files, "name_off": self.off_name_off,
@@ -429,28 +480,28 @@ class Index(object):
         want.append(("sbn_sym", off, n.off_sbn_sym))
         off += n.n_syms * 4
         want.append(("fwd_off", off, n.off_fwd_off))
-        off += (n.n_nodes + 1) * 4
+        off += (n.n_nodes + 1) * n.edge_width
         want.append(("fwd_tgt", off, n.off_fwd_tgt))
-        off += n.n_edges * 4
+        off += n.n_edges * n.node_width
         want.append(("fwd_site", off, n.off_fwd_site))
-        off += n.n_edges * 4
+        off += n.n_edges * n.site_width
         want.append(("fwd_meta", off, n.off_fwd_meta))
-        off += n.n_edges
+        off += n.edge_meta_bytes
         want.append(("rev_off", off, n.off_rev_off))
-        off += (n.n_nodes + 1) * 4
+        off += (n.n_nodes + 1) * n.edge_width
         want.append(("rev_tgt", off, n.off_rev_tgt))
-        off += n.n_edges * 4
+        off += n.n_edges * n.node_width
         want.append(("rev_site", off, n.off_rev_site))
-        off += n.n_edges * 4
+        off += n.n_edges * n.site_width
         want.append(("rev_meta", off, n.off_rev_meta))
-        off += n.n_edges
+        off += n.edge_meta_bytes
         want.append(("sites", off, n.off_sites))
-        off += n.n_sites * SITE_ROW_BYTES
+        off += n.n_sites * n.site_row_bytes
         want.append(("site_off", off, n.off_site_off))
-        off += (n.n_snames + 1) * 4
+        off += (n.n_snames + 1) * n.site_width
         want.append(("site_idx", off, n.off_site_idx))
-        off += n.n_sites * 4
-        want.append(("image_len", off + FOOTER_BYTES, n.image_len))
+        off += n.n_sites * n.site_width
+        want.append(("image_len", off + self.module_bytes + FOOTER_BYTES, n.image_len))
         return [(nm, w, g) for (nm, w, g) in want if w != g]
 
     def csr_checks(self):

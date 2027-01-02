@@ -1,0 +1,461 @@
+/// Policy tests for `bloodcg.upstream` and `bloodcg.secrets`, plus one loopback test proving the
+/// upstream connection is pooled rather than redialled per request.
+namespace bloodcg.upstream
+
+priv const PROBE_KEY: str = "pool-probe-secret-8f21"
+priv const ENDPOINT: str = "https://mcp.example.com/mcp"
+priv const ALLOWED: str = "https://mcp.example.com"
+
+priv fn probe_secret() -> bloodcg.secrets.Secret fails { bloodcg.secrets.Error } {
+    bloodcg.secrets.Secret.of("TEST_KEY", PROBE_KEY.clone(), .Inline)?
+}
+
+priv fn api_auth() -> bloodcg.upstream.Auth fails { bloodcg.secrets.Error } {
+    bloodcg.upstream.Auth { kind: .ApiKey, header: "x-api-key", secret: probe_secret()? }
+}
+
+priv fn bearer_auth() -> bloodcg.upstream.Auth fails { bloodcg.secrets.Error } {
+    bloodcg.upstream.Auth { kind: .Bearer, header: "x-ignored", secret: probe_secret()? }
+}
+
+priv fn hdr(name: str, value: str) -> bloodcg.upstream.Header {
+    bloodcg.upstream.Header { name: name.clone(), value: value.clone() }
+}
+
+priv fn no_auth(endpoint: str, move origins: Vec<str>, move inject: Vec<bloodcg.upstream.Header>)
+    -> bloodcg.upstream.Config {
+    bloodcg.upstream.Config {
+        endpoint: endpoint.clone(),
+        allowed_origins: move origins,
+        auth: .None,
+        inject: move inject,
+    }
+}
+
+priv fn with_auth(endpoint: str, move origins: Vec<str>, move auth: bloodcg.upstream.Auth)
+    -> bloodcg.upstream.Config {
+    bloodcg.upstream.Config {
+        endpoint: endpoint.clone(),
+        allowed_origins: move origins,
+        auth: .Some(move auth),
+        inject: [],
+    }
+}
+
+priv fn endpoint_refusal(c: bloodcg.upstream.Config) -> Option<bloodcg.upstream.Refusal> {
+    try {
+        let _ = bloodcg.upstream.Config.check_endpoint(c)?
+        .None
+    } catch {
+        bloodcg.upstream.Error { kind, .. } => .Some(kind)
+    }
+}
+
+priv fn headers_refusal(c: bloodcg.upstream.Config) -> Option<bloodcg.upstream.Refusal> {
+    try {
+        let _ = bloodcg.upstream.Config.header_names(c)?
+        .None
+    } catch {
+        bloodcg.upstream.Error { kind, .. } => .Some(kind)
+    }
+}
+
+priv fn reactor_refusal(per_host: u64, total: u64, ms: u64) -> Option<bloodcg.upstream.Refusal> {
+    let c = bloodcg.upstream.Config {
+        endpoint: ENDPOINT,
+        allowed_origins: [ALLOWED],
+        auth: .None,
+        inject: [],
+        max_idle_per_host: per_host,
+        max_idle_total: total,
+        idle_pool_timeout_ms: ms,
+    }
+    try {
+        let _ = c.reactor()?
+        .None
+    } catch {
+        bloodcg.upstream.Error { kind, .. } => .Some(kind)
+    }
+}
+
+priv fn secret_refusal(move name: str, move value: str) -> Option<bloodcg.secrets.Bad> {
+    try {
+        let _ = bloodcg.secrets.Secret.of(move name, move value, .Inline)?
+        .None
+    } catch {
+        bloodcg.secrets.Error { kind, .. } => .Some(kind)
+    }
+}
+
+test "origin allowlist fails closed" {
+    assert endpoint_refusal(no_auth(ENDPOINT, [], [])) == .Some(.AllowListEmpty)
+    assert endpoint_refusal(no_auth(ENDPOINT, ["https://other.example.com"], [])) == .Some(.OriginNotAllowed)
+    assert endpoint_refusal(no_auth(ENDPOINT, ["http://mcp.example.com"], [])) == .Some(.OriginNotAllowed)
+    assert endpoint_refusal(no_auth("", [ALLOWED], [])) == .Some(.EndpointEmpty)
+    assert endpoint_refusal(no_auth("not a url", [ALLOWED], [])) == .Some(.EndpointInvalid)
+
+    // Path and query differences neither widen nor narrow an origin match.
+    assert bloodcg.upstream.Config.check_endpoint(
+        no_auth(ENDPOINT, ["https://mcp.example.com/elsewhere?x=1"], []),
+    )? == ENDPOINT
+    assert bloodcg.upstream.Config.check_endpoint(
+        no_auth("https://mcp.example.com/", ["https://mcp.example.com"], []),
+    )? == "https://mcp.example.com"
+
+    // Cleartext survives only on a loopback literal.
+    assert endpoint_refusal(no_auth(
+        "http://internal.example.com/mcp", ["http://internal.example.com"], [],
+    )) is .Some
+    assert bloodcg.upstream.Config.check_endpoint(no_auth(
+        "http://127.0.0.1:8765/mcp", ["http://127.0.0.1:8765"], [],
+    ))? == "http://127.0.0.1:8765/mcp"
+}
+
+test "injected headers are validated and cannot collide" {
+    // Order: injections first, then the credential header.
+    assert std.text.join(bloodcg.upstream.Config.header_names(
+        no_auth(ENDPOINT, [ALLOWED], [hdr("x-tenant", "acme"), hdr("x-trace", "abc")]),
+    )?, ",") == "x-tenant,x-trace"
+
+    let authed = with_auth(ENDPOINT, [ALLOWED], api_auth()?)
+    authed.inject = [hdr("x-tenant", "acme")]
+    assert std.text.join(bloodcg.upstream.Config.header_names(authed)?, ",") == "x-tenant,x-api-key"
+
+    // The credential reaches the transport, and only there.
+    let sent = bloodcg.upstream.Config.request_headers(authed)?
+    assert sent.len() == 2u64
+    assert sent[1].name == "x-api-key"
+    assert sent[1].value == PROBE_KEY
+
+    // Bearer goes out as `Authorization: Bearer <token>`, but through the transport's own slot.
+    let bearer_cfg = with_auth(ENDPOINT, [ALLOWED], bearer_auth()?)
+    assert bloodcg.upstream.Config.request_headers(bearer_cfg)?.is_empty()
+    assert bearer_cfg.bearer_token() == .Some(PROBE_KEY)
+    assert std.text.join(bloodcg.upstream.Config.header_names(bearer_cfg)?, ",") == "Authorization"
+    let bm = bearer_cfg.to_mcp()?
+    assert bm.bearer == .Some(PROBE_KEY)
+    assert bm.headers.is_empty()
+
+    // Framing, transport-owned and duplicate names are all conflicts.
+    for bad in ["host", "content-length", "transfer-encoding", "content-type", "accept",
+                "connection", "mcp-session-id", "MCP-Protocol-Version", "x-api-key"] {
+        assert headers_refusal(bloodcg.upstream.Config {
+            endpoint: ENDPOINT,
+            allowed_origins: [ALLOWED],
+            auth: .Some(api_auth()?),
+            inject: [hdr(bad, "value")],
+        }) == .Some(.HeaderConflict)
+    }
+    assert headers_refusal(bloodcg.upstream.Config {
+        endpoint: ENDPOINT,
+        allowed_origins: [ALLOWED],
+        auth: .Some(bearer_auth()?),
+        inject: [hdr("authorization", "Bearer other")],
+    }) == .Some(.HeaderConflict)
+
+    // An api key cannot be parked on a transport-owned header name.
+    assert headers_refusal(bloodcg.upstream.Config {
+        endpoint: ENDPOINT,
+        allowed_origins: [ALLOWED],
+        auth: .Some(bloodcg.upstream.Auth {
+            kind: .ApiKey,
+            header: "accept",
+            secret: probe_secret()?,
+        }),
+        inject: [],
+    }) == .Some(.HeaderConflict)
+
+    // Malformed names and values never reach the transport.
+    for bad in ["bad name", "bad:name", "", "bad\rname", "bad\nname"] {
+        assert headers_refusal(no_auth(ENDPOINT, [ALLOWED], [hdr(bad, "value")]))
+            == .Some(.HeaderNameInvalid)
+    }
+    assert headers_refusal(no_auth(ENDPOINT, [ALLOWED], [hdr("x-a", "one\r\nx-b: two")]))
+        == .Some(.HeaderNameInvalid)
+    assert headers_refusal(no_auth(ENDPOINT, [ALLOWED], [hdr("x-a", "")]))
+        == .Some(.HeaderNameInvalid)
+
+    // A credential that cannot legally be a header value is refused at ingest, not at connect.
+    assert secret_refusal("TEST_KEY", "line1\nline2") == .Some(.CharInvalid)
+
+    // Count cap keeps a runaway config from building an unbounded request.
+    let many = no_auth(ENDPOINT, [ALLOWED], [hdr("x-a", "1"), hdr("x-b", "2"), hdr("x-c", "3")])
+    many.max_injected = 2u64
+    assert headers_refusal(many) == .Some(.HeaderTooMany)
+}
+
+test "pooling knobs and cleartext are gated before dialling" {
+    // Any zero pool knob would silently disable reuse.
+    assert reactor_refusal(0u64, 32u64, 30_000u64) == .Some(.PoolingDisabled)
+    assert reactor_refusal(8u64, 0u64, 30_000u64) == .Some(.PoolingDisabled)
+    assert reactor_refusal(8u64, 32u64, 0u64) == .Some(.PoolingDisabled)
+
+    // Defaults keep a real pool and stay fail-closed on cleartext.
+    let rc = no_auth(ENDPOINT, [ALLOWED], []).reactor()?
+    assert rc.max_idle_per_host == 8u64
+    assert rc.max_idle_total == 32u64
+    assert rc.idle_pool_timeout_ms == 30_000u64
+    assert !rc.allow_http
+    assert !rc.allow_private_ips
+
+    // Loopback is the only cleartext the reactor is allowed to dial.
+    let lrc = no_auth("http://127.0.0.1:8765/mcp", ["http://127.0.0.1:8765"], []).reactor()?
+    assert lrc.allow_http
+    assert lrc.allow_private_ips
+
+    // The MCP config carries the resource URI and the headers, and no view of it prints the secret.
+    let authed = with_auth(ENDPOINT, [ALLOWED], api_auth()?)
+    let m = authed.to_mcp()?
+    assert m.endpoint == ENDPOINT
+    assert m.headers.len() == 1u64
+    assert m.bearer.is_none()
+    // `mcp.http.Client.Config.show` redacts `bearer` and only the `authorization`,
+    // `proxy-authorization` and `cookie` headers. An api key has no redacted slot upstream, so this
+    // package never shows that config and prints names only; pinned here so an upstream fix is
+    // noticed rather than silently changing what a log line contains.
+    assert std.text.show(m).contains(PROBE_KEY)
+    assert !std.text.show(with_auth(ENDPOINT, [ALLOWED], bearer_auth()?).to_mcp()?).contains(PROBE_KEY)
+    assert !std.text.show(authed).contains(PROBE_KEY)
+    assert !std.text.show(api_auth()?).contains(PROBE_KEY)
+    assert !std.text.show(bearer_auth()?).contains(PROBE_KEY)
+    assert !bloodcg.upstream.Config.describe(authed).contains(PROBE_KEY)
+    assert !std.text.show(rc).contains(PROBE_KEY)
+    assert bloodcg.upstream.Config.describe(authed).contains("auth=api_key")
+    assert bloodcg.upstream.Config.describe(no_auth(ENDPOINT, [ALLOWED], [])).contains("auth=none")
+}
+
+test "secret holders refuse malformed input and never print values" {
+    assert secret_refusal("TEST_KEY", "") == .Some(.Empty)
+    assert secret_refusal("TEST_KEY", "a\r\nb") == .Some(.CharInvalid)
+    assert secret_refusal("TEST_KEY", "a\tb") == .Some(.CharInvalid)
+    assert secret_refusal("TEST_KEY", "\u{0001}x") == .Some(.CharInvalid)
+    assert secret_refusal("TEST_KEY", " padded ") == .Some(.CharInvalid)
+    assert secret_refusal("TEST_KEY", "padded\t") == .Some(.CharInvalid)
+    assert secret_refusal("9BAD", "v") == .Some(.NameInvalid)
+    assert secret_refusal("BAD-NAME", "v") == .Some(.NameInvalid)
+    assert secret_refusal("", "v") == .Some(.NameInvalid)
+    assert secret_refusal(std.text.repeat("k", 65), "v") == .Some(.NameTooLong)
+    assert secret_refusal("TEST_KEY", std.text.repeat("k", 8193)) == .Some(.TooLong)
+
+    let held = probe_secret()?
+    assert held.len() == PROBE_KEY.len()
+    assert held.matches(PROBE_KEY)
+    assert !held.matches("other")
+    assert held.reveal() == PROBE_KEY
+    assert !std.text.show(held).contains(PROBE_KEY)
+    assert std.text.show(held).contains("TEST_KEY")
+    assert std.text.show(held).contains("bytes:")
+
+    // Store: names only, duplicates refused, take is single-use.
+    let st = bloodcg.secrets.Store.new()
+    assert st.is_empty()
+    st.insert(bloodcg.secrets.Secret.of("A_KEY", "aa", .Inline)?)?
+    st.insert(bloodcg.secrets.Secret.of("B_KEY", "bb", .Inline)?)?
+    assert st.len() == 2u64
+    assert std.text.join(st.names(), ",") == "A_KEY,B_KEY"
+    assert st.describe() == "held=2 A_KEY:inline B_KEY:inline"
+    assert !std.text.show(st).contains("aa")
+    let dup: Option<bloodcg.secrets.Bad> = try {
+        st.insert(bloodcg.secrets.Secret.of("A_KEY", "cc", .Inline)?)?
+        .None
+    } catch {
+        bloodcg.secrets.Error { kind, .. } => .Some(kind)
+    }
+    assert dup == .Some(.AlreadyHeld)
+    assert st.contains("A_KEY")
+    assert st.lookup("A_KEY").is_some()
+    let took = st.take("A_KEY")
+    assert took is .Some(_)
+    assert !st.contains("A_KEY")
+    assert st.reveal("A_KEY").is_none()
+    assert st.take("A_KEY").is_none()
+    assert st.reveal("B_KEY") == .Some("bb")
+    assert st.describe() == "held=1 B_KEY:inline"
+}
+
+/// Loopback MCP server that answers a whole Streamable HTTP session.
+priv struct ProbeState {
+    priv server: mcp.http.Server
+    priv auths: Vec<Option<str>>
+    priv tenants: Vec<Option<str>>
+}
+
+priv layer ProbeApp(
+    state: std.sync.Shared<std.sync.Mutex<ProbeState>>,
+): http.App needs { std.sys.Clock, std.sys.Random } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        mcp.http.register_routes(mut b, "/mcp", 1, 2, 3)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(ans) {
+            return ans
+        }
+        let seen_auth: Option<str> = req.header("x-api-key")
+        let seen_tenant: Option<str> = req.header("x-tenant")
+        let res = std.sync.Shared.with_mutex<ProbeState, http.Response>(state) { mut st =>
+            st.auths.push(seen_auth.clone())
+            st.tenants.push(seen_tenant.clone())
+            try {
+                let outcome = st.server.handle_http(req)?
+                let mcp.http.Outcome { response, event, stream_id, .. } = move outcome
+                if event is .Some(.CallTool { call }) {
+                    if stream_id is .Some(sid) {
+                        let txt = "ok:${call.name}"
+                        let _ = st.server.reply_tool(sid, mcp.Tool.Result.text(move txt))
+                    }
+                }
+                st.server.finish_http_response(move response)
+            } catch {
+                mcp.http.Error { .. } => http.Response.status(500)
+                std.os.Errno { .. } => http.Response.status(500)
+            }
+        }
+        res
+    }
+}
+
+/// One session over the reactor, reading the pool counters while that reactor is still in scope.
+priv fn drive_probe(port: u16) -> Result<(), str> needs {
+    std.sys.Clock,
+    std.sys.Net,
+    std.sys.Poll,
+    std.sys.Random,
+    std.sys.TlsRoots,
+    http.HostLookup,
+    std.tasks.Tasks,
+    tls.Tls,
+} {
+    let origin = "http://127.0.0.1:$port"
+    let auth = try {
+        api_auth()?
+    } catch {
+        bloodcg.secrets.Error { kind, .. } => return .Err("auth secret refused: ${std.text.show(kind)}")
+    }
+    let cfg = with_auth("$origin/mcp", [origin.clone()], move auth)
+    cfg.inject = [hdr("x-tenant", "acme")]
+    let rcfg = try {
+        cfg.reactor()?
+    } catch {
+        bloodcg.upstream.Error { kind, detail } => {
+            return .Err("reactor refused: ${std.text.show(kind)} $detail")
+        }
+    }
+    provide { http.Client.Reactor(rcfg) } {
+        let client = try {
+            bloodcg.upstream.connect(cfg)?
+        } catch {
+            bloodcg.upstream.Error { kind, detail } => {
+                return .Err("config refused: ${std.text.show(kind)} $detail")
+            }
+            mcp.http.Client.Error { inner, .. } => {
+                return .Err("connect: ${std.text.show(inner)}")
+            }
+        }
+        if (try client.list_tools()) is .Err(e) {
+            return .Err("list_tools: ${std.text.show(e)}")
+        }
+        if (try client.list_tools()) is .Err(e) {
+            return .Err("list_tools again: ${std.text.show(e)}")
+        }
+        let params = match try mcp.JsonObject.parse("{\"name\":\"echo\"}") {
+            .Ok(v) => v,
+            .Err(e) => return .Err("args: ${std.text.show(e)}"),
+        }
+        match try client.call_tool("echo", .Some(move params)) {
+            .Ok(outcome) => {
+                if !(outcome is .Complete { .. }) {
+                    return .Err("expected a complete call, got ${std.text.show(outcome)}")
+                }
+            }
+            .Err(e) => return .Err("call_tool: ${std.text.show(e)}"),
+        }
+        client.close()
+        let dials = http.ClientReactorCtrl.dials()
+        let reuses = http.ClientReactorCtrl.reuses()
+        let active = http.ClientReactorCtrl.active_count()
+        let open_bodies = http.ClientReactorCtrl.open_body_count()
+        if active != 0u64 || open_bodies != 0u64 {
+            return .Err("leaked sockets: active=$active open_bodies=$open_bodies")
+        }
+        if dials == 0u64 {
+            return .Err("no dials recorded")
+        }
+        // Four requests (initialize, two list_tools, one call_tool) off at most two sockets. Measured
+        // on this path: dials=1, reuses=3.
+        if reuses < 3u64 {
+            return .Err("no reuse: dials=$dials reuses=$reuses")
+        }
+        if dials > 2u64 {
+            return .Err("redialled per request: dials=$dials reuses=$reuses")
+        }
+        .Ok(())
+    }
+}
+
+test "upstream reuses one pooled connection for a whole mcp session" {
+    provide { tls.Unaudited } {
+    provide {
+        std.tasks.PoolTasks, std.sys.Net.Live, std.sys.Poll.Live, std.sys.Clock.Live,
+        std.sys.Random.Live, std.sys.TlsRoots.Empty, http.LiteralLookup,
+        http.WorkerLane.None, http.PipeLane.None, http.SseHub.None, http.Ticker.None,
+    } {
+        let schema = mcp.Schema.parse("{\"type\":\"object\"}")?
+        let tool = mcp.Tool.new("echo", "Echoes its argument.", schema)
+        let catalog = mcp.Catalog.new(tools: [move tool])?
+        let srv = mcp.http.Server.new(mcp.http.Server.Config {
+            session: mcp.Session.Config.new("bloodcg-probe", "0.1.0"),
+        }, move catalog)?
+        let hcfg = http.Config {
+            idle_ms: 8_000,
+            read_progress_ms: 8_000,
+            write_ms: 8_000,
+            ..srv.http_config()
+        }
+        let state = std.sync.Shared.new_mutex<ProbeState>(ProbeState {
+            server: move srv,
+            auths: [],
+            tenants: [],
+        })
+        defer std.sync.Shared.release_mutex(move state)
+        let (bound, handle) = http.BoundServer.bind(http.ServerConfig {
+            config: hcfg,
+            drain_ms: 200,
+        })?
+        defer handle.release()
+        let port = bound.port()
+        scope {
+            let task = fork {
+                defer handle.shutdown()
+                drive_probe(port)
+            }
+            let srv_err = try {
+                provide { ProbeApp(state), http.Exchange.FromApp } { bound.run()? }
+                ""
+            } catch {
+                std.sys.IoError { kind, path } => "$path: $kind"
+                err => "routes: $err"
+            }
+            match task.join_ok() {
+                .Ok(_) => {
+                    if !srv_err.is_empty() { std.test.fail_msg("server: $srv_err") }
+                }
+                .Err(msg) => std.test.fail_msg("client: $msg; server: $srv_err"),
+            }
+        }
+        let (auths, tenants) =
+            std.sync.Shared.with_mutex<ProbeState, (Vec<Option<str>>, Vec<Option<str>>)>(state) {
+                mut st => (std.mem.take(mut st.auths), std.mem.take(mut st.tenants))
+            }
+        assert auths.len() >= 3u64
+        assert tenants.len() == auths.len()
+        // Every request carried both the held credential and the injected header.
+        for a in auths {
+            assert a == .Some(PROBE_KEY)
+        }
+        for t in tenants {
+            assert t == .Some("acme")
+        }
+    }
+    }
+}

@@ -1,0 +1,1676 @@
+{
+ "bloodcg_bin": "/tmp/bc28/bin",
+ "bloodcg_stats": "bloodcg stats\nnote: edges are lexer-derived and name/FQN-matched; NOT compiler-verified\nscope: files added after indexing are invisible; re-run bloodcg index\nindex_bytes=923813\nfiles=528 symbols=5279 edges=9326 sites=17823 names=3338 snames=3333\nbytes_per_symbol=174 bytes_per_edge=99 bytes_per_site=51\nsections (bytes):\n  header 240\n  files 21120\n  paths 30327\n  names 39672\n  name_off 13356\n  name_hash 13352\n  snames 39598\n  sname_off 13336\n  sname_hash 13332\n  syms 168928\n  sym_sname 21116\n  file_symoff 2116\n  sbn_off 13336\n  sbn_sym 21116\n  fwd_off 23232\n  fwd_tgt 37304\n  fwd_site 37304\n  fwd_meta 9326\n  rev_off 23232\n  rev_tgt 37304\n  rev_site 37304\n  rev_meta 9326\n  sites 213876\n  site_off 13336\n  site_idx 71292\n  footer 32",
+ "budget_tokens": 1024,
+ "builds": {
+  "bloodcg": [
+   {
+    "bytes": 923813,
+    "maxrss": 7651328,
+    "rc": 0,
+    "report": "files=528 syms=5279 edges=9326 sites=17823 names=3338 snames=3333 bytes=923813 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=180",
+    "sys": 0.02,
+    "user": 0.11,
+    "wall": 0.18525224999757484
+   },
+   {
+    "bytes": 923813,
+    "maxrss": 7700480,
+    "rc": 0,
+    "report": "files=528 syms=5279 edges=9326 sites=17823 names=3338 snames=3333 bytes=923813 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=124",
+    "sys": 0.01,
+    "user": 0.11,
+    "wall": 0.12959949998185039
+   },
+   {
+    "bytes": 923813,
+    "maxrss": 7569408,
+    "rc": 0,
+    "report": "files=528 syms=5279 edges=9326 sites=17823 names=3338 snames=3333 bytes=923813 generated=0 skipped_utf8=0 skipped_sibling=0 build_ms=133",
+    "sys": 0.01,
+    "user": 0.11,
+    "wall": 0.13858554200851358
+   }
+  ],
+  "codegraph": [
+   {
+    "bytes": 45039845,
+    "maxrss": 740589568,
+    "rc": 0,
+    "report": "\u00e2\u0094\u008c  Initializing CodeGraph\n\u00e2\u0094\u0082\n\u00e2\u0097\u0086  Initialized in /tmp/cgcorpus/zod-cg\n\u00e2\u0094\u0082\nScanning files...\nParsing code...\nResolving refs...\nLinking dynamic dispatch...\n\u00e2\u0094\u0082\n\u00e2\u0097\u0086  Indexed 542 files\n\u00e2\u0094\u0082\n\u00e2\u0097\u008f  7,038 nodes, 37,849 edges in 518ms\n\u00e2\u0094\u0082\n\u00e2\u0094\u0094  Done",
+    "sys": 0.74,
+    "user": 4.01,
+    "wall": 1.692922250018455
+   },
+   {
+    "bytes": 45039845,
+    "maxrss": 763920384,
+    "rc": 0,
+    "report": "\u00e2\u0094\u008c  Initializing CodeGraph\n\u00e2\u0094\u0082\n\u00e2\u0097\u0086  Initialized in /tmp/cgcorpus/zod-cg\n\u00e2\u0094\u0082\nScanning files...\nParsing code...\nResolving refs...\nLinking dynamic dispatch...\n\u00e2\u0094\u0082\n\u00e2\u0097\u0086  Indexed 542 files\n\u00e2\u0094\u0082\n\u00e2\u0097\u008f  7,038 nodes, 37,849 edges in 462ms\n\u00e2\u0094\u0082\n\u00e2\u0094\u0094  Done",
+    "sys": 0.68,
+    "user": 3.92,
+    "wall": 1.5455673340184148
+   },
+   {
+    "bytes": 45039845,
+    "maxrss": 740163584,
+    "rc": 0,
+    "report": "\u00e2\u0094\u008c  Initializing CodeGraph\n\u00e2\u0094\u0082\n\u00e2\u0097\u0086  Initialized in /tmp/cgcorpus/zod-cg\n\u00e2\u0094\u0082\nScanning files...\nParsing code...\nResolving refs...\nLinking dynamic dispatch...\n\u00e2\u0094\u0082\n\u00e2\u0097\u0086  Indexed 542 files\n\u00e2\u0094\u0082\n\u00e2\u0097\u008f  7,038 nodes, 37,849 edges in 448ms\n\u00e2\u0094\u0082\n\u00e2\u0094\u0094  Done",
+    "sys": 0.69,
+    "user": 3.94,
+    "wall": 1.5964165829936974
+   }
+  ]
+ },
+ "cap_bytes": 4096,
+ "cg_corpus": "/tmp/cgcorpus/zod-cg",
+ "cli": {
+  "bloodcg": {
+   "callees/default": [
+    {
+     "bytes": 1573,
+     "maxrss": 2424832,
+     "median": 0.0038480829971376806,
+     "min": 0.0035477089986670762,
+     "name": "valid"
+    },
+    {
+     "bytes": 1066,
+     "maxrss": 2162688,
+     "median": 0.003308999992441386,
+     "min": 0.003209167014574632,
+     "name": "invalid"
+    },
+    {
+     "bytes": 3249,
+     "maxrss": 2490368,
+     "median": 0.003336374997161329,
+     "min": 0.003212834009900689,
+     "name": "differential"
+    },
+    {
+     "bytes": 1070,
+     "maxrss": 2162688,
+     "median": 0.003285209008026868,
+     "min": 0.0031660000095143914,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 1076,
+     "maxrss": 2146304,
+     "median": 0.0035140409891027957,
+     "min": 0.003269167005782947,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 1071,
+     "maxrss": 2162688,
+     "median": 0.0035370840050745755,
+     "min": 0.003267499996582046,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 1065,
+     "maxrss": 2162688,
+     "median": 0.0035249580105300993,
+     "min": 0.0033066670002881438,
+     "name": "newVar"
+    },
+    {
+     "bytes": 1073,
+     "maxrss": 2162688,
+     "median": 0.0033917080145329237,
+     "min": 0.0032581249834038317,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 1070,
+     "maxrss": 2162688,
+     "median": 0.0034492500126361847,
+     "min": 0.003256625001085922,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 1074,
+     "maxrss": 2179072,
+     "median": 0.0032809590047691017,
+     "min": 0.0031506250088568777,
+     "name": "RawCreateParams"
+    }
+   ],
+   "callers/brief": [
+    {
+     "bytes": 3942,
+     "maxrss": 2572288,
+     "median": 0.003289249987574294,
+     "min": 0.003239042009226978,
+     "name": "valid"
+    },
+    {
+     "bytes": 3980,
+     "maxrss": 2523136,
+     "median": 0.0033129580260720104,
+     "min": 0.0033014159998856485,
+     "name": "invalid"
+    },
+    {
+     "bytes": 3967,
+     "maxrss": 2506752,
+     "median": 0.00331295799696818,
+     "min": 0.003162500011967495,
+     "name": "differential"
+    },
+    {
+     "bytes": 4004,
+     "maxrss": 2523136,
+     "median": 0.003307250008219853,
+     "min": 0.00310379100847058,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 3945,
+     "maxrss": 2441216,
+     "median": 0.003347416000906378,
+     "min": 0.0032410830026492476,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 776,
+     "maxrss": 2179072,
+     "median": 0.0034039579913951457,
+     "min": 0.0032763329800218344,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 3969,
+     "maxrss": 2555904,
+     "median": 0.0033220420009456575,
+     "min": 0.0030543749744538218,
+     "name": "newVar"
+    },
+    {
+     "bytes": 778,
+     "maxrss": 2179072,
+     "median": 0.00327166699571535,
+     "min": 0.0031782079895492643,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 3895,
+     "maxrss": 2539520,
+     "median": 0.0033844579884316772,
+     "min": 0.003297207993455231,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 779,
+     "maxrss": 2195456,
+     "median": 0.0032138749957084656,
+     "min": 0.0031210000161081553,
+     "name": "RawCreateParams"
+    }
+   ],
+   "callers/default": [
+    {
+     "bytes": 3923,
+     "maxrss": 2572288,
+     "median": 0.0037059579917695373,
+     "min": 0.0035038750211242586,
+     "name": "valid"
+    },
+    {
+     "bytes": 3961,
+     "maxrss": 2523136,
+     "median": 0.0036407920124474913,
+     "min": 0.003323124983580783,
+     "name": "invalid"
+    },
+    {
+     "bytes": 3906,
+     "maxrss": 2506752,
+     "median": 0.00341333300457336,
+     "min": 0.0031311250058934093,
+     "name": "differential"
+    },
+    {
+     "bytes": 3982,
+     "maxrss": 2523136,
+     "median": 0.003325583995319903,
+     "min": 0.0032601669954601675,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 3872,
+     "maxrss": 2441216,
+     "median": 0.003273540991358459,
+     "min": 0.0032127079903148115,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 1139,
+     "maxrss": 2179072,
+     "median": 0.003356790984980762,
+     "min": 0.003266334009822458,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 3914,
+     "maxrss": 2555904,
+     "median": 0.003436999977566302,
+     "min": 0.0033774170151446015,
+     "name": "newVar"
+    },
+    {
+     "bytes": 1141,
+     "maxrss": 2179072,
+     "median": 0.003302417026134208,
+     "min": 0.003178625018335879,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 3972,
+     "maxrss": 2555904,
+     "median": 0.003367458004504442,
+     "min": 0.003292790992418304,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 1142,
+     "maxrss": 2195456,
+     "median": 0.003285749990027398,
+     "min": 0.003149999974993989,
+     "name": "RawCreateParams"
+    }
+   ],
+   "context/default": [
+    {
+     "bytes": 3923,
+     "maxrss": 2555904,
+     "median": 0.0035182079882360995,
+     "min": 0.0035060840018559247,
+     "name": "valid"
+    },
+    {
+     "bytes": 3961,
+     "maxrss": 2506752,
+     "median": 0.0035471250012051314,
+     "min": 0.003285207989392802,
+     "name": "invalid"
+    },
+    {
+     "bytes": 3906,
+     "maxrss": 2539520,
+     "median": 0.0035957079962827265,
+     "min": 0.0033656250161584467,
+     "name": "differential"
+    },
+    {
+     "bytes": 3982,
+     "maxrss": 2506752,
+     "median": 0.0034232079924549907,
+     "min": 0.003248416993301362,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 3872,
+     "maxrss": 2441216,
+     "median": 0.0033189169771503657,
+     "min": 0.0032328340166714042,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 1139,
+     "maxrss": 2179072,
+     "median": 0.0033266660175286233,
+     "min": 0.0032202080183196813,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 3914,
+     "maxrss": 2555904,
+     "median": 0.0033799170050770044,
+     "min": 0.0032849579874891788,
+     "name": "newVar"
+    },
+    {
+     "bytes": 1141,
+     "maxrss": 2179072,
+     "median": 0.003411375015275553,
+     "min": 0.0032875000033527613,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 3972,
+     "maxrss": 2555904,
+     "median": 0.0033816249924711883,
+     "min": 0.0032975419890135527,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 1142,
+     "maxrss": 2195456,
+     "median": 0.003419000015128404,
+     "min": 0.003233041992643848,
+     "name": "RawCreateParams"
+    }
+   ],
+   "find/default": [
+    {
+     "bytes": 1682,
+     "maxrss": 2490368,
+     "median": 0.004015416983747855,
+     "min": 0.00358099999721162,
+     "name": "valid"
+    },
+    {
+     "bytes": 568,
+     "maxrss": 2392064,
+     "median": 0.003567208012100309,
+     "min": 0.003428708005230874,
+     "name": "invalid"
+    },
+    {
+     "bytes": 591,
+     "maxrss": 2375680,
+     "median": 0.0037075839936733246,
+     "min": 0.0034774999949149787,
+     "name": "differential"
+    },
+    {
+     "bytes": 573,
+     "maxrss": 2392064,
+     "median": 0.0035487909917719662,
+     "min": 0.0035105840070173144,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 602,
+     "maxrss": 2326528,
+     "median": 0.003952208993723616,
+     "min": 0.003585124999517575,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 577,
+     "maxrss": 2506752,
+     "median": 0.003474500001175329,
+     "min": 0.003312750020995736,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 559,
+     "maxrss": 2424832,
+     "median": 0.0035362500057090074,
+     "min": 0.003294458001619205,
+     "name": "newVar"
+    },
+    {
+     "bytes": 572,
+     "maxrss": 2424832,
+     "median": 0.0033157080179080367,
+     "min": 0.0032422500080429018,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 569,
+     "maxrss": 2424832,
+     "median": 0.0034254589991178364,
+     "min": 0.0033364999981131405,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 572,
+     "maxrss": 2490368,
+     "median": 0.0045700829941779375,
+     "min": 0.004132166999625042,
+     "name": "RawCreateParams"
+    }
+   ]
+  },
+  "codegraph": {
+   "callees": [
+    {
+     "bytes": 322,
+     "maxrss": 92733440,
+     "median": 0.10790345797431655,
+     "min": 0.10510937499930151,
+     "name": "valid"
+    },
+    {
+     "bytes": 329,
+     "maxrss": 92389376,
+     "median": 0.10867366701131687,
+     "min": 0.10729554199497215,
+     "name": "invalid"
+    },
+    {
+     "bytes": 1610,
+     "maxrss": 90685440,
+     "median": 0.10658991598756984,
+     "min": 0.10411112499423325,
+     "name": "differential"
+    },
+    {
+     "bytes": 477,
+     "maxrss": 90587136,
+     "median": 0.10689983397605829,
+     "min": 0.10449833402526565,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 365,
+     "maxrss": 90636288,
+     "median": 0.10626054200110957,
+     "min": 0.10584112501237541,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 200,
+     "maxrss": 92585984,
+     "median": 0.10784420801792294,
+     "min": 0.10603429202456027,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 195,
+     "maxrss": 91635712,
+     "median": 0.11595308300456963,
+     "min": 0.1085342500009574,
+     "name": "newVar"
+    },
+    {
+     "bytes": 50,
+     "maxrss": 91226112,
+     "median": 0.10949516601976939,
+     "min": 0.1077558749821037,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 626,
+     "maxrss": 90456064,
+     "median": 0.10743883400573395,
+     "min": 0.10583958399365656,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 199,
+     "maxrss": 90488832,
+     "median": 0.10715375002473593,
+     "min": 0.1068856249912642,
+     "name": "RawCreateParams"
+    }
+   ],
+   "callers": [
+    {
+     "bytes": 368,
+     "maxrss": 93831168,
+     "median": 0.10919412499060854,
+     "min": 0.10825674998341128,
+     "name": "valid"
+    },
+    {
+     "bytes": 202,
+     "maxrss": 93208576,
+     "median": 0.10882845899323002,
+     "min": 0.10766566600068472,
+     "name": "invalid"
+    },
+    {
+     "bytes": 233,
+     "maxrss": 90947584,
+     "median": 0.1073457500024233,
+     "min": 0.10495758301112801,
+     "name": "differential"
+    },
+    {
+     "bytes": 206,
+     "maxrss": 91684864,
+     "median": 0.1084874999942258,
+     "min": 0.10569504200248048,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 245,
+     "maxrss": 90488832,
+     "median": 0.10838616697583348,
+     "min": 0.10601916699670255,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 3016,
+     "maxrss": 92078080,
+     "median": 0.10744808299932629,
+     "min": 0.1059146250190679,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 3195,
+     "maxrss": 90947584,
+     "median": 0.10628183299559169,
+     "min": 0.10537829200620763,
+     "name": "newVar"
+    },
+    {
+     "bytes": 3102,
+     "maxrss": 91848704,
+     "median": 0.10857874999055639,
+     "min": 0.10714570799609646,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 3172,
+     "maxrss": 90898432,
+     "median": 0.10677716697682627,
+     "min": 0.10536033401149325,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 1301,
+     "maxrss": 90521600,
+     "median": 0.1071521669800859,
+     "min": 0.10441916598938406,
+     "name": "RawCreateParams"
+    }
+   ],
+   "context": [
+    {
+     "bytes": 1878,
+     "maxrss": 91553792,
+     "median": 0.11242612500791438,
+     "min": 0.11040508301812224,
+     "name": "valid"
+    },
+    {
+     "bytes": 934,
+     "maxrss": 91324416,
+     "median": 0.11298262499622069,
+     "min": 0.11232308301259764,
+     "name": "invalid"
+    },
+    {
+     "bytes": 3721,
+     "maxrss": 90816512,
+     "median": 0.11229554199962877,
+     "min": 0.11024024998187087,
+     "name": "differential"
+    },
+    {
+     "bytes": 1033,
+     "maxrss": 92176384,
+     "median": 0.11099683301290497,
+     "min": 0.10978133301250637,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 811,
+     "maxrss": 90537984,
+     "median": 0.11170504198526032,
+     "min": 0.11103529098909348,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 1471,
+     "maxrss": 91750400,
+     "median": 0.11176779097877443,
+     "min": 0.1107453330187127,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 1164,
+     "maxrss": 90963968,
+     "median": 0.11235683297854848,
+     "min": 0.11089258300489746,
+     "name": "newVar"
+    },
+    {
+     "bytes": 1652,
+     "maxrss": 91373568,
+     "median": 0.11173183299251832,
+     "min": 0.11065349998534657,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 1672,
+     "maxrss": 91275264,
+     "median": 0.11186770899803378,
+     "min": 0.11023787499289028,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 979,
+     "maxrss": 90849280,
+     "median": 0.11210379199474119,
+     "min": 0.11161516600986943,
+     "name": "RawCreateParams"
+    }
+   ],
+   "find": [
+    {
+     "bytes": 6413,
+     "maxrss": 93995008,
+     "median": 0.12403041697689332,
+     "min": 0.12065191598958336,
+     "name": "valid"
+    },
+    {
+     "bytes": 6328,
+     "maxrss": 93372416,
+     "median": 0.11909224998089485,
+     "min": 0.11226062499918044,
+     "name": "invalid"
+    },
+    {
+     "bytes": 4160,
+     "maxrss": 90619904,
+     "median": 0.10664879201794975,
+     "min": 0.10459833400091156,
+     "name": "differential"
+    },
+    {
+     "bytes": 722,
+     "maxrss": 90406912,
+     "median": 0.11154837498907,
+     "min": 0.10622029102523811,
+     "name": "expectMatch"
+    },
+    {
+     "bytes": 718,
+     "maxrss": 90357760,
+     "median": 0.10577149997698143,
+     "min": 0.10492375001194887,
+     "name": "expectMethodMatch"
+    },
+    {
+     "bytes": 6558,
+     "maxrss": 91160576,
+     "median": 0.10844725000788458,
+     "min": 0.106437290989561,
+     "name": "ParsePayload"
+    },
+    {
+     "bytes": 600,
+     "maxrss": 91455488,
+     "median": 0.10686333398916759,
+     "min": 0.10593558399705216,
+     "name": "newVar"
+    },
+    {
+     "bytes": 6408,
+     "maxrss": 90800128,
+     "median": 0.10825437499443069,
+     "min": 0.10642625001491979,
+     "name": "CompileContext"
+    },
+    {
+     "bytes": 626,
+     "maxrss": 90357760,
+     "median": 0.10595341699081473,
+     "min": 0.10532329100533389,
+     "name": "addConstant"
+    },
+    {
+     "bytes": 5622,
+     "maxrss": 90456064,
+     "median": 0.10767929200665094,
+     "min": 0.10530920801102184,
+     "name": "RawCreateParams"
+    }
+   ]
+  }
+ },
+ "codegraph_status": "",
+ "corpus": "/tmp/cgcorpus/zod",
+ "index": "/tmp/perf-bench-bloodcg-0.idx",
+ "mcp": {
+  "bloodcg": {
+   "calls": [
+    {
+     "bytes": 1319,
+     "name": "valid",
+     "op": "find",
+     "pages": 1,
+     "rows": 9,
+     "seconds": 0.00017745798686519265,
+     "total": "1"
+    },
+    {
+     "bytes": 205,
+     "name": "invalid",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 0.00010308300261385739,
+     "total": "1"
+    },
+    {
+     "bytes": 228,
+     "name": "differential",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 9.533300180919468e-05,
+     "total": "1"
+    },
+    {
+     "bytes": 210,
+     "name": "expectMatch",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 7.429099059663713e-05,
+     "total": "1"
+    },
+    {
+     "bytes": 239,
+     "name": "expectMethodMatch",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 6.349998875521123e-05,
+     "total": "1"
+    },
+    {
+     "bytes": 214,
+     "name": "ParsePayload",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 0.00011699998867698014,
+     "total": "1"
+    },
+    {
+     "bytes": 196,
+     "name": "newVar",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 9.14999982342124e-05,
+     "total": "1"
+    },
+    {
+     "bytes": 209,
+     "name": "CompileContext",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 7.366700447164476e-05,
+     "total": "1"
+    },
+    {
+     "bytes": 206,
+     "name": "addConstant",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 7.220800034701824e-05,
+     "total": "1"
+    },
+    {
+     "bytes": 209,
+     "name": "RawCreateParams",
+     "op": "find",
+     "pages": 1,
+     "rows": 1,
+     "seconds": 0.00010725000174716115,
+     "total": "1"
+    },
+    {
+     "bytes": 30210,
+     "name": "valid",
+     "op": "callers",
+     "pages": 8,
+     "rows": 212,
+     "seconds": 0.0006771670014131814,
+     "total": "204"
+    },
+    {
+     "bytes": 25800,
+     "name": "invalid",
+     "op": "callers",
+     "pages": 7,
+     "rows": 186,
+     "seconds": 0.0005804170505143702,
+     "total": "186"
+    },
+    {
+     "bytes": 20461,
+     "name": "differential",
+     "op": "callers",
+     "pages": 6,
+     "rows": 132,
+     "seconds": 0.00036812498001381755,
+     "total": "132"
+    },
+    {
+     "bytes": 15648,
+     "name": "expectMatch",
+     "op": "callers",
+     "pages": 4,
+     "rows": 113,
+     "seconds": 0.000270417018327862,
+     "total": "113"
+    },
+    {
+     "bytes": 14038,
+     "name": "expectMethodMatch",
+     "op": "callers",
+     "pages": 4,
+     "rows": 88,
+     "seconds": 0.00018704196554608643,
+     "total": "88"
+    },
+    {
+     "bytes": 776,
+     "name": "ParsePayload",
+     "op": "callers",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.774999640882015e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 9434,
+     "name": "newVar",
+     "op": "callers",
+     "pages": 3,
+     "rows": 63,
+     "seconds": 0.00023700101883150637,
+     "total": "63"
+    },
+    {
+     "bytes": 778,
+     "name": "CompileContext",
+     "op": "callers",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.2458017813041806e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 8301,
+     "name": "addConstant",
+     "op": "callers",
+     "pages": 3,
+     "rows": 54,
+     "seconds": 0.000230541976634413,
+     "total": "54"
+    },
+    {
+     "bytes": 779,
+     "name": "RawCreateParams",
+     "op": "callers",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.270900924690068e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 1210,
+     "name": "valid",
+     "op": "callees",
+     "pages": 1,
+     "rows": 8,
+     "seconds": 5.2749994210898876e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 703,
+     "name": "invalid",
+     "op": "callees",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.116598236374557e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 2884,
+     "name": "differential",
+     "op": "callees",
+     "pages": 1,
+     "rows": 16,
+     "seconds": 6.233400199562311e-05,
+     "total": "16"
+    },
+    {
+     "bytes": 707,
+     "name": "expectMatch",
+     "op": "callees",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.0499999411404133e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 713,
+     "name": "expectMethodMatch",
+     "op": "callees",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.0458002584055066e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 708,
+     "name": "ParsePayload",
+     "op": "callees",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 2.9749993700534105e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 702,
+     "name": "newVar",
+     "op": "callees",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 2.9582995921373367e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 710,
+     "name": "CompileContext",
+     "op": "callees",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 2.9165996238589287e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 707,
+     "name": "addConstant",
+     "op": "callees",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 2.90420139208436e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 711,
+     "name": "RawCreateParams",
+     "op": "callees",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 2.9125018045306206e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 30210,
+     "name": "valid",
+     "op": "context",
+     "pages": 8,
+     "rows": 212,
+     "seconds": 0.0005706679949071258,
+     "total": "204"
+    },
+    {
+     "bytes": 25800,
+     "name": "invalid",
+     "op": "context",
+     "pages": 7,
+     "rows": 186,
+     "seconds": 0.0004805420176126063,
+     "total": "186"
+    },
+    {
+     "bytes": 23069,
+     "name": "differential",
+     "op": "context",
+     "pages": 6,
+     "rows": 148,
+     "seconds": 0.00036916701355949044,
+     "total": "148"
+    },
+    {
+     "bytes": 15648,
+     "name": "expectMatch",
+     "op": "context",
+     "pages": 4,
+     "rows": 113,
+     "seconds": 0.0002686670050024986,
+     "total": "113"
+    },
+    {
+     "bytes": 14038,
+     "name": "expectMethodMatch",
+     "op": "context",
+     "pages": 4,
+     "rows": 88,
+     "seconds": 0.00017833299352787435,
+     "total": "88"
+    },
+    {
+     "bytes": 776,
+     "name": "ParsePayload",
+     "op": "context",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.250001464039087e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 9434,
+     "name": "newVar",
+     "op": "context",
+     "pages": 3,
+     "rows": 63,
+     "seconds": 0.00022762396838515997,
+     "total": "63"
+    },
+    {
+     "bytes": 778,
+     "name": "CompileContext",
+     "op": "context",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.183301305398345e-05,
+     "total": "0"
+    },
+    {
+     "bytes": 8301,
+     "name": "addConstant",
+     "op": "context",
+     "pages": 3,
+     "rows": 54,
+     "seconds": 0.00022154097678139806,
+     "total": "54"
+    },
+    {
+     "bytes": 779,
+     "name": "RawCreateParams",
+     "op": "context",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 3.108300734311342e-05,
+     "total": "0"
+    }
+   ],
+   "cold_start_seconds": 0.00411129099666141,
+   "initialize_bytes": 158,
+   "server_rss_bytes": 3473408,
+   "tools": [
+    "bloodcg_query"
+   ],
+   "tools_list_bytes": 1030
+  },
+  "codegraph": {
+   "calls": [
+    {
+     "bytes": 25048,
+     "is_error": false,
+     "name": "valid",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.15246749998186715,
+     "total": null
+    },
+    {
+     "bytes": 25061,
+     "is_error": false,
+     "name": "invalid",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.030548374983482063,
+     "total": null
+    },
+    {
+     "bytes": 25062,
+     "is_error": false,
+     "name": "differential",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.033364208007697016,
+     "total": null
+    },
+    {
+     "bytes": 22247,
+     "is_error": false,
+     "name": "expectMatch",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.0309383750136476,
+     "total": null
+    },
+    {
+     "bytes": 23319,
+     "is_error": false,
+     "name": "expectMethodMatch",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.024413792008999735,
+     "total": null
+    },
+    {
+     "bytes": 25024,
+     "is_error": false,
+     "name": "ParsePayload",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.04790287499781698,
+     "total": null
+    },
+    {
+     "bytes": 25092,
+     "is_error": false,
+     "name": "newVar",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.028789584001060575,
+     "total": null
+    },
+    {
+     "bytes": 24188,
+     "is_error": false,
+     "name": "CompileContext",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.024425749987130985,
+     "total": null
+    },
+    {
+     "bytes": 25055,
+     "is_error": false,
+     "name": "addConstant",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.030057208001380786,
+     "total": null
+    },
+    {
+     "bytes": 25098,
+     "is_error": false,
+     "name": "RawCreateParams",
+     "op": "explore",
+     "pages": 1,
+     "rows": 0,
+     "seconds": 0.025868540978990495,
+     "total": null
+    }
+   ],
+   "cold_start_seconds": 0.0904362500004936,
+   "initialize_bytes": 6833,
+   "server_rss_bytes": 411910144,
+   "tools": [
+    "codegraph_explore"
+   ],
+   "tools_list_bytes": 1857
+  }
+ },
+ "queries": [
+  {
+   "bloodcg_indeg": 209,
+   "codegraph_hits": 5,
+   "name": "valid"
+  },
+  {
+   "bloodcg_indeg": 186,
+   "codegraph_hits": 5,
+   "name": "invalid"
+  },
+  {
+   "bloodcg_indeg": 132,
+   "codegraph_hits": 5,
+   "name": "differential"
+  },
+  {
+   "bloodcg_indeg": 113,
+   "codegraph_hits": 1,
+   "name": "expectMatch"
+  },
+  {
+   "bloodcg_indeg": 88,
+   "codegraph_hits": 1,
+   "name": "expectMethodMatch"
+  },
+  {
+   "bloodcg_indeg": 68,
+   "codegraph_hits": 5,
+   "name": "ParsePayload"
+  },
+  {
+   "bloodcg_indeg": 63,
+   "codegraph_hits": 1,
+   "name": "newVar"
+  },
+  {
+   "bloodcg_indeg": 57,
+   "codegraph_hits": 5,
+   "name": "CompileContext"
+  },
+  {
+   "bloodcg_indeg": 54,
+   "codegraph_hits": 1,
+   "name": "addConstant"
+  },
+  {
+   "bloodcg_indeg": 45,
+   "codegraph_hits": 5,
+   "name": "RawCreateParams"
+  }
+ ],
+ "repeat": 5,
+ "row_limit": 500,
+ "summary": {
+  "bloodcg_brief_bytes": 126225,
+  "bloodcg_default_bytes": 142080,
+  "build_maxrss": {
+   "bloodcg": {
+    "max": 7700480,
+    "mean": 7640405.333333333,
+    "median": 7651328,
+    "min": 7569408,
+    "n": 3
+   },
+   "codegraph": {
+    "max": 763920384,
+    "mean": 748224512.0,
+    "median": 740589568,
+    "min": 740163584,
+    "n": 3
+   }
+  },
+  "build_wall": {
+   "bloodcg": {
+    "max": 0.18525224999757484,
+    "mean": 0.1511457639959796,
+    "median": 0.13858554200851358,
+    "min": 0.12959949998185039,
+    "n": 3
+   },
+   "codegraph": {
+    "max": 1.692922250018455,
+    "mean": 1.611635389010189,
+    "median": 1.5964165829936974,
+    "min": 1.5455673340184148,
+    "n": 3
+   }
+  },
+  "cli_bytes": {
+   "bloodcg callees/default": {
+    "max": 3249,
+    "mean": 1338.7,
+    "median": 1072.0,
+    "min": 1065,
+    "n": 10
+   },
+   "bloodcg callers/default": {
+    "max": 3982,
+    "mean": 3095.2,
+    "median": 3910.0,
+    "min": 1139,
+    "n": 10
+   },
+   "bloodcg context/default": {
+    "max": 3982,
+    "mean": 3095.2,
+    "median": 3910.0,
+    "min": 1139,
+    "n": 10
+   },
+   "bloodcg find/default": {
+    "max": 1682,
+    "mean": 686.5,
+    "median": 572.5,
+    "min": 559,
+    "n": 10
+   },
+   "codegraph callees": {
+    "max": 1610,
+    "mean": 437.3,
+    "median": 325.5,
+    "min": 50,
+    "n": 10
+   },
+   "codegraph callers": {
+    "max": 3195,
+    "mean": 1504.0,
+    "median": 834.5,
+    "min": 202,
+    "n": 10
+   },
+   "codegraph context": {
+    "max": 3721,
+    "mean": 1531.5,
+    "median": 1317.5,
+    "min": 811,
+    "n": 10
+   },
+   "codegraph find": {
+    "max": 6558,
+    "mean": 3815.5,
+    "median": 4891.0,
+    "min": 600,
+    "n": 10
+   }
+  },
+  "cli_maxrss": {
+   "bloodcg callees/default": {
+    "max": 2490368,
+    "mean": 2221670.4,
+    "median": 2162688.0,
+    "min": 2146304,
+    "n": 10
+   },
+   "bloodcg callers/default": {
+    "max": 2572288,
+    "mean": 2423193.6,
+    "median": 2514944.0,
+    "min": 2179072,
+    "n": 10
+   },
+   "bloodcg context/default": {
+    "max": 2555904,
+    "mean": 2421555.2,
+    "median": 2506752.0,
+    "min": 2179072,
+    "n": 10
+   },
+   "bloodcg find/default": {
+    "max": 2506752,
+    "mean": 2424832.0,
+    "median": 2424832.0,
+    "min": 2326528,
+    "n": 10
+   },
+   "codegraph callees": {
+    "max": 92733440,
+    "mean": 91342438.4,
+    "median": 90955776.0,
+    "min": 90456064,
+    "n": 10
+   },
+   "codegraph callers": {
+    "max": 93831168,
+    "mean": 91645542.4,
+    "median": 91316224.0,
+    "min": 90488832,
+    "n": 10
+   },
+   "codegraph context": {
+    "max": 92176384,
+    "mean": 91262156.8,
+    "median": 91299840.0,
+    "min": 90537984,
+    "n": 10
+   },
+   "codegraph find": {
+    "max": 93995008,
+    "mean": 91298201.6,
+    "median": 90710016.0,
+    "min": 90357760,
+    "n": 10
+   }
+  },
+  "cli_seconds": {
+   "bloodcg callees/default": {
+    "max": 0.0038480829971376806,
+    "mean": 0.0034476667031412946,
+    "median": 0.003420479013584554,
+    "min": 0.0032809590047691017,
+    "n": 10
+   },
+   "bloodcg callers/default": {
+    "max": 0.0037059579917695373,
+    "mean": 0.003410862397868186,
+    "median": 0.003362124494742602,
+    "min": 0.003273540991358459,
+    "n": 10
+   },
+   "bloodcg context/default": {
+    "max": 0.0035957079962827265,
+    "mean": 0.0034321749000810085,
+    "median": 0.0034151875152019784,
+    "min": 0.0033189169771503657,
+    "n": 10
+   },
+   "bloodcg find/default": {
+    "max": 0.0045700829941779375,
+    "mean": 0.0037113208993105216,
+    "median": 0.0035579995019361377,
+    "min": 0.0033157080179080367,
+    "n": 10
+   },
+   "codegraph callees": {
+    "max": 0.11595308300456963,
+    "mean": 0.1084212458023103,
+    "median": 0.10764152101182844,
+    "min": 0.10626054200110957,
+    "n": 10
+   },
+   "codegraph callers": {
+    "max": 0.10919412499060854,
+    "mean": 0.10784800008987076,
+    "median": 0.10791712498757988,
+    "min": 0.10628183299559169,
+    "n": 10
+   },
+   "codegraph context": {
+    "max": 0.11298262499622069,
+    "mean": 0.11202341249445454,
+    "median": 0.11198575049638748,
+    "min": 0.11099683301290497,
+    "n": 10
+   },
+   "codegraph find": {
+    "max": 0.12403041697689332,
+    "mean": 0.11042890019307379,
+    "median": 0.10796683350054082,
+    "min": 0.10577149997698143,
+    "n": 10
+   }
+  },
+  "codegraph_json_bytes": 27010,
+  "codegraph_text_bytes": 12943,
+  "grep_bytes": 257703,
+  "grep_ctx_bytes": 961559,
+  "index_bytes": {
+   "bloodcg": 923813,
+   "codegraph": 45039845
+  },
+  "mcp_call_bytes": {
+   "bloodcg": {
+    "max": 30210,
+    "mean": 6701.2,
+    "median": 778.0,
+    "min": 196,
+    "n": 40
+   },
+   "codegraph": {
+    "max": 25098,
+    "mean": 24519.4,
+    "median": 25051.5,
+    "min": 22247,
+    "n": 10
+   }
+  },
+  "mcp_call_seconds": {
+   "bloodcg": {
+    "max": 0.0006771670014131814,
+    "mean": 0.0001598687500518281,
+    "median": 8.289549441542476e-05,
+    "min": 2.90420139208436e-05,
+    "n": 40
+   },
+   "codegraph": {
+    "max": 0.15246749998186715,
+    "mean": 0.04287762079620734,
+    "median": 0.030302791492431425,
+    "min": 0.024413792008999735,
+    "n": 10
+   }
+  },
+  "mcp_cold_start": {
+   "bloodcg": 0.00411129099666141,
+   "codegraph": 0.0904362500004936
+  },
+  "mcp_initialize_bytes": {
+   "bloodcg": 158,
+   "codegraph": 6833
+  },
+  "mcp_server_rss": {
+   "bloodcg": 3473408,
+   "codegraph": 411910144
+  },
+  "mcp_tools_list_bytes": {
+   "bloodcg": 1030,
+   "codegraph": 1857
+  },
+  "ratio_brief_vs_codegraph_json": 0.2139829669241434,
+  "ratio_brief_vs_codegraph_text": 0.10253911665676371,
+  "ratio_brief_vs_grep": 2.0416161616161617,
+  "ratio_brief_vs_grep_ctx": 7.617817389582095,
+  "tokens_bloodcg_brief_dense": 56100.0,
+  "tokens_bloodcg_brief_loose": 31556.25,
+  "tokens_bloodcg_default_dense": 63146.666666666664,
+  "tokens_bloodcg_default_loose": 35520.0,
+  "tokens_codegraph_json_dense": 12004.444444444445,
+  "tokens_codegraph_json_loose": 6752.5,
+  "tokens_codegraph_text_dense": 5752.444444444444,
+  "tokens_codegraph_text_loose": 3235.75,
+  "tokens_grep_ctx_dense": 427359.55555555556,
+  "tokens_grep_ctx_loose": 240389.75,
+  "tokens_grep_dense": 114534.66666666667,
+  "tokens_grep_loose": 64425.75
+ },
+ "token_cost": [
+  {
+   "bloodcg_brief_bytes": 30210,
+   "bloodcg_brief_pages": 8,
+   "bloodcg_default_bytes": 33854,
+   "bloodcg_default_pages": 9,
+   "bloodcg_rows": 212,
+   "bloodcg_total": "204",
+   "codegraph_json_bytes": 368,
+   "codegraph_text_bytes": 193,
+   "grep_bytes": 72716,
+   "grep_ctx_bytes": 295965,
+   "name": "valid"
+  },
+  {
+   "bloodcg_brief_bytes": 25800,
+   "bloodcg_brief_pages": 7,
+   "bloodcg_default_bytes": 28987,
+   "bloodcg_default_pages": 8,
+   "bloodcg_rows": 186,
+   "bloodcg_total": "186",
+   "codegraph_json_bytes": 202,
+   "codegraph_text_bytes": 108,
+   "grep_bytes": 95761,
+   "grep_ctx_bytes": 304126,
+   "name": "invalid"
+  },
+  {
+   "bloodcg_brief_bytes": 20461,
+   "bloodcg_brief_pages": 6,
+   "bloodcg_default_bytes": 22650,
+   "bloodcg_default_pages": 6,
+   "bloodcg_rows": 132,
+   "bloodcg_total": "132",
+   "codegraph_json_bytes": 233,
+   "codegraph_text_bytes": 139,
+   "grep_bytes": 23756,
+   "grep_ctx_bytes": 80449,
+   "name": "differential"
+  },
+  {
+   "bloodcg_brief_bytes": 15648,
+   "bloodcg_brief_pages": 4,
+   "bloodcg_default_bytes": 17745,
+   "bloodcg_default_pages": 5,
+   "bloodcg_rows": 113,
+   "bloodcg_total": "113",
+   "codegraph_json_bytes": 206,
+   "codegraph_text_bytes": 112,
+   "grep_bytes": 12728,
+   "grep_ctx_bytes": 35011,
+   "name": "expectMatch"
+  },
+  {
+   "bloodcg_brief_bytes": 14038,
+   "bloodcg_brief_pages": 4,
+   "bloodcg_default_bytes": 15498,
+   "bloodcg_default_pages": 4,
+   "bloodcg_rows": 88,
+   "bloodcg_total": "88",
+   "codegraph_json_bytes": 245,
+   "codegraph_text_bytes": 151,
+   "grep_bytes": 12067,
+   "grep_ctx_bytes": 44292,
+   "name": "expectMethodMatch"
+  },
+  {
+   "bloodcg_brief_bytes": 776,
+   "bloodcg_brief_pages": 1,
+   "bloodcg_default_bytes": 1139,
+   "bloodcg_default_pages": 1,
+   "bloodcg_rows": 0,
+   "bloodcg_total": "0",
+   "codegraph_json_bytes": 8071,
+   "codegraph_text_bytes": 3759,
+   "grep_bytes": 15292,
+   "grep_ctx_bytes": 64053,
+   "name": "ParsePayload"
+  },
+  {
+   "bloodcg_brief_bytes": 9434,
+   "bloodcg_brief_pages": 3,
+   "bloodcg_default_bytes": 10530,
+   "bloodcg_default_pages": 3,
+   "bloodcg_rows": 63,
+   "bloodcg_total": "63",
+   "codegraph_json_bytes": 4435,
+   "codegraph_text_bytes": 2151,
+   "grep_bytes": 6036,
+   "grep_ctx_bytes": 37697,
+   "name": "newVar"
+  },
+  {
+   "bloodcg_brief_bytes": 778,
+   "bloodcg_brief_pages": 1,
+   "bloodcg_default_bytes": 1141,
+   "bloodcg_default_pages": 1,
+   "bloodcg_rows": 0,
+   "bloodcg_total": "0",
+   "codegraph_json_bytes": 7987,
+   "codegraph_text_bytes": 3840,
+   "grep_bytes": 7134,
+   "grep_ctx_bytes": 37607,
+   "name": "CompileContext"
+  },
+  {
+   "bloodcg_brief_bytes": 8301,
+   "bloodcg_brief_pages": 3,
+   "bloodcg_default_bytes": 9394,
+   "bloodcg_default_pages": 3,
+   "bloodcg_rows": 54,
+   "bloodcg_total": "54",
+   "codegraph_json_bytes": 3962,
+   "codegraph_text_bytes": 1921,
+   "grep_bytes": 6966,
+   "grep_ctx_bytes": 36778,
+   "name": "addConstant"
+  },
+  {
+   "bloodcg_brief_bytes": 779,
+   "bloodcg_brief_pages": 1,
+   "bloodcg_default_bytes": 1142,
+   "bloodcg_default_pages": 1,
+   "bloodcg_rows": 0,
+   "bloodcg_total": "0",
+   "codegraph_json_bytes": 1301,
+   "codegraph_text_bytes": 569,
+   "grep_bytes": 5247,
+   "grep_ctx_bytes": 25581,
+   "name": "RawCreateParams"
+  }
+ ]
+}
