@@ -31,14 +31,25 @@ def blood_files(binary, state, target):
         times.append(latency)
         size += payload
         focus = re.search(r'^focus=.*?@(.+):\d+\.\.\d+$', text, re.M)
-        if not focus or norm(focus[1]) != target['file']:
-            return set(), sum(times), size
         prefix = re.search(r'^d=(.*)$', text, re.M)
         base = prefix[1] if prefix else ''
         legend = dict(re.findall(r'^(f\d+)=(.*)$', text, re.M))
-        for source in re.findall(r'\bfrom=(?:[^\n ]+@)?([^\n ]+):\d+', text):
-            path = legend.get(source, source)
-            files.add(path if path.startswith("./") else base + path)
+
+        def expand(ref):
+            path = legend.get(ref, ref)
+            return norm(path if path.startswith("./") else base + path)
+
+        for line in text.splitlines():
+            source = re.search(r'\bfrom=(?:[^ ]+@)?([^ ]+):\d+', line)
+            if not source:
+                continue
+            destination = re.search(r'\bto=([^ ]+)@([^ ]+):\d+\.\.\d+', line)
+            if destination:
+                if destination[1] != target['name'] or expand(destination[2]) != target['file']:
+                    continue
+            elif not focus or norm(focus[1]) != target['file']:
+                continue
+            files.add(expand(source[1]))
         token = re.search(r'\bcursor=(\d+:\d+)', text)
         if not token:
             if 'truncated=true' in text:
@@ -119,6 +130,12 @@ def main():
     for name in ('work', 'oracles', 'bloodcg', 'codegraph', 'gitnexus', 'cbm'):
         parser.add_argument(name, type=lambda path: Path(path).absolute())
     parser.add_argument('corpora', nargs='+')
+    parser.add_argument('--trial', type=int, default=2)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--targets', type=Path)
+    selection.add_argument('--all-targets', action='store_true')
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--only-bloodcg', action='store_true')
     args = parser.parse_args()
     adapters = {
         'bloodcg': lambda state, target: blood_files(args.bloodcg, state, target),
@@ -126,17 +143,27 @@ def main():
         'gitnexus': lambda state, target: cypher_files(args.gitnexus, state, target, False),
         'codebase-memory-mcp': lambda state, target: cypher_files(args.cbm, state, target, True),
     }
+    if args.only_bloodcg:
+        adapters = {'bloodcg': adapters['bloodcg']}
+    explicit = json.loads(args.targets.read_text()) if args.targets else None
     output = {}
     for corpus in args.corpora:
         oracle = json.loads((args.oracles / f'{corpus}-oracle.json').read_text())
         eligible = sorted(oracle['eligible'], key=lambda row: (row['file'], row['name']))
         special = [row for row in eligible if row['aliased'] or row['unused']]
         ordinary = [row for row in eligible if row not in special]
-        sample = special + random.Random(27).sample(ordinary, 20 - len(special))
+        if args.all_targets:
+            sample = eligible
+        elif explicit:
+            indexed = {(row['file'], row['name']): row for row in eligible}
+            keys = [(row['file'], row['name']) for row in explicit[corpus]['targets']]
+            sample = [indexed[key] for key in keys if key in indexed]
+        else:
+            sample = special + random.Random(27).sample(ordinary, 20 - len(special))
         results = {}
         for name, query in adapters.items():
             print(corpus, name, flush=True)
-            state = args.work / corpus / name / '2'
+            state = args.work / corpus / name / str(args.trial)
             records = [evaluate(query(state, target), target) for target in sample]
             totals = {key: sum(len(row[key]) for row in records)
                       for key in ('hits', 'misses', 'unused_import_hits', 'unverified')}
@@ -147,7 +174,8 @@ def main():
             'compiler': oracle['compiler'], 'source_files': oracle['files'],
             'eligible_symbols': len(eligible), 'targets': sample, 'tools': results,
         }
-        (args.work / 'caller-score.json').write_text(json.dumps(output, indent=2) + '\n')
+        destination = args.output or (args.work / 'caller-score.json')
+        destination.write_text(json.dumps(output, indent=2) + '\n')
 
 
 if __name__ == '__main__':

@@ -236,6 +236,7 @@ def main():
     for name in ('work', 'binary', 'scores'):
         parser.add_argument(name, type=lambda path: Path(path).absolute())
     parser.add_argument('checkouts', nargs='+', type=lambda path: Path(path).absolute())
+    parser.add_argument('--trials', type=int, choices=(1, 3), default=3)
     args = parser.parse_args()
     args.work.mkdir()
     scores = json.loads(args.scores.read_text())
@@ -245,11 +246,11 @@ def main():
         report[checkout.name] = {}
         for mode in ('fast', 'full'):
             trials = []
-            for trial in range(3):
+            for trial in range(args.trials):
                 print(checkout.name, mode, trial + 1, flush=True)
                 state = args.work / checkout.name / mode / str(trial)
                 metrics, accuracy, warm = measure_cbm(
-                    args.binary, checkout, state, mode, targets, trial == 2,
+                    args.binary, checkout, state, mode, targets, trial == args.trials - 1,
                 )
                 trials.append(metrics)
             report[checkout.name][mode] = {

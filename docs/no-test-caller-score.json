@@ -1,0 +1,4185 @@
+{
+  "excalidraw": {
+    "compiler": "5.9.3",
+    "source_files": 612,
+    "eligible_symbols": 594,
+    "targets": [
+      {
+        "file": "packages/excalidraw/charts/charts.parse.ts",
+        "name": "tryParseSpreadsheet",
+        "direct": [
+          "packages/excalidraw/components/App.clipboard.ts"
+        ],
+        "aliased": [],
+        "unused": [
+          "packages/excalidraw/charts/index.ts"
+        ]
+      },
+      {
+        "file": "packages/excalidraw/hooks/useAppStateValue.ts",
+        "name": "useAppStateValue",
+        "direct": [
+          "packages/excalidraw/actions/actionCanvas.tsx",
+          "packages/excalidraw/components/Actions.tsx",
+          "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx"
+        ],
+        "aliased": [
+          "packages/excalidraw/index.tsx"
+        ],
+        "unused": []
+      },
+      {
+        "file": "packages/math/src/point.ts",
+        "name": "pointsEqual",
+        "direct": [
+          "packages/math/src/ellipse.ts",
+          "packages/math/src/polygon.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/excalidraw/data/json.ts",
+        "name": "saveLibraryAsJSON",
+        "direct": [
+          "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/excalidraw/actions/actionBoundText.tsx",
+        "name": "pushTextAboveContainer",
+        "direct": [
+          "packages/excalidraw/components/App.wrap.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/excalidraw/actions/actionTextAutoResize.ts",
+        "name": "isTextAutoResizeShortcut",
+        "direct": [
+          "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/element/src/stickyNote.ts",
+        "name": "getStickyNoteCornerRadius",
+        "direct": [
+          "packages/element/src/utils.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/element/src/binding.ts",
+        "name": "isBindingEnabled",
+        "direct": [
+          "packages/element/src/arrows/focus.ts",
+          "packages/element/src/linearElementEditor.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/element/src/binding.ts",
+        "name": "flipBindingsToElement",
+        "direct": [
+          "packages/element/src/resizeElements.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/element/src/typeChecks.ts",
+        "name": "isMagicFrameElement",
+        "direct": [
+          "packages/element/src/renderElement.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/element/src/typeChecks.ts",
+        "name": "isLineElement",
+        "direct": [
+          "packages/element/src/bounds.ts",
+          "packages/element/src/bucketFill.ts",
+          "packages/element/src/convertToShape.ts",
+          "packages/element/src/linearElementEditor.ts",
+          "packages/element/src/newElement.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/excalidraw/components/PngExportButton.tsx",
+        "name": "usePngExport",
+        "direct": [
+          "packages/excalidraw/components/ImageExportDialog.tsx"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/excalidraw/components/TTDDialog/utils/mermaidError.ts",
+        "name": "getMermaidSyntaxErrorGuidance",
+        "direct": [
+          "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/element/src/selection.ts",
+        "name": "getSelectedElements",
+        "direct": [
+          "packages/element/src/Scene.ts",
+          "packages/element/src/frame.ts",
+          "packages/element/src/showSelectedShapeActions.ts",
+          "packages/element/src/zindex.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/element/src/typeChecks.ts",
+        "name": "isFreeDrawElement",
+        "direct": [
+          "packages/element/src/bounds.ts",
+          "packages/element/src/bucketFill.ts",
+          "packages/element/src/collision.ts",
+          "packages/element/src/renderElement.ts",
+          "packages/element/src/resizeElements.ts",
+          "packages/element/src/sizeHelpers.ts",
+          "packages/element/src/visualdebug.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      }
+    ],
+    "tools": {
+      "bloodcg": {
+        "totals": {
+          "hits": 33,
+          "misses": 0,
+          "unused_import_hits": 0,
+          "unverified": 24,
+          "median_query_ms": 3.58,
+          "median_stdout_bytes": 515
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/excalidraw/components/App.clipboard.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 7.21,
+            "stdout_bytes": 397
+          },
+          {
+            "hits": [
+              "packages/excalidraw/actions/actionCanvas.tsx",
+              "packages/excalidraw/components/Actions.tsx",
+              "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx",
+              "packages/excalidraw/index.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 6.53,
+            "stdout_bytes": 773
+          },
+          {
+            "hits": [
+              "packages/math/src/ellipse.ts",
+              "packages/math/src/polygon.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/element/src/arrowEndpointText.ts",
+              "packages/element/src/binding.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/elbowArrow.ts",
+              "packages/element/src/heading.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/typeChecks.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ],
+            "query_ms": 6.72,
+            "stdout_bytes": 1277
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.65,
+            "stdout_bytes": 372
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/App.wrap.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.4,
+            "stdout_bytes": 506
+          },
+          {
+            "hits": [
+              "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.03,
+            "stdout_bytes": 512
+          },
+          {
+            "hits": [
+              "packages/element/src/utils.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.18,
+            "stdout_bytes": 474
+          },
+          {
+            "hits": [
+              "packages/element/src/arrows/focus.ts",
+              "packages/element/src/linearElementEditor.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.arrowText.ts",
+              "packages/excalidraw/components/App.tsx"
+            ],
+            "query_ms": 4.42,
+            "stdout_bytes": 901
+          },
+          {
+            "hits": [
+              "packages/element/src/resizeElements.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.58,
+            "stdout_bytes": 415
+          },
+          {
+            "hits": [
+              "packages/element/src/renderElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.tsx"
+            ],
+            "query_ms": 3.58,
+            "stdout_bytes": 515
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/convertToShape.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/newElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/actions/actionLinearEditor.tsx",
+              "packages/excalidraw/actions/actionProperties.tsx",
+              "packages/excalidraw/components/App.drawshape.ts",
+              "packages/excalidraw/components/App.tsx",
+              "packages/excalidraw/components/HintViewer.tsx",
+              "packages/excalidraw/data/restore.ts",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ],
+            "query_ms": 4.93,
+            "stdout_bytes": 1646
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/ImageExportDialog.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.43,
+            "stdout_bytes": 530
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 2.98,
+            "stdout_bytes": 427
+          },
+          {
+            "hits": [
+              "packages/element/src/Scene.ts",
+              "packages/element/src/frame.ts",
+              "packages/element/src/showSelectedShapeActions.ts",
+              "packages/element/src/zindex.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.93,
+            "stdout_bytes": 1584
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/renderElement.ts",
+              "packages/element/src/resizeElements.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/visualdebug.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/remoteTransforms.ts"
+            ],
+            "query_ms": 3.44,
+            "stdout_bytes": 1297
+          }
+        ]
+      },
+      "codegraph": {
+        "totals": {
+          "hits": 33,
+          "misses": 0,
+          "unused_import_hits": 0,
+          "unverified": 48,
+          "median_query_ms": 116.53,
+          "median_stdout_bytes": 5426
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/excalidraw/components/App.clipboard.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 125.53,
+            "stdout_bytes": 5324
+          },
+          {
+            "hits": [
+              "packages/excalidraw/actions/actionCanvas.tsx",
+              "packages/excalidraw/components/Actions.tsx",
+              "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx",
+              "packages/excalidraw/index.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 126.73,
+            "stdout_bytes": 11799
+          },
+          {
+            "hits": [
+              "packages/math/src/ellipse.ts",
+              "packages/math/src/polygon.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/element/src/arrowEndpointText.ts",
+              "packages/element/src/binding.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/elbowArrow.ts",
+              "packages/element/src/heading.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/typeChecks.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ],
+            "query_ms": 132.41,
+            "stdout_bytes": 31515
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 117.35,
+            "stdout_bytes": 3326
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/App.wrap.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 116.53,
+            "stdout_bytes": 4322
+          },
+          {
+            "hits": [
+              "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 117.18,
+            "stdout_bytes": 4404
+          },
+          {
+            "hits": [
+              "packages/element/src/utils.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 112.61,
+            "stdout_bytes": 4278
+          },
+          {
+            "hits": [
+              "packages/element/src/arrows/focus.ts",
+              "packages/element/src/linearElementEditor.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.arrowText.ts",
+              "packages/excalidraw/components/App.tsx"
+            ],
+            "query_ms": 115.16,
+            "stdout_bytes": 19047
+          },
+          {
+            "hits": [
+              "packages/element/src/resizeElements.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 113.76,
+            "stdout_bytes": 4294
+          },
+          {
+            "hits": [
+              "packages/element/src/renderElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.tsx"
+            ],
+            "query_ms": 112.17,
+            "stdout_bytes": 7382
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/convertToShape.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/newElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/actions/actionLinearEditor.tsx",
+              "packages/excalidraw/actions/actionProperties.tsx",
+              "packages/excalidraw/components/App.drawshape.ts",
+              "packages/excalidraw/components/App.tsx",
+              "packages/excalidraw/components/HintViewer.tsx",
+              "packages/excalidraw/data/restore.ts",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ],
+            "query_ms": 122.13,
+            "stdout_bytes": 42640
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/ImageExportDialog.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 110.54,
+            "stdout_bytes": 5426
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 111.54,
+            "stdout_bytes": 3486
+          },
+          {
+            "hits": [
+              "packages/element/src/Scene.ts",
+              "packages/element/src/frame.ts",
+              "packages/element/src/showSelectedShapeActions.ts",
+              "packages/element/src/zindex.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionDeleteSelected.tsx",
+              "packages/excalidraw/actions/actionDuplicateSelection.tsx",
+              "packages/excalidraw/actions/actionElementLink.ts",
+              "packages/excalidraw/actions/actionElementLock.ts",
+              "packages/excalidraw/actions/actionFlip.ts",
+              "packages/excalidraw/actions/actionFrame.ts",
+              "packages/excalidraw/actions/actionLink.tsx",
+              "packages/excalidraw/actions/actionProperties.tsx",
+              "packages/excalidraw/actions/actionStyles.ts",
+              "packages/excalidraw/actions/actionTextAutoResize.ts",
+              "packages/excalidraw/actions/colorTargets.ts",
+              "packages/excalidraw/components/App.flowchart.ts",
+              "packages/excalidraw/components/App.selection.ts",
+              "packages/excalidraw/components/App.selectionTool.ts",
+              "packages/excalidraw/components/App.tsx",
+              "packages/excalidraw/components/CommandPalette/CommandPalette.tsx",
+              "packages/excalidraw/components/ElementLinkDialog.tsx",
+              "packages/excalidraw/components/EyeDropper.tsx",
+              "packages/excalidraw/components/LayerUI.tsx",
+              "packages/excalidraw/components/LibraryMenu.tsx",
+              "packages/excalidraw/components/hyperlink/Hyperlink.tsx",
+              "packages/excalidraw/components/shapeActionPredicates.ts",
+              "packages/excalidraw/data/index.ts",
+              "packages/excalidraw/snapping.ts"
+            ],
+            "query_ms": 130.88,
+            "stdout_bytes": 77192
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/renderElement.ts",
+              "packages/element/src/resizeElements.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/visualdebug.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/remoteTransforms.ts"
+            ],
+            "query_ms": 113.65,
+            "stdout_bytes": 34660
+          }
+        ]
+      },
+      "gitnexus": {
+        "totals": {
+          "hits": 31,
+          "misses": 2,
+          "unused_import_hits": 0,
+          "unverified": 48,
+          "median_query_ms": 257.73,
+          "median_stdout_bytes": 164
+        },
+        "targets": [
+          {
+            "hits": [],
+            "misses": [
+              "packages/excalidraw/components/App.clipboard.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 626.14,
+            "stdout_bytes": 3
+          },
+          {
+            "hits": [
+              "packages/excalidraw/actions/actionCanvas.tsx",
+              "packages/excalidraw/components/Actions.tsx",
+              "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx",
+              "packages/excalidraw/index.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 244.75,
+            "stdout_bytes": 262
+          },
+          {
+            "hits": [
+              "packages/math/src/ellipse.ts",
+              "packages/math/src/polygon.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/element/src/arrowEndpointText.ts",
+              "packages/element/src/binding.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/elbowArrow.ts",
+              "packages/element/src/heading.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/typeChecks.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ],
+            "query_ms": 250.93,
+            "stdout_bytes": 511
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 260.55,
+            "stdout_bytes": 123
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/App.wrap.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 258.82,
+            "stdout_bytes": 159
+          },
+          {
+            "hits": [
+              "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 265.48,
+            "stdout_bytes": 164
+          },
+          {
+            "hits": [
+              "packages/element/src/utils.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 258.69,
+            "stdout_bytes": 133
+          },
+          {
+            "hits": [
+              "packages/element/src/arrows/focus.ts",
+              "packages/element/src/linearElementEditor.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.arrowText.ts",
+              "packages/excalidraw/components/App.tsx"
+            ],
+            "query_ms": 258.87,
+            "stdout_bytes": 283
+          },
+          {
+            "hits": [
+              "packages/element/src/resizeElements.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 256.97,
+            "stdout_bytes": 102
+          },
+          {
+            "hits": [
+              "packages/element/src/renderElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.tsx"
+            ],
+            "query_ms": 253.65,
+            "stdout_bytes": 145
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/convertToShape.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/newElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/actions/actionLinearEditor.tsx",
+              "packages/excalidraw/actions/actionProperties.tsx",
+              "packages/excalidraw/components/App.drawshape.ts",
+              "packages/excalidraw/components/App.tsx",
+              "packages/excalidraw/components/HintViewer.tsx",
+              "packages/excalidraw/data/restore.ts",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ],
+            "query_ms": 264.93,
+            "stdout_bytes": 714
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/ImageExportDialog.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 257.73,
+            "stdout_bytes": 172
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 248.22,
+            "stdout_bytes": 124
+          },
+          {
+            "hits": [
+              "packages/element/src/frame.ts",
+              "packages/element/src/showSelectedShapeActions.ts",
+              "packages/element/src/zindex.ts"
+            ],
+            "misses": [
+              "packages/element/src/Scene.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionDeleteSelected.tsx",
+              "packages/excalidraw/actions/actionDuplicateSelection.tsx",
+              "packages/excalidraw/actions/actionElementLink.ts",
+              "packages/excalidraw/actions/actionElementLock.ts",
+              "packages/excalidraw/actions/actionFlip.ts",
+              "packages/excalidraw/actions/actionFrame.ts",
+              "packages/excalidraw/actions/actionLink.tsx",
+              "packages/excalidraw/actions/actionProperties.tsx",
+              "packages/excalidraw/actions/actionStyles.ts",
+              "packages/excalidraw/actions/actionTextAutoResize.ts",
+              "packages/excalidraw/actions/colorTargets.ts",
+              "packages/excalidraw/components/App.flowchart.ts",
+              "packages/excalidraw/components/App.selection.ts",
+              "packages/excalidraw/components/App.selectionTool.ts",
+              "packages/excalidraw/components/App.tsx",
+              "packages/excalidraw/components/CommandPalette/CommandPalette.tsx",
+              "packages/excalidraw/components/ElementLinkDialog.tsx",
+              "packages/excalidraw/components/EyeDropper.tsx",
+              "packages/excalidraw/components/LayerUI.tsx",
+              "packages/excalidraw/components/LibraryMenu.tsx",
+              "packages/excalidraw/components/hyperlink/Hyperlink.tsx",
+              "packages/excalidraw/components/shapeActionPredicates.ts",
+              "packages/excalidraw/data/index.ts",
+              "packages/excalidraw/snapping.ts"
+            ],
+            "query_ms": 239.25,
+            "stdout_bytes": 1486
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/renderElement.ts",
+              "packages/element/src/resizeElements.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/visualdebug.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/remoteTransforms.ts"
+            ],
+            "query_ms": 239.98,
+            "stdout_bytes": 481
+          }
+        ]
+      },
+      "codebase-memory-mcp-fast": {
+        "targets": [
+          {
+            "hits": [
+              "packages/excalidraw/components/App.clipboard.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/excalidraw/actions/actionCanvas.tsx",
+              "packages/excalidraw/components/Actions.tsx",
+              "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx"
+            ],
+            "misses": [
+              "packages/excalidraw/index.tsx"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/math/src/ellipse.ts",
+              "packages/math/src/polygon.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/element/src/arrowEndpointText.ts",
+              "packages/element/src/binding.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/elbowArrow.ts",
+              "packages/element/src/heading.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/typeChecks.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/App.wrap.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/utils.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/arrows/focus.ts",
+              "packages/element/src/linearElementEditor.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.arrowText.ts",
+              "packages/excalidraw/components/App.tsx"
+            ]
+          },
+          {
+            "hits": [
+              "packages/element/src/resizeElements.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/renderElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.tsx"
+            ]
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/convertToShape.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/newElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/actions/actionLinearEditor.tsx",
+              "packages/excalidraw/actions/actionProperties.tsx",
+              "packages/excalidraw/components/App.drawshape.ts",
+              "packages/excalidraw/components/App.tsx",
+              "packages/excalidraw/components/HintViewer.tsx",
+              "packages/excalidraw/data/restore.ts",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/ImageExportDialog.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/Scene.ts",
+              "packages/element/src/frame.ts",
+              "packages/element/src/showSelectedShapeActions.ts",
+              "packages/element/src/zindex.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/renderElement.ts",
+              "packages/element/src/resizeElements.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/visualdebug.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/remoteTransforms.ts"
+            ]
+          }
+        ],
+        "totals": {
+          "hits": 32,
+          "misses": 1,
+          "unused_import_hits": 0,
+          "unverified": 24
+        }
+      },
+      "codebase-memory-mcp-full": {
+        "targets": [
+          {
+            "hits": [
+              "packages/excalidraw/components/App.clipboard.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/excalidraw/actions/actionCanvas.tsx",
+              "packages/excalidraw/components/Actions.tsx",
+              "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx"
+            ],
+            "misses": [
+              "packages/excalidraw/index.tsx"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/math/src/ellipse.ts",
+              "packages/math/src/polygon.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/element/src/arrowEndpointText.ts",
+              "packages/element/src/binding.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/elbowArrow.ts",
+              "packages/element/src/heading.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/typeChecks.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/App.wrap.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/utils.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/arrows/focus.ts",
+              "packages/element/src/linearElementEditor.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.arrowText.ts",
+              "packages/excalidraw/components/App.tsx"
+            ]
+          },
+          {
+            "hits": [
+              "packages/element/src/resizeElements.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/renderElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.tsx"
+            ]
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/convertToShape.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/newElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/actions/actionLinearEditor.tsx",
+              "packages/excalidraw/actions/actionProperties.tsx",
+              "packages/excalidraw/components/App.drawshape.ts",
+              "packages/excalidraw/components/App.tsx",
+              "packages/excalidraw/components/HintViewer.tsx",
+              "packages/excalidraw/data/restore.ts",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/ImageExportDialog.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/Scene.ts",
+              "packages/element/src/frame.ts",
+              "packages/element/src/showSelectedShapeActions.ts",
+              "packages/element/src/zindex.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/renderElement.ts",
+              "packages/element/src/resizeElements.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/visualdebug.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/remoteTransforms.ts"
+            ]
+          }
+        ],
+        "totals": {
+          "hits": 32,
+          "misses": 1,
+          "unused_import_hits": 0,
+          "unverified": 24
+        }
+      },
+      "codebase-memory-mcp-fast-cli": {
+        "totals": {
+          "hits": 32,
+          "misses": 1,
+          "unused_import_hits": 0,
+          "unverified": 24,
+          "median_query_ms": 1690.91,
+          "median_stdout_bytes": 216
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/excalidraw/components/App.clipboard.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 421.35,
+            "stdout_bytes": 164
+          },
+          {
+            "hits": [
+              "packages/excalidraw/actions/actionCanvas.tsx",
+              "packages/excalidraw/components/Actions.tsx",
+              "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx"
+            ],
+            "misses": [
+              "packages/excalidraw/index.tsx"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1691.37,
+            "stdout_bytes": 278
+          },
+          {
+            "hits": [
+              "packages/math/src/ellipse.ts",
+              "packages/math/src/polygon.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/element/src/arrowEndpointText.ts",
+              "packages/element/src/binding.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/elbowArrow.ts",
+              "packages/element/src/heading.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/typeChecks.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ],
+            "query_ms": 1691.52,
+            "stdout_bytes": 555
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1658.49,
+            "stdout_bytes": 176
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/App.wrap.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1704.73,
+            "stdout_bytes": 211
+          },
+          {
+            "hits": [
+              "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1691.4,
+            "stdout_bytes": 216
+          },
+          {
+            "hits": [
+              "packages/element/src/utils.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1689.1,
+            "stdout_bytes": 185
+          },
+          {
+            "hits": [
+              "packages/element/src/arrows/focus.ts",
+              "packages/element/src/linearElementEditor.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.arrowText.ts",
+              "packages/excalidraw/components/App.tsx"
+            ],
+            "query_ms": 1690.16,
+            "stdout_bytes": 332
+          },
+          {
+            "hits": [
+              "packages/element/src/resizeElements.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1687.09,
+            "stdout_bytes": 155
+          },
+          {
+            "hits": [
+              "packages/element/src/renderElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/components/App.tsx"
+            ],
+            "query_ms": 1935.16,
+            "stdout_bytes": 197
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/convertToShape.ts",
+              "packages/element/src/linearElementEditor.ts",
+              "packages/element/src/newElement.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/actions/actionLinearEditor.tsx",
+              "packages/excalidraw/actions/actionProperties.tsx",
+              "packages/excalidraw/components/App.drawshape.ts",
+              "packages/excalidraw/components/App.tsx",
+              "packages/excalidraw/components/HintViewer.tsx",
+              "packages/excalidraw/data/restore.ts",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/renderer/interactiveScene.ts"
+            ],
+            "query_ms": 1690.91,
+            "stdout_bytes": 755
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/ImageExportDialog.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1691.47,
+            "stdout_bytes": 224
+          },
+          {
+            "hits": [
+              "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1457.54,
+            "stdout_bytes": 177
+          },
+          {
+            "hits": [
+              "packages/element/src/Scene.ts",
+              "packages/element/src/frame.ts",
+              "packages/element/src/showSelectedShapeActions.ts",
+              "packages/element/src/zindex.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1933.59,
+            "stdout_bytes": 306
+          },
+          {
+            "hits": [
+              "packages/element/src/bounds.ts",
+              "packages/element/src/bucketFill.ts",
+              "packages/element/src/collision.ts",
+              "packages/element/src/renderElement.ts",
+              "packages/element/src/resizeElements.ts",
+              "packages/element/src/sizeHelpers.ts",
+              "packages/element/src/visualdebug.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/excalidraw/actions/actionFinalize.tsx",
+              "packages/excalidraw/eraser/index.ts",
+              "packages/excalidraw/remoteTransforms.ts"
+            ],
+            "query_ms": 1438.22,
+            "stdout_bytes": 526
+          }
+        ]
+      }
+    },
+    "original_commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+    "filtered_tree": "f0be4264a0a9a64426fda807f0b30f7bdd19941b"
+  },
+  "playwright": {
+    "compiler": "5.9.3",
+    "source_files": 731,
+    "eligible_symbols": 498,
+    "targets": [
+      {
+        "file": "packages/playwright-core/src/tools/backend/context.ts",
+        "name": "outputDir",
+        "direct": [
+          "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+        ],
+        "aliased": [
+          "packages/playwright-core/src/tools/backend/response.ts"
+        ],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/tools/cli-client/program.ts",
+        "name": "program",
+        "direct": [
+          "packages/playwright-core/src/tools/cli-client/cli.ts"
+        ],
+        "aliased": [
+          "packages/playwright-core/src/cli/program.ts"
+        ],
+        "unused": []
+      },
+      {
+        "file": "packages/web/src/ansi2html.ts",
+        "name": "ansi2html",
+        "direct": [
+          "packages/web/src/components/codeMirrorWrapper.tsx",
+          "packages/web/src/components/errorMessage.tsx"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/tools/trace/traceAttachments.ts",
+        "name": "traceAttachment",
+        "direct": [
+          "packages/playwright-core/src/tools/trace/traceCli.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/tools/trace/traceRequests.ts",
+        "name": "traceRequest",
+        "direct": [
+          "packages/playwright-core/src/tools/trace/traceCli.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/server/progress.ts",
+        "name": "isAbortError",
+        "direct": [
+          "packages/playwright-core/src/server/android/android.ts",
+          "packages/playwright-core/src/server/fetch.ts",
+          "packages/playwright-core/src/server/frames.ts",
+          "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/isomorphic/codegen/language.ts",
+        "name": "toClickOptionsForSourceCode",
+        "direct": [
+          "packages/isomorphic/codegen/csharp.ts",
+          "packages/isomorphic/codegen/java.ts",
+          "packages/isomorphic/codegen/javascript.ts",
+          "packages/isomorphic/codegen/python.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/injected/src/selectorGenerator.ts",
+        "name": "generateSelector",
+        "direct": [
+          "packages/injected/src/injectedScript.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/tools/cli-client/minimist.ts",
+        "name": "minimist",
+        "direct": [
+          "packages/playwright-core/src/tools/cli-client/program.ts",
+          "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+          "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "utils/test-results-db/github.ts",
+        "name": "extractSingle",
+        "direct": [
+          "utils/test-results-db/download.ts",
+          "utils/test-results-db/update.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright/src/matchers/expectLibrary.ts",
+        "name": "createExpectedToRejectMessage",
+        "direct": [
+          "packages/playwright/src/matchers/expect.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/tools/cli-client/channelSessions.ts",
+        "name": "attachTargetChannel",
+        "direct": [
+          "packages/playwright-core/src/tools/cli-client/program.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright/src/runner/loadUtils.ts",
+        "name": "loadGlobalHook",
+        "direct": [
+          "packages/playwright/src/runner/tasks.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright/src/transform/transform.ts",
+        "name": "hasTransformedExtension",
+        "direct": [
+          "packages/playwright/src/transform/esmLoader.ts",
+          "packages/playwright/src/transform/esmLoaderSync.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/server/errors.ts",
+        "name": "rewriteErrorForClosedTarget",
+        "direct": [
+          "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+          "packages/playwright-core/src/server/frames.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/tools/backend/utils.ts",
+        "name": "eventWaiter",
+        "direct": [
+          "packages/playwright-core/src/tools/backend/tab.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/playwright-core/src/tools/backend/response.ts",
+        "name": "renderTabsMarkdown",
+        "direct": [
+          "packages/playwright-core/src/tools/backend/common.ts",
+          "packages/playwright-core/src/tools/backend/tabs.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      }
+    ],
+    "tools": {
+      "bloodcg": {
+        "totals": {
+          "hits": 32,
+          "misses": 0,
+          "unused_import_hits": 0,
+          "unverified": 2,
+          "median_query_ms": 3.29,
+          "median_stdout_bytes": 468
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/response.ts",
+              "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 6.87,
+            "stdout_bytes": 720
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/cli/program.ts",
+              "packages/playwright-core/src/tools/cli-client/cli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 5.38,
+            "stdout_bytes": 457
+          },
+          {
+            "hits": [
+              "packages/web/src/components/codeMirrorWrapper.tsx",
+              "packages/web/src/components/errorMessage.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/html-reporter/src/testErrorView.tsx",
+              "packages/trace-viewer/src/ui/consoleTab.tsx"
+            ],
+            "query_ms": 3.91,
+            "stdout_bytes": 628
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 2.78,
+            "stdout_bytes": 406
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.08,
+            "stdout_bytes": 397
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/android/android.ts",
+              "packages/playwright-core/src/server/fetch.ts",
+              "packages/playwright-core/src/server/frames.ts",
+              "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.19,
+            "stdout_bytes": 584
+          },
+          {
+            "hits": [
+              "packages/isomorphic/codegen/csharp.ts",
+              "packages/isomorphic/codegen/java.ts",
+              "packages/isomorphic/codegen/javascript.ts",
+              "packages/isomorphic/codegen/python.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.3,
+            "stdout_bytes": 595
+          },
+          {
+            "hits": [
+              "packages/injected/src/injectedScript.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.37,
+            "stdout_bytes": 1127
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/program.ts",
+              "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+              "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 2.94,
+            "stdout_bytes": 542
+          },
+          {
+            "hits": [
+              "utils/test-results-db/download.ts",
+              "utils/test-results-db/update.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.29,
+            "stdout_bytes": 425
+          },
+          {
+            "hits": [
+              "packages/playwright/src/matchers/expect.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.65,
+            "stdout_bytes": 413
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/program.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 2.82,
+            "stdout_bytes": 413
+          },
+          {
+            "hits": [
+              "packages/playwright/src/runner/tasks.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.03,
+            "stdout_bytes": 459
+          },
+          {
+            "hits": [
+              "packages/playwright/src/transform/esmLoader.ts",
+              "packages/playwright/src/transform/esmLoaderSync.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.2,
+            "stdout_bytes": 468
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+              "packages/playwright-core/src/server/frames.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 2.83,
+            "stdout_bytes": 491
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/tab.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 2.95,
+            "stdout_bytes": 379
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/common.ts",
+              "packages/playwright-core/src/tools/backend/tabs.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 2.93,
+            "stdout_bytes": 562
+          }
+        ]
+      },
+      "codegraph": {
+        "totals": {
+          "hits": 32,
+          "misses": 0,
+          "unused_import_hits": 0,
+          "unverified": 2,
+          "median_query_ms": 114.92,
+          "median_stdout_bytes": 5433
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/response.ts",
+              "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 134.55,
+            "stdout_bytes": 9493
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/cli/program.ts",
+              "packages/playwright-core/src/tools/cli-client/cli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 125.29,
+            "stdout_bytes": 6953
+          },
+          {
+            "hits": [
+              "packages/web/src/components/codeMirrorWrapper.tsx",
+              "packages/web/src/components/errorMessage.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/html-reporter/src/testErrorView.tsx",
+              "packages/trace-viewer/src/ui/consoleTab.tsx"
+            ],
+            "query_ms": 127.82,
+            "stdout_bytes": 10997
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 116.0,
+            "stdout_bytes": 3321
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 112.53,
+            "stdout_bytes": 3288
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/android/android.ts",
+              "packages/playwright-core/src/server/fetch.ts",
+              "packages/playwright-core/src/server/frames.ts",
+              "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 125.06,
+            "stdout_bytes": 9714
+          },
+          {
+            "hits": [
+              "packages/isomorphic/codegen/csharp.ts",
+              "packages/isomorphic/codegen/java.ts",
+              "packages/isomorphic/codegen/javascript.ts",
+              "packages/isomorphic/codegen/python.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 117.73,
+            "stdout_bytes": 9569
+          },
+          {
+            "hits": [
+              "packages/injected/src/injectedScript.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 114.04,
+            "stdout_bytes": 4262
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/program.ts",
+              "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+              "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 114.36,
+            "stdout_bytes": 7683
+          },
+          {
+            "hits": [
+              "utils/test-results-db/download.ts",
+              "utils/test-results-db/update.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 117.31,
+            "stdout_bytes": 5116
+          },
+          {
+            "hits": [
+              "packages/playwright/src/matchers/expect.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 117.07,
+            "stdout_bytes": 3323
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/program.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 110.53,
+            "stdout_bytes": 3366
+          },
+          {
+            "hits": [
+              "packages/playwright/src/runner/tasks.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 108.77,
+            "stdout_bytes": 4264
+          },
+          {
+            "hits": [
+              "packages/playwright/src/transform/esmLoader.ts",
+              "packages/playwright/src/transform/esmLoaderSync.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 109.68,
+            "stdout_bytes": 5433
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+              "packages/playwright-core/src/server/frames.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 110.3,
+            "stdout_bytes": 5526
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/tab.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 110.44,
+            "stdout_bytes": 3218
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/common.ts",
+              "packages/playwright-core/src/tools/backend/tabs.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 114.92,
+            "stdout_bytes": 6504
+          }
+        ]
+      },
+      "gitnexus": {
+        "totals": {
+          "hits": 31,
+          "misses": 1,
+          "unused_import_hits": 0,
+          "unverified": 2,
+          "median_query_ms": 239.84,
+          "median_stdout_bytes": 165
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/response.ts",
+              "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 648.67,
+            "stdout_bytes": 239
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/cli/program.ts",
+              "packages/playwright-core/src/tools/cli-client/cli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 239.97,
+            "stdout_bytes": 165
+          },
+          {
+            "hits": [
+              "packages/web/src/components/codeMirrorWrapper.tsx",
+              "packages/web/src/components/errorMessage.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/html-reporter/src/testErrorView.tsx",
+              "packages/trace-viewer/src/ui/consoleTab.tsx"
+            ],
+            "query_ms": 260.0,
+            "stdout_bytes": 262
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 257.96,
+            "stdout_bytes": 116
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 243.83,
+            "stdout_bytes": 116
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/android/android.ts",
+              "packages/playwright-core/src/server/fetch.ts",
+              "packages/playwright-core/src/server/frames.ts",
+              "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 238.88,
+            "stdout_bytes": 286
+          },
+          {
+            "hits": [
+              "packages/isomorphic/codegen/csharp.ts",
+              "packages/isomorphic/codegen/java.ts",
+              "packages/isomorphic/codegen/javascript.ts",
+              "packages/isomorphic/codegen/python.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 237.78,
+            "stdout_bytes": 232
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/injected/src/injectedScript.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 234.26,
+            "stdout_bytes": 3
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/program.ts",
+              "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+              "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 235.87,
+            "stdout_bytes": 249
+          },
+          {
+            "hits": [
+              "utils/test-results-db/download.ts",
+              "utils/test-results-db/update.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 235.89,
+            "stdout_bytes": 134
+          },
+          {
+            "hits": [
+              "packages/playwright/src/matchers/expect.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 241.04,
+            "stdout_bytes": 106
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/program.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 238.8,
+            "stdout_bytes": 120
+          },
+          {
+            "hits": [
+              "packages/playwright/src/runner/tasks.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 240.75,
+            "stdout_bytes": 103
+          },
+          {
+            "hits": [
+              "packages/playwright/src/transform/esmLoader.ts",
+              "packages/playwright/src/transform/esmLoaderSync.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 254.99,
+            "stdout_bytes": 166
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+              "packages/playwright-core/src/server/frames.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 239.04,
+            "stdout_bytes": 176
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/tab.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 239.84,
+            "stdout_bytes": 113
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/common.ts",
+              "packages/playwright-core/src/tools/backend/tabs.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 239.22,
+            "stdout_bytes": 232
+          }
+        ]
+      },
+      "codebase-memory-mcp-fast": {
+        "targets": [
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/backend/response.ts",
+              "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/cli/program.ts",
+              "packages/playwright-core/src/tools/cli-client/cli.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/web/src/components/codeMirrorWrapper.tsx",
+              "packages/web/src/components/errorMessage.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/html-reporter/src/testErrorView.tsx",
+              "packages/trace-viewer/src/ui/consoleTab.tsx"
+            ]
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/android/android.ts",
+              "packages/playwright-core/src/server/fetch.ts",
+              "packages/playwright-core/src/server/frames.ts",
+              "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/isomorphic/codegen/csharp.ts",
+              "packages/isomorphic/codegen/java.ts",
+              "packages/isomorphic/codegen/javascript.ts",
+              "packages/isomorphic/codegen/python.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/injected/src/injectedScript.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/cli-client/program.ts",
+              "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+              "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "utils/test-results-db/download.ts",
+              "utils/test-results-db/update.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright/src/matchers/expect.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/cli-client/program.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright/src/runner/tasks.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright/src/transform/esmLoader.ts",
+              "packages/playwright/src/transform/esmLoaderSync.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+              "packages/playwright-core/src/server/frames.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/backend/tab.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/backend/common.ts",
+              "packages/playwright-core/src/tools/backend/tabs.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          }
+        ],
+        "totals": {
+          "hits": 19,
+          "misses": 13,
+          "unused_import_hits": 0,
+          "unverified": 2
+        }
+      },
+      "codebase-memory-mcp-full": {
+        "targets": [
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/response.ts",
+              "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/cli.ts"
+            ],
+            "misses": [
+              "packages/playwright-core/src/cli/program.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/web/src/components/codeMirrorWrapper.tsx",
+              "packages/web/src/components/errorMessage.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/html-reporter/src/testErrorView.tsx",
+              "packages/trace-viewer/src/ui/consoleTab.tsx"
+            ]
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/android/android.ts",
+              "packages/playwright-core/src/server/fetch.ts",
+              "packages/playwright-core/src/server/frames.ts",
+              "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/isomorphic/codegen/csharp.ts",
+              "packages/isomorphic/codegen/java.ts",
+              "packages/isomorphic/codegen/javascript.ts",
+              "packages/isomorphic/codegen/python.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/injected/src/injectedScript.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/program.ts",
+              "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+              "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "utils/test-results-db/download.ts",
+              "utils/test-results-db/update.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright/src/matchers/expect.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/cli-client/program.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright/src/runner/tasks.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright/src/transform/esmLoader.ts",
+              "packages/playwright/src/transform/esmLoaderSync.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+              "packages/playwright-core/src/server/frames.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/tab.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/tools/backend/common.ts",
+              "packages/playwright-core/src/tools/backend/tabs.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          }
+        ],
+        "totals": {
+          "hits": 31,
+          "misses": 1,
+          "unused_import_hits": 0,
+          "unverified": 2
+        }
+      },
+      "codebase-memory-mcp-fast-cli": {
+        "totals": {
+          "hits": 19,
+          "misses": 13,
+          "unused_import_hits": 0,
+          "unverified": 2,
+          "median_query_ms": 1695.48,
+          "median_stdout_bytes": 212
+        },
+        "targets": [
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/backend/response.ts",
+              "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 420.73,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/cli/program.ts",
+              "packages/playwright-core/src/tools/cli-client/cli.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1690.05,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "packages/web/src/components/codeMirrorWrapper.tsx",
+              "packages/web/src/components/errorMessage.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/html-reporter/src/testErrorView.tsx",
+              "packages/trace-viewer/src/ui/consoleTab.tsx"
+            ],
+            "query_ms": 1690.31,
+            "stdout_bytes": 312
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1706.32,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/trace/traceCli.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1707.85,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/android/android.ts",
+              "packages/playwright-core/src/server/fetch.ts",
+              "packages/playwright-core/src/server/frames.ts",
+              "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1694.64,
+            "stdout_bytes": 336
+          },
+          {
+            "hits": [
+              "packages/isomorphic/codegen/csharp.ts",
+              "packages/isomorphic/codegen/java.ts",
+              "packages/isomorphic/codegen/javascript.ts",
+              "packages/isomorphic/codegen/python.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1701.58,
+            "stdout_bytes": 282
+          },
+          {
+            "hits": [
+              "packages/injected/src/injectedScript.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1692.06,
+            "stdout_bytes": 156
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/cli-client/program.ts",
+              "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+              "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1709.27,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "utils/test-results-db/download.ts",
+              "utils/test-results-db/update.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1694.97,
+            "stdout_bytes": 186
+          },
+          {
+            "hits": [
+              "packages/playwright/src/matchers/expect.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1697.22,
+            "stdout_bytes": 159
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/cli-client/program.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1690.03,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "packages/playwright/src/runner/tasks.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1695.48,
+            "stdout_bytes": 156
+          },
+          {
+            "hits": [
+              "packages/playwright/src/transform/esmLoader.ts",
+              "packages/playwright/src/transform/esmLoaderSync.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1706.95,
+            "stdout_bytes": 218
+          },
+          {
+            "hits": [
+              "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+              "packages/playwright-core/src/server/frames.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1700.71,
+            "stdout_bytes": 228
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/backend/tab.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1697.03,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/playwright-core/src/tools/backend/common.ts",
+              "packages/playwright-core/src/tools/backend/tabs.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1693.33,
+            "stdout_bytes": 212
+          }
+        ]
+      }
+    },
+    "original_commit": "3190f0199405ed336b1b60598e0d419ce9e75e69",
+    "filtered_tree": "afee92d920f7df0dff760cd807d88b371a9900ce"
+  },
+  "zod": {
+    "compiler": "5.9.3",
+    "source_files": 337,
+    "eligible_symbols": 53,
+    "targets": [
+      {
+        "file": "packages/zod/src/v4/core/util.ts",
+        "name": "members",
+        "direct": [],
+        "aliased": [
+          "packages/zod/src/v4/core/core.ts"
+        ],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v4/core/schemas.ts",
+        "name": "handleArrayResult",
+        "direct": [
+          "packages/zod/src/v4/core/compile.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v3/helpers/parseUtil.ts",
+        "name": "makeIssue",
+        "direct": [
+          "packages/zod/src/v3/types.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v4/core/to-json-schema.ts",
+        "name": "createStandardJSONSchemaMethod",
+        "direct": [
+          "packages/zod/src/v4/classic/schemas.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/docs/lib/pages.ts",
+        "name": "contentOf",
+        "direct": [
+          "packages/docs/lib/source.server.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/docs/lib/pages.ts",
+        "name": "frontmatterOf",
+        "direct": [
+          "packages/docs/vite.config.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/bench/memory/snapshot.ts",
+        "name": "diffAllocation",
+        "direct": [
+          "packages/bench/memory/breakdown.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/bench/benchUtil.ts",
+        "name": "randomString",
+        "direct": [
+          "packages/bench/array.ts",
+          "packages/bench/discriminated-union.ts",
+          "packages/bench/jit-union.ts",
+          "packages/bench/lazy-box.ts",
+          "packages/bench/libs.ts",
+          "packages/bench/property-access.ts",
+          "packages/bench/safe.ts",
+          "packages/bench/single-item-union.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/docs/lib/functions-plugin.ts",
+        "name": "serveFunctions",
+        "direct": [
+          "packages/docs/vite.config.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v4/core/util.ts",
+        "name": "clone",
+        "direct": [
+          "packages/zod/src/v4/classic/in-out.ts",
+          "packages/zod/src/v4/core/visit.ts",
+          "packages/zod/src/v4/mini/in-out.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v4/core/compile.ts",
+        "name": "compile",
+        "direct": [
+          "packages/bench/memory/compiled-slope.ts",
+          "packages/zod/src/compile.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/docs/lib/source.server.ts",
+        "name": "readContent",
+        "direct": [
+          "packages/docs/lib/markdown.server.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v4/core/util.ts",
+        "name": "isPlainObject",
+        "direct": [
+          "packages/zod/src/v4/classic/from-json-schema.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v3/helpers/parseUtil.ts",
+        "name": "DIRTY",
+        "direct": [
+          "packages/zod/src/v3/types.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v3/helpers/parseUtil.ts",
+        "name": "addIssueToContext",
+        "direct": [
+          "packages/zod/src/v3/types.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/bench/memory/retainers.ts",
+        "name": "snapshotNow",
+        "direct": [
+          "packages/bench/memory/prop-arrays.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/docs/components/use-copy.ts",
+        "name": "useCopy",
+        "direct": [
+          "packages/docs/components/code-block.tsx",
+          "packages/docs/components/copy-markdown-button.tsx"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v4/core/to-json-schema.ts",
+        "name": "extractDefs",
+        "direct": [
+          "packages/zod/src/v4/core/json-schema-generator.ts",
+          "packages/zod/src/v4/core/json-schema-processors.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      },
+      {
+        "file": "packages/zod/src/v3/helpers/util.ts",
+        "name": "getParsedType",
+        "direct": [
+          "packages/zod/src/v3/types.ts"
+        ],
+        "aliased": [],
+        "unused": []
+      }
+    ],
+    "tools": {
+      "bloodcg": {
+        "totals": {
+          "hits": 31,
+          "misses": 0,
+          "unused_import_hits": 0,
+          "unverified": 1,
+          "median_query_ms": 3.99,
+          "median_stdout_bytes": 527
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/zod/src/v4/core/core.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 10.86,
+            "stdout_bytes": 332
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.9,
+            "stdout_bytes": 521
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.73,
+            "stdout_bytes": 527
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/schemas.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.06,
+            "stdout_bytes": 605
+          },
+          {
+            "hits": [
+              "packages/docs/lib/source.server.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.74,
+            "stdout_bytes": 323
+          },
+          {
+            "hits": [
+              "packages/docs/vite.config.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.2,
+            "stdout_bytes": 339
+          },
+          {
+            "hits": [
+              "packages/bench/memory/breakdown.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.69,
+            "stdout_bytes": 341
+          },
+          {
+            "hits": [
+              "packages/bench/array.ts",
+              "packages/bench/discriminated-union.ts",
+              "packages/bench/jit-union.ts",
+              "packages/bench/lazy-box.ts",
+              "packages/bench/libs.ts",
+              "packages/bench/property-access.ts",
+              "packages/bench/safe.ts",
+              "packages/bench/single-item-union.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.97,
+            "stdout_bytes": 1669
+          },
+          {
+            "hits": [
+              "packages/docs/vite.config.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.27,
+            "stdout_bytes": 339
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/in-out.ts",
+              "packages/zod/src/v4/core/visit.ts",
+              "packages/zod/src/v4/mini/in-out.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.08,
+            "stdout_bytes": 2050
+          },
+          {
+            "hits": [
+              "packages/bench/memory/compiled-slope.ts",
+              "packages/zod/src/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.77,
+            "stdout_bytes": 1312
+          },
+          {
+            "hits": [
+              "packages/docs/lib/markdown.server.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/docs/app/routes/blog-post.tsx"
+            ],
+            "query_ms": 3.55,
+            "stdout_bytes": 439
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/from-json-schema.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.12,
+            "stdout_bytes": 896
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.04,
+            "stdout_bytes": 539
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.64,
+            "stdout_bytes": 1967
+          },
+          {
+            "hits": [
+              "packages/bench/memory/prop-arrays.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.55,
+            "stdout_bytes": 338
+          },
+          {
+            "hits": [
+              "packages/docs/components/code-block.tsx",
+              "packages/docs/components/copy-markdown-button.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.99,
+            "stdout_bytes": 442
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/json-schema-generator.ts",
+              "packages/zod/src/v4/core/json-schema-processors.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 3.77,
+            "stdout_bytes": 628
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 4.21,
+            "stdout_bytes": 731
+          }
+        ]
+      },
+      "codegraph": {
+        "totals": {
+          "hits": 31,
+          "misses": 0,
+          "unused_import_hits": 0,
+          "unverified": 16,
+          "median_query_ms": 131.78,
+          "median_stdout_bytes": 5227
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/zod/src/v4/core/core.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 365.86,
+            "stdout_bytes": 3042
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 124.42,
+            "stdout_bytes": 4631
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 123.26,
+            "stdout_bytes": 5152
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/schemas.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 147.69,
+            "stdout_bytes": 5227
+          },
+          {
+            "hits": [
+              "packages/docs/lib/source.server.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 145.95,
+            "stdout_bytes": 3064
+          },
+          {
+            "hits": [
+              "packages/docs/vite.config.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 147.0,
+            "stdout_bytes": 3056
+          },
+          {
+            "hits": [
+              "packages/bench/memory/breakdown.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 140.78,
+            "stdout_bytes": 3100
+          },
+          {
+            "hits": [
+              "packages/bench/array.ts",
+              "packages/bench/discriminated-union.ts",
+              "packages/bench/jit-union.ts",
+              "packages/bench/lazy-box.ts",
+              "packages/bench/libs.ts",
+              "packages/bench/property-access.ts",
+              "packages/bench/safe.ts",
+              "packages/bench/single-item-union.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 139.71,
+            "stdout_bytes": 28496
+          },
+          {
+            "hits": [
+              "packages/docs/vite.config.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 138.57,
+            "stdout_bytes": 2530
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/in-out.ts",
+              "packages/zod/src/v4/core/visit.ts",
+              "packages/zod/src/v4/mini/in-out.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/classic/schemas.ts",
+              "packages/zod/src/v4/core/compile.ts",
+              "packages/zod/src/v4/mini/schemas.ts"
+            ],
+            "query_ms": 121.23,
+            "stdout_bytes": 25552
+          },
+          {
+            "hits": [
+              "packages/bench/memory/compiled-slope.ts",
+              "packages/zod/src/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/bench/compile-base64-inline-vs-hoist.ts",
+              "packages/bench/compile-codec-direction.ts",
+              "packages/bench/compile-helper-scope.ts",
+              "packages/bench/compile-matrix.ts",
+              "packages/bench/compile-scaling.ts",
+              "packages/bench/compile-vs-arktype.ts",
+              "packages/bench/compile.ts",
+              "packages/bench/moltar-libs.ts",
+              "packages/bench/validate-vs-safeparse.ts",
+              "scripts/compile-fuzz.ts"
+            ],
+            "query_ms": 123.55,
+            "stdout_bytes": 29278
+          },
+          {
+            "hits": [
+              "packages/docs/lib/markdown.server.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/docs/app/routes/blog-post.tsx"
+            ],
+            "query_ms": 116.97,
+            "stdout_bytes": 5178
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/from-json-schema.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/schemas.ts",
+              "packages/zod/src/v4/core/serialize.ts"
+            ],
+            "query_ms": 124.64,
+            "stdout_bytes": 9830
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 122.42,
+            "stdout_bytes": 9819
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 127.14,
+            "stdout_bytes": 50241
+          },
+          {
+            "hits": [
+              "packages/bench/memory/prop-arrays.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 138.47,
+            "stdout_bytes": 3097
+          },
+          {
+            "hits": [
+              "packages/docs/components/code-block.tsx",
+              "packages/docs/components/copy-markdown-button.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 131.78,
+            "stdout_bytes": 5253
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/json-schema-generator.ts",
+              "packages/zod/src/v4/core/json-schema-processors.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 141.97,
+            "stdout_bytes": 7978
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 129.98,
+            "stdout_bytes": 9609
+          }
+        ]
+      },
+      "gitnexus": {
+        "totals": {
+          "hits": 30,
+          "misses": 1,
+          "unused_import_hits": 0,
+          "unverified": 8,
+          "median_query_ms": 268.8,
+          "median_stdout_bytes": 138
+        },
+        "targets": [
+          {
+            "hits": [
+              "packages/zod/src/v4/core/core.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 800.22,
+            "stdout_bytes": 96
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 261.72,
+            "stdout_bytes": 140
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 263.09,
+            "stdout_bytes": 138
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/schemas.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 270.76,
+            "stdout_bytes": 150
+          },
+          {
+            "hits": [
+              "packages/docs/lib/source.server.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 313.71,
+            "stdout_bytes": 98
+          },
+          {
+            "hits": [
+              "packages/docs/vite.config.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 277.95,
+            "stdout_bytes": 92
+          },
+          {
+            "hits": [
+              "packages/bench/memory/breakdown.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 268.8,
+            "stdout_bytes": 98
+          },
+          {
+            "hits": [
+              "packages/bench/array.ts",
+              "packages/bench/discriminated-union.ts",
+              "packages/bench/jit-union.ts",
+              "packages/bench/lazy-box.ts",
+              "packages/bench/libs.ts",
+              "packages/bench/property-access.ts",
+              "packages/bench/safe.ts",
+              "packages/bench/single-item-union.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 268.99,
+            "stdout_bytes": 331
+          },
+          {
+            "hits": [
+              "packages/docs/vite.config.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 283.77,
+            "stdout_bytes": 92
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/in-out.ts",
+              "packages/zod/src/v4/core/visit.ts",
+              "packages/zod/src/v4/mini/in-out.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/compile.ts",
+              "packages/zod/src/v4/mini/schemas.ts"
+            ],
+            "query_ms": 258.06,
+            "stdout_bytes": 300
+          },
+          {
+            "hits": [
+              "packages/bench/memory/compiled-slope.ts",
+              "packages/zod/src/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/bench/compile-matrix.ts",
+              "packages/bench/validate-vs-safeparse.ts",
+              "scripts/compile-fuzz.ts"
+            ],
+            "query_ms": 263.51,
+            "stdout_bytes": 248
+          },
+          {
+            "hits": [
+              "packages/docs/lib/markdown.server.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/docs/app/routes/blog-post.tsx"
+            ],
+            "query_ms": 262.89,
+            "stdout_bytes": 144
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/from-json-schema.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/schemas.ts",
+              "packages/zod/src/v4/core/serialize.ts"
+            ],
+            "query_ms": 248.04,
+            "stdout_bytes": 233
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 247.16,
+            "stdout_bytes": 3
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 300.34,
+            "stdout_bytes": 92
+          },
+          {
+            "hits": [
+              "packages/bench/memory/prop-arrays.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 278.34,
+            "stdout_bytes": 100
+          },
+          {
+            "hits": [
+              "packages/docs/components/code-block.tsx",
+              "packages/docs/components/copy-markdown-button.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 350.28,
+            "stdout_bytes": 158
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/json-schema-generator.ts",
+              "packages/zod/src/v4/core/json-schema-processors.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 262.74,
+            "stdout_bytes": 217
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 253.53,
+            "stdout_bytes": 92
+          }
+        ]
+      },
+      "codebase-memory-mcp-fast": {
+        "targets": [
+          {
+            "hits": [],
+            "misses": [
+              "packages/zod/src/v4/core/core.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/schemas.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/lib/source.server.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/vite.config.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/bench/memory/breakdown.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/bench/array.ts",
+              "packages/bench/discriminated-union.ts",
+              "packages/bench/jit-union.ts",
+              "packages/bench/lazy-box.ts",
+              "packages/bench/libs.ts",
+              "packages/bench/property-access.ts",
+              "packages/bench/safe.ts",
+              "packages/bench/single-item-union.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/vite.config.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/in-out.ts",
+              "packages/zod/src/v4/core/visit.ts",
+              "packages/zod/src/v4/mini/in-out.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/compile.ts",
+              "packages/zod/src/v4/mini/schemas.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/bench/memory/compiled-slope.ts",
+              "packages/zod/src/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/bench/compile-matrix.ts",
+              "packages/bench/validate-vs-safeparse.ts"
+            ]
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/lib/markdown.server.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/from-json-schema.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/schemas.ts",
+              "packages/zod/src/v4/core/serialize.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/bench/memory/prop-arrays.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/components/code-block.tsx",
+              "packages/docs/components/copy-markdown-button.tsx"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/json-schema-generator.ts",
+              "packages/zod/src/v4/core/json-schema-processors.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          }
+        ],
+        "totals": {
+          "hits": 24,
+          "misses": 7,
+          "unused_import_hits": 0,
+          "unverified": 6
+        }
+      },
+      "codebase-memory-mcp-full": {
+        "targets": [
+          {
+            "hits": [],
+            "misses": [
+              "packages/zod/src/v4/core/core.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/schemas.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/docs/lib/source.server.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/docs/vite.config.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/bench/memory/breakdown.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/bench/array.ts",
+              "packages/bench/discriminated-union.ts",
+              "packages/bench/jit-union.ts",
+              "packages/bench/lazy-box.ts",
+              "packages/bench/libs.ts",
+              "packages/bench/property-access.ts",
+              "packages/bench/safe.ts",
+              "packages/bench/single-item-union.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/docs/vite.config.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/in-out.ts",
+              "packages/zod/src/v4/core/visit.ts",
+              "packages/zod/src/v4/mini/in-out.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/compile.ts",
+              "packages/zod/src/v4/mini/schemas.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/bench/memory/compiled-slope.ts",
+              "packages/zod/src/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/bench/compile-matrix.ts",
+              "packages/bench/validate-vs-safeparse.ts",
+              "scripts/compile-fuzz.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/docs/lib/markdown.server.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/docs/app/routes/blog-post.tsx"
+            ]
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/from-json-schema.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/schemas.ts",
+              "packages/zod/src/v4/core/serialize.ts"
+            ]
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/bench/memory/prop-arrays.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/docs/components/code-block.tsx",
+              "packages/docs/components/copy-markdown-button.tsx"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/json-schema-generator.ts",
+              "packages/zod/src/v4/core/json-schema-processors.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": []
+          }
+        ],
+        "totals": {
+          "hits": 30,
+          "misses": 1,
+          "unused_import_hits": 0,
+          "unverified": 8
+        }
+      },
+      "codebase-memory-mcp-fast-cli": {
+        "totals": {
+          "hits": 24,
+          "misses": 7,
+          "unused_import_hits": 0,
+          "unverified": 6,
+          "median_query_ms": 1700.08,
+          "median_stdout_bytes": 212
+        },
+        "targets": [
+          {
+            "hits": [],
+            "misses": [
+              "packages/zod/src/v4/core/core.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 421.73,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1953.91,
+            "stdout_bytes": 192
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1700.77,
+            "stdout_bytes": 190
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/schemas.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1695.24,
+            "stdout_bytes": 202
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/lib/source.server.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1689.99,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/vite.config.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1694.61,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "packages/bench/memory/breakdown.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1446.84,
+            "stdout_bytes": 151
+          },
+          {
+            "hits": [
+              "packages/bench/array.ts",
+              "packages/bench/discriminated-union.ts",
+              "packages/bench/jit-union.ts",
+              "packages/bench/lazy-box.ts",
+              "packages/bench/libs.ts",
+              "packages/bench/property-access.ts",
+              "packages/bench/safe.ts",
+              "packages/bench/single-item-union.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1706.24,
+            "stdout_bytes": 377
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/vite.config.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1701.87,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/in-out.ts",
+              "packages/zod/src/v4/core/visit.ts",
+              "packages/zod/src/v4/mini/in-out.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/compile.ts",
+              "packages/zod/src/v4/mini/schemas.ts"
+            ],
+            "query_ms": 1700.08,
+            "stdout_bytes": 348
+          },
+          {
+            "hits": [
+              "packages/bench/memory/compiled-slope.ts",
+              "packages/zod/src/compile.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/bench/compile-matrix.ts",
+              "packages/bench/validate-vs-safeparse.ts"
+            ],
+            "query_ms": 1696.23,
+            "stdout_bytes": 269
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/lib/markdown.server.ts"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1725.38,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/classic/from-json-schema.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [
+              "packages/zod/src/v4/core/schemas.ts",
+              "packages/zod/src/v4/core/serialize.ts"
+            ],
+            "query_ms": 1697.43,
+            "stdout_bytes": 283
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1693.37,
+            "stdout_bytes": 145
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1710.38,
+            "stdout_bytes": 145
+          },
+          {
+            "hits": [
+              "packages/bench/memory/prop-arrays.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1730.76,
+            "stdout_bytes": 153
+          },
+          {
+            "hits": [],
+            "misses": [
+              "packages/docs/components/code-block.tsx",
+              "packages/docs/components/copy-markdown-button.tsx"
+            ],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1702.95,
+            "stdout_bytes": 212
+          },
+          {
+            "hits": [
+              "packages/zod/src/v4/core/json-schema-generator.ts",
+              "packages/zod/src/v4/core/json-schema-processors.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 1722.35,
+            "stdout_bytes": 268
+          },
+          {
+            "hits": [
+              "packages/zod/src/v3/types.ts"
+            ],
+            "misses": [],
+            "unused_import_hits": [],
+            "unverified": [],
+            "query_ms": 710.81,
+            "stdout_bytes": 145
+          }
+        ]
+      }
+    },
+    "original_commit": "5a99d217c8632356dc8eebb9ba9cfc2259fcc936",
+    "filtered_tree": "29bfd6841cf4e6bfb52614afed3b3bb2e90001e3"
+  }
+}

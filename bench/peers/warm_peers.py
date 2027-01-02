@@ -47,6 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('indexes', 'scores', 'output', 'bloodcg', 'codegraph', 'gitnexus'):
         parser.add_argument(name, type=lambda path: Path(path).absolute())
+    parser.add_argument('--trial', type=int, default=2)
     args = parser.parse_args()
     commands = {
         'bloodcg': [args.bloodcg, 'mcp'],
@@ -59,7 +60,7 @@ def main():
         output[corpus] = {}
         for tool, command in commands.items():
             print(corpus, tool, flush=True)
-            state = args.indexes / corpus / tool / '2'
+            state = args.indexes / corpus / tool / str(args.trial)
             repo = state / 'repo'
             env = dict(os.environ, DO_NOT_TRACK='1', CODEGRAPH_NO_UPDATE_CHECK='1',
                        CODEGRAPH_NO_DAEMON='1', CODEGRAPH_MCP_TOOLS='callers',

@@ -1,0 +1,124 @@
+{
+  "totals": {
+    "excalidraw": {
+      "targets": 594,
+      "hits": 1448,
+      "misses": 0,
+      "unused_import_hits": 0,
+      "unverified": 829,
+      "median_query_ms": 3.18,
+      "median_stdout_bytes": 512.0
+    },
+    "playwright": {
+      "targets": 498,
+      "hits": 860,
+      "misses": 6,
+      "unused_import_hits": 0,
+      "unverified": 251,
+      "median_query_ms": 3.2,
+      "median_stdout_bytes": 502.5
+    },
+    "zod": {
+      "targets": 53,
+      "hits": 159,
+      "misses": 0,
+      "unused_import_hits": 0,
+      "unverified": 1,
+      "median_query_ms": 3.75,
+      "median_stdout_bytes": 539
+    }
+  },
+  "missed_pairs": {
+    "excalidraw": [],
+    "playwright": [
+      {
+        "target_file": "packages/playwright-core/src/server/bidi/third_party/bidiKeyboard.ts",
+        "name": "getBidiKeyValue",
+        "missing_caller_files": [
+          "packages/playwright-core/src/server/bidi/bidiInput.ts"
+        ]
+      },
+      {
+        "target_file": "packages/playwright-core/src/server/bidi/third_party/firefoxPrefs.ts",
+        "name": "createProfile",
+        "missing_caller_files": [
+          "packages/playwright-core/src/server/bidi/bidiFirefox.ts"
+        ]
+      },
+      {
+        "target_file": "packages/trace-viewer/src/third_party/devtools.ts",
+        "name": "generateCurlCommand",
+        "missing_caller_files": [
+          "packages/trace-viewer/src/ui/networkResourceDetails.tsx"
+        ]
+      },
+      {
+        "target_file": "packages/trace-viewer/src/third_party/devtools.ts",
+        "name": "generateFetchCall",
+        "missing_caller_files": [
+          "packages/trace-viewer/src/ui/networkResourceDetails.tsx"
+        ]
+      },
+      {
+        "target_file": "utils/build/viteIstanbul.ts",
+        "name": "istanbul",
+        "missing_caller_files": [
+          "packages/html-reporter/vite.config.ts",
+          "packages/trace-viewer/vite.config.ts"
+        ]
+      }
+    ],
+    "zod": []
+  },
+  "playwright_filter_ablation": {
+    "source_change": "Removed only the /build/ and /third_party/ branches from is_excluded.",
+    "production_indexed_files": 817,
+    "experimental_indexed_files": 834,
+    "experimental_totals": {
+      "hits": 866,
+      "misses": 0,
+      "unused_import_hits": 0,
+      "unverified": 251,
+      "median_query_ms": 3.26,
+      "median_stdout_bytes": 502.5
+    },
+    "recovered_pairs": [
+      {
+        "target_file": "packages/playwright-core/src/server/bidi/third_party/bidiKeyboard.ts",
+        "name": "getBidiKeyValue",
+        "missing_caller_files": [
+          "packages/playwright-core/src/server/bidi/bidiInput.ts"
+        ]
+      },
+      {
+        "target_file": "packages/playwright-core/src/server/bidi/third_party/firefoxPrefs.ts",
+        "name": "createProfile",
+        "missing_caller_files": [
+          "packages/playwright-core/src/server/bidi/bidiFirefox.ts"
+        ]
+      },
+      {
+        "target_file": "packages/trace-viewer/src/third_party/devtools.ts",
+        "name": "generateCurlCommand",
+        "missing_caller_files": [
+          "packages/trace-viewer/src/ui/networkResourceDetails.tsx"
+        ]
+      },
+      {
+        "target_file": "packages/trace-viewer/src/third_party/devtools.ts",
+        "name": "generateFetchCall",
+        "missing_caller_files": [
+          "packages/trace-viewer/src/ui/networkResourceDetails.tsx"
+        ]
+      },
+      {
+        "target_file": "utils/build/viteIstanbul.ts",
+        "name": "istanbul",
+        "missing_caller_files": [
+          "packages/html-reporter/vite.config.ts",
+          "packages/trace-viewer/vite.config.ts"
+        ]
+      }
+    ]
+  }
+}

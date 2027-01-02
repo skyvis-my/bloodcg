@@ -22,7 +22,7 @@
     <header class="report-intro">
       <h1>Four code graphs on real repositories</h1>
       <p>Earlier CLI comparison of BloodCG, Codebase Memory MCP, CodeGraph, and GitNexus on pinned Excalidraw, Playwright, and Zod checkouts.</p>
-      <p><a href="./#benchmarks">Latest results with full mode, CPU, and warm MCP queries</a></p>
+      <p><a href="./#benchmarks">Latest results with test-free re-indexing, full mode, CPU, and warm MCP queries</a></p>
     </header>
     <section class="bench" id="accuracy">
       <h2>Caller accuracy and query cost</h2>
@@ -32,7 +32,7 @@
           <caption>Excalidraw · 814 TypeScript files in oracle</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Caller pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Median query (ms)</th><th scope="col">Median stdout (bytes)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>120 / 129</td><td>90.0%</td><td>0 / 3</td><td>34</td><td>3.05</td><td>660</td></tr>
+            <tr><th scope="row">BloodCG</th><td>129 / 129</td><td>100.0%</td><td>0 / 3</td><td>34</td><td>3.90</td><td>660</td></tr>
             <tr><th scope="row">Codebase Memory MCP</th><td>32 / 129</td><td>65.5%</td><td>0 / 3</td><td>27</td><td>1,686.16</td><td>204</td></tr>
             <tr><th scope="row">CodeGraph</th><td>129 / 129</td><td>100.0%</td><td>0 / 3</td><td>64</td><td>113.95</td><td>9,748</td></tr>
             <tr><th scope="row">GitNexus</th><td>36 / 129</td><td>76.2%</td><td>0 / 3</td><td>55</td><td>231.03</td><td>168</td></tr>
@@ -44,7 +44,7 @@
           <caption>Playwright · 1,387 TypeScript files in oracle</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Caller pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Median query (ms)</th><th scope="col">Median stdout (bytes)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>31 / 37</td><td>80.0%</td><td>None sampled</td><td>2</td><td>4.53</td><td>516</td></tr>
+            <tr><th scope="row">BloodCG</th><td>37 / 37</td><td>100.0%</td><td>None sampled</td><td>2</td><td>3.99</td><td>516</td></tr>
             <tr><th scope="row">Codebase Memory MCP</th><td>19 / 37</td><td>45.0%</td><td>None sampled</td><td>2</td><td>1,686.91</td><td>212</td></tr>
             <tr><th scope="row">CodeGraph</th><td>37 / 37</td><td>100.0%</td><td>None sampled</td><td>3</td><td>121.25</td><td>5,480</td></tr>
             <tr><th scope="row">GitNexus</th><td>36 / 37</td><td>95.0%</td><td>None sampled</td><td>2</td><td>234.59</td><td>158</td></tr>
@@ -56,7 +56,7 @@
           <caption>Zod · 544 TypeScript files in oracle</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Caller pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Median query (ms)</th><th scope="col">Median stdout (bytes)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>19 / 37</td><td>75.0%</td><td>None sampled</td><td>1</td><td>3.08</td><td>533</td></tr>
+            <tr><th scope="row">BloodCG</th><td>37 / 37</td><td>100.0%</td><td>None sampled</td><td>1</td><td>3.33</td><td>533</td></tr>
             <tr><th scope="row">Codebase Memory MCP</th><td>24 / 37</td><td>62.0%</td><td>None sampled</td><td>6</td><td>1,686.24</td><td>212</td></tr>
             <tr><th scope="row">CodeGraph</th><td>37 / 37</td><td>100.0%</td><td>None sampled</td><td>93</td><td>107.03</td><td>5,240</td></tr>
             <tr><th scope="row">GitNexus</th><td>36 / 37</td><td>95.0%</td><td>None sampled</td><td>69</td><td>221.39</td><td>139</td></tr>

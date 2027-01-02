@@ -59,7 +59,7 @@ Queries use `.bloodcg/index.bin` by default. Run `bloodcg mcp` from the indexed 
 
 BloodCG had a **12.00× median cold-build speedup** across 27 matched repositories in the SpannerCG comparison. For CLI installation and first-query prerequisites, see the [first-run setup benchmark](bench/install.md).
 
-BloodCG built its index in **6.62 ms** versus **246.50 ms** for CodeGraph 1.6.0 on a 100-file JavaScript fixture. Both found all 192 expected caller pairs with zero extras. See the [real repository benchmarks, including both Codebase Memory MCP modes and warm queries](https://skyvis-my.github.io/bloodcg/#benchmarks), the [full benchmark report and alternatives](https://skyvis-my.github.io/bloodcg/benchmark-report.html), the [peer methodology](bench/peers/README.md), [interactive query benchmarks](https://skyvis-my.github.io/bloodcg/results.html), and [SpannerCG comparison](https://skyvis-my.github.io/bloodcg/benchmarks/).
+BloodCG built its index in **6.62 ms** versus **246.50 ms** for CodeGraph 1.6.0 on a 100-file JavaScript fixture. Both found all 192 expected caller pairs with zero extras. See the [real repository benchmarks, including test-free re-indexing, both Codebase Memory MCP modes, and warm queries](https://skyvis-my.github.io/bloodcg/#benchmarks), the [full benchmark report and alternatives](https://skyvis-my.github.io/bloodcg/benchmark-report.html), the [peer methodology](bench/peers/README.md), [interactive query benchmarks](https://skyvis-my.github.io/bloodcg/results.html), and [SpannerCG comparison](https://skyvis-my.github.io/bloodcg/benchmarks/).
 
 ## Updating an index
 

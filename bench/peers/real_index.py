@@ -71,6 +71,7 @@ def main():
     for name in ('work', 'bloodcg', 'codegraph', 'gitnexus', 'cbm'):
         parser.add_argument(name, type=lambda path: Path(path).absolute())
     parser.add_argument('checkouts', nargs='+', type=lambda path: Path(path).absolute())
+    parser.add_argument('--trials', type=int, choices=(1, 3), default=3)
     args = parser.parse_args()
     args.work.mkdir()
     tools = {
@@ -89,7 +90,7 @@ def main():
             ['git', '-C', checkout, 'rev-parse', 'HEAD'], text=True,
         ).strip()
         runs = {name: [] for name in tools}
-        for trial in range(3):
+        for trial in range(args.trials):
             order = list(tools)
             random.Random(trial).shuffle(order)
             for name in order:

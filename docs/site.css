@@ -159,3 +159,4 @@ a:active { text-decoration-thickness: 2px; }
 .bench details table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bench details meter { display: block; min-width: 3rem; }
 .bench #mode-comparison { margin-top: 1.75rem; }
+.bench :is(#without-tests, #caller-misses) { margin-top: 1.75rem; }

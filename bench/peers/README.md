@@ -148,3 +148,41 @@ Each Codebase Memory MCP mode builds three times per repository in distinct cach
 For warm lookups, each tool receives an untimed pass followed by three measured passes of the same 20 symbols. BloodCG follows result cursors within the timed lookup. The response byte count includes JSON-RPC framing apart from the newline. These are persistent transport measurements, separate from the prior one-shot CLI times.
 
 [Codebase Memory MCP mode trials](https://skyvis-my.github.io/bloodcg/cbm-mode-results.json) · [Peer MCP trials](https://skyvis-my.github.io/bloodcg/warm-mcp-results.json)
+
+## Re-index without test files
+
+This comparison removes tracked files matching the study's test/spec directory and filename pattern before any indexer sees the checkout. It recomputes the compiler oracle and keeps the surviving targets from the original sample. This cohort retains the same 96 non-test caller-file pairs as the earlier oracle. It differs from excluding test paths after querying a graph built from the full checkout.
+
+With the same binaries, checkouts, and variables as the real-repository study:
+
+```sh
+python3 bench/peers/without_tests.py "$work/no-tests" \
+  "$checkouts/excalidraw" "$checkouts/playwright" "$checkouts/zod"
+python3 bench/peers/real_index.py --trials 1 "$work/clean-index" "$work/bloodcg" \
+  "$work/node_modules/.bin/codegraph" "$work/node_modules/.bin/gitnexus" \
+  "$work/codebase-memory-mcp" "$work/no-tests/excalidraw" "$work/no-tests/playwright" "$work/no-tests/zod"
+for repo in excalidraw playwright zod; do
+  NODE_PATH="$work/node_modules" node bench/peers/caller_oracle.cjs \
+    "$work/no-tests/$repo" > "$work/$repo-oracle.json"
+done
+python3 bench/peers/score_callers.py --trial 0 --targets docs/real-caller-score.json \
+  "$work/clean-index" "$work" "$work/bloodcg" "$work/node_modules/.bin/codegraph" \
+  "$work/node_modules/.bin/gitnexus" "$work/codebase-memory-mcp" excalidraw playwright zod
+python3 bench/peers/warm_graph.py --trials 1 "$work/clean-cbm" "$work/codebase-memory-mcp" \
+  "$work/clean-index/caller-score.json" "$work/no-tests/excalidraw" \
+  "$work/no-tests/playwright" "$work/no-tests/zod"
+python3 bench/peers/warm_peers.py --trial 0 "$work/clean-index" \
+  "$work/clean-index/caller-score.json" "$work/no-test-warm.json" "$work/bloodcg" \
+  "$work/node_modules/@colbymchenry/codegraph-darwin-arm64/bin/codegraph" \
+  "$work/node_modules/.bin/gitnexus"
+python3 bench/peers/score_callers.py --trial 0 --all-targets --only-bloodcg \
+  --output "$work/bloodcg-audit.json" "$work/clean-index" "$work" "$work/bloodcg" \
+  "$work/node_modules/.bin/codegraph" "$work/node_modules/.bin/gitnexus" \
+  "$work/codebase-memory-mcp" excalidraw playwright zod
+```
+
+The no-test index resource data uses a single fresh build per tool and repository. The Codebase Memory MCP persistent-session runner records its fast and full modes separately. The broader BloodCG-only audit scores every eligible target name on the filtered checkouts. Its caller-file counts do not measure individual call sites, dynamic dispatch, or overall precision.
+
+The corrected scorer matches a BloodCG row's explicit destination for multi-definition queries and uses the response focus for single-definition queries. The old scorer dropped pages without a focus, which made same-name declarations and overloads appear to miss callers. Run `python3 -m unittest discover -s bench/peers -p test_score_callers.py` for regression coverage of both response shapes.
+
+To reproduce the Playwright cause check, build a scratch copy of BloodCG with only the two exclusion branches for `/build/` and `/third_party/` removed from `is_excluded`. Index the same filtered Playwright tree with that scratch binary and rerun the BloodCG-only audit on that index. The production rules and released binary are unchanged.
