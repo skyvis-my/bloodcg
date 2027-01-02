@@ -1,0 +1,286 @@
+{
+  "target": 100,
+  "paired": 27,
+  "median_speedup": 11.99945673506306,
+  "best": {
+    "rank": 22,
+    "repository": "pingdotgg/t3code",
+    "commit": "70f738f6faaecdb6c99dad3bed944f08fbf0e8d0",
+    "bloodcg_cold_s": 4.673059,
+    "spannercg_cold_s": 402.642,
+    "spannercg_run": "retry",
+    "speedup": 86.16240454058037
+  },
+  "rows": [
+    {
+      "rank": 1,
+      "repository": "morluto/rea",
+      "commit": "ec47190da03da0f7022cb23c2f8bcf3c95c120a9",
+      "bloodcg_cold_s": 3.902314,
+      "spannercg_cold_s": 42.332,
+      "spannercg_run": "retry",
+      "speedup": 10.847922540318386
+    },
+    {
+      "rank": 2,
+      "repository": "freeCodeCamp/freeCodeCamp",
+      "commit": "08edc915ecdfca7dd56694a56c8800095f8b7b61",
+      "bloodcg_cold_s": 0.283721,
+      "spannercg_cold_s": 3.176926,
+      "spannercg_run": "original",
+      "speedup": 11.197359377698513
+    },
+    {
+      "rank": 3,
+      "repository": "openclaw/openclaw",
+      "commit": "27ac1154191105c6cdcc5600bc1cdbfc9f2dd008",
+      "bloodcg_cold_s": null,
+      "spannercg_cold_s": null,
+      "spannercg_run": null,
+      "speedup": null
+    },
+    {
+      "rank": 4,
+      "repository": "nilbuild/developer-roadmap",
+      "commit": "07c5e6b16b73ba4120971fdfe9be0a90eb642b26",
+      "bloodcg_cold_s": 0.030131,
+      "spannercg_cold_s": 0.566234,
+      "spannercg_run": "original",
+      "speedup": 18.792406491653114
+    },
+    {
+      "rank": 5,
+      "repository": "deepseek-ai/deepseek-harness",
+      "commit": "361c7c02f1cdfd9afb63042cbbdf7f909d127754",
+      "bloodcg_cold_s": 6.919943,
+      "spannercg_cold_s": 76.45,
+      "spannercg_run": "retry",
+      "speedup": 11.047778861762302
+    },
+    {
+      "rank": 6,
+      "repository": "stablyai/orca",
+      "commit": "db1e1ceb4954d45d0c5aaf29b31e43e5562c0f96",
+      "bloodcg_cold_s": null,
+      "spannercg_cold_s": null,
+      "spannercg_run": null,
+      "speedup": null
+    },
+    {
+      "rank": 7,
+      "repository": "firecrawl/firecrawl",
+      "commit": "0597caabf5f14b254dbda78fa0e089fc93a4ff12",
+      "bloodcg_cold_s": 0.230721,
+      "spannercg_cold_s": 5.543624,
+      "spannercg_run": "original",
+      "speedup": 24.02739239167653
+    },
+    {
+      "rank": 8,
+      "repository": "n8n-io/n8n",
+      "commit": "ade13be03ae00ef828c1ed346e982c5fd3c46d03",
+      "bloodcg_cold_s": 9.002836,
+      "spannercg_cold_s": 166.466,
+      "spannercg_run": "retry",
+      "speedup": 18.490395693090488
+    },
+    {
+      "rank": 9,
+      "repository": "vuejs/vue",
+      "commit": "9e88707940088cb1f4cd7dd210c9168a50dc347c",
+      "bloodcg_cold_s": 0.092224,
+      "spannercg_cold_s": 1.383928,
+      "spannercg_run": "original",
+      "speedup": 15.00615891741846
+    },
+    {
+      "rank": 10,
+      "repository": "microsoft/vscode",
+      "commit": "3d82c900b387d9694f7bdc6ebda7218fb334b910",
+      "bloodcg_cold_s": 11.643497,
+      "spannercg_cold_s": 136.182,
+      "spannercg_run": "retry",
+      "speedup": 11.695970720823821
+    },
+    {
+      "rank": 11,
+      "repository": "anthropics/claude-code",
+      "commit": "8a3c0bd8c61c26db9de3758cfb96ac4aafe44cbe",
+      "bloodcg_cold_s": 0.297275,
+      "spannercg_cold_s": 2.568154,
+      "spannercg_run": "original",
+      "speedup": 8.638984105626102
+    },
+    {
+      "rank": 12,
+      "repository": "iptv-org/iptv",
+      "commit": "0165fd3b111bdf8bac475d7aa62f1baf7c1c8df1",
+      "bloodcg_cold_s": 0.021849,
+      "spannercg_cold_s": 0.739625,
+      "spannercg_run": "original",
+      "speedup": 33.851663691702136
+    },
+    {
+      "rank": 13,
+      "repository": "garrytan/gstack",
+      "commit": "86ed164639990e6edc080b81c744b72d088ac23b",
+      "bloodcg_cold_s": 1.901667,
+      "spannercg_cold_s": 25.374024,
+      "spannercg_run": "original",
+      "speedup": 13.343042709370252
+    },
+    {
+      "rank": 14,
+      "repository": "yangshun/tech-interview-handbook",
+      "commit": "0953923063c93c879dfc47fc1dabdb701dee00a9",
+      "bloodcg_cold_s": 0.063891,
+      "spannercg_cold_s": 0.83278,
+      "spannercg_run": "original",
+      "speedup": 13.034386689831118
+    },
+    {
+      "rank": 15,
+      "repository": "excalidraw/excalidraw",
+      "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+      "bloodcg_cold_s": 0.351578,
+      "spannercg_cold_s": 4.218745,
+      "spannercg_run": "original",
+      "speedup": 11.99945673506306
+    },
+    {
+      "rank": 16,
+      "repository": "shadcn-ui/ui",
+      "commit": "9e3d25c63d68a5ea920675164d574a1a7b495029",
+      "bloodcg_cold_s": 0.834011,
+      "spannercg_cold_s": 5.431953,
+      "spannercg_run": "original",
+      "speedup": 6.513047190025072
+    },
+    {
+      "rank": 17,
+      "repository": "earendil-works/pi",
+      "commit": "fb582c9f461a7b5711aff99d59de29aff4d0be96",
+      "bloodcg_cold_s": 2.899682,
+      "spannercg_cold_s": 34.525597,
+      "spannercg_run": "original",
+      "speedup": 11.906683905338586
+    },
+    {
+      "rank": 18,
+      "repository": "TauricResearch/TradingAgents",
+      "commit": "d25ed9596a620534371509bad36966af32d732e0",
+      "bloodcg_cold_s": 0.12885,
+      "spannercg_cold_s": 2.693943,
+      "spannercg_run": "original",
+      "speedup": 20.90759022118743
+    },
+    {
+      "rank": 19,
+      "repository": "paperclipai/paperclip",
+      "commit": "c676fcb9c835f88a50d088588f4a3a5a3a264065",
+      "bloodcg_cold_s": 10.099123,
+      "spannercg_cold_s": 108.312,
+      "spannercg_run": "retry",
+      "speedup": 10.724891656433929
+    },
+    {
+      "rank": 20,
+      "repository": "immich-app/immich",
+      "commit": "9fb8ce76f51f86d7d84e876dc7628e8fc3f00278",
+      "bloodcg_cold_s": 0.37264,
+      "spannercg_cold_s": 9.848181,
+      "spannercg_run": "original",
+      "speedup": 26.428137075998283
+    },
+    {
+      "rank": 21,
+      "repository": "thedotmack/claude-mem",
+      "commit": "e5e81e356bc9fba99fa844c8318ecba01bd3e79e",
+      "bloodcg_cold_s": 3.788448,
+      "spannercg_cold_s": 39.259947,
+      "spannercg_run": "original",
+      "speedup": 10.363068728935964
+    },
+    {
+      "rank": 22,
+      "repository": "pingdotgg/t3code",
+      "commit": "70f738f6faaecdb6c99dad3bed944f08fbf0e8d0",
+      "bloodcg_cold_s": 4.673059,
+      "spannercg_cold_s": 402.642,
+      "spannercg_run": "retry",
+      "speedup": 86.16240454058037
+    },
+    {
+      "rank": 23,
+      "repository": "heygen-com/hyperframes",
+      "commit": "48dc4e1fa7b338ae20a74708ba7145df155dfb8a",
+      "bloodcg_cold_s": 15.829043,
+      "spannercg_cold_s": 42.550948,
+      "spannercg_run": "original",
+      "speedup": 2.688156700313468
+    },
+    {
+      "rank": 24,
+      "repository": "supabase/supabase",
+      "commit": "eebd1f8a849a7c3f8a40cc25d9096982f5e527ed",
+      "bloodcg_cold_s": null,
+      "spannercg_cold_s": null,
+      "spannercg_run": null,
+      "speedup": null
+    },
+    {
+      "rank": 25,
+      "repository": "nexu-io/open-design",
+      "commit": "f7894f75dc31e4600f70f4becfbf7a6ce4147381",
+      "bloodcg_cold_s": 2.714852,
+      "spannercg_cold_s": 233.729,
+      "spannercg_run": "retry",
+      "speedup": 86.09272254988485
+    },
+    {
+      "rank": 26,
+      "repository": "google-gemini/gemini-cli",
+      "commit": "4b0312ccb8e66991d2d927894b1baf2eaf4c3268",
+      "bloodcg_cold_s": 0.883344,
+      "spannercg_cold_s": 8.290457,
+      "spannercg_run": "original",
+      "speedup": 9.385309686826423
+    },
+    {
+      "rank": 27,
+      "repository": "microsoft/playwright",
+      "commit": "c2957ff364cff93d01c107fa2834c6c6753ec235",
+      "bloodcg_cold_s": 0.832317,
+      "spannercg_cold_s": 9.672657,
+      "spannercg_run": "original",
+      "speedup": 11.621361812866972
+    },
+    {
+      "rank": 28,
+      "repository": "angular/angular",
+      "commit": "cc84d0dcd204001988a4ff0214d71c4066f46199",
+      "bloodcg_cold_s": 1.684935,
+      "spannercg_cold_s": 24.735402,
+      "spannercg_run": "original",
+      "speedup": 14.680330101754667
+    },
+    {
+      "rank": 29,
+      "repository": "OpenCut-app/editor",
+      "commit": "e668010778568641babef2cc40be4703ae6916d6",
+      "bloodcg_cold_s": 0.02034,
+      "spannercg_cold_s": 0.634025,
+      "spannercg_run": "original",
+      "speedup": 31.171337266470008
+    },
+    {
+      "rank": 30,
+      "repository": "ant-design/ant-design",
+      "commit": "4274724728557e219a3625a26d2218fe929c6679",
+      "bloodcg_cold_s": 0.456042,
+      "spannercg_cold_s": 3.926726,
+      "spannercg_run": "original",
+      "speedup": 8.610448160476448
+    }
+  ]
+}
