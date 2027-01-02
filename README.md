@@ -18,13 +18,13 @@ The installer verifies the download and puts `bloodcg` in `~/.local/bin`. If tha
 
 ### Install the Codex skill
 
-Install the skill once for your user account to make `$bloodcg` available across repositories.
+With Node.js 22.20 or later, use the [Vercel Skills CLI](https://github.com/vercel-labs/skills) to install `$bloodcg` once for your user account.
 
 ```sh
-mkdir -p "$HOME/.agents/skills/bloodcg" &&
-curl -fsSL https://raw.githubusercontent.com/skyvis-my/bloodcg/main/skills/bloodcg/SKILL.md \
-  -o "$HOME/.agents/skills/bloodcg/SKILL.md"
+npx -y skills add skyvis-my/bloodcg --skill bloodcg -g -a codex -y
 ```
+
+Without Node.js, save the [skill file](https://raw.githubusercontent.com/skyvis-my/bloodcg/main/skills/bloodcg/SKILL.md) as `~/.agents/skills/bloodcg/SKILL.md`.
 
 Run `bloodcg index .` in each JavaScript or TypeScript repository you want to query, then mention `$bloodcg` in Codex. If the skill does not appear, restart Codex.
 
