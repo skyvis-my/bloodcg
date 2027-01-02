@@ -83,3 +83,21 @@ python3 score.py
 ```
 
 The lockfile pins the nine JS packages. TypeScript 5.9.3 was selected because the installed Skott parser failed to load with TypeScript 7.1.2. results.json retains individual timings, graph differences and all caller responses after normalization. Timing varies with machine load and OS caches.
+
+## Cold indexes with GitNexus and CodeGraph
+
+The [benchmark report](https://skyvis-my.github.io/bloodcg/benchmark-report.html) includes a separate macOS run against GitNexus 1.6.12 and CodeGraph 1.6.7. It records wall time, peak RSS reported by macOS `time -l`, and logical index-directory bytes after exit. Each tool runs in a fresh copy in five shuffled trials per corpus. The commands include process startup and index writes. Checkout duplication and fixture creation are outside the timer, and filesystem caches are allowed to stay warm. These tools use their own file selection and persist different graph data, so the timing and resource comparisons carry no accuracy equivalence.
+
+Run these from the BloodCG root on macOS with Blood 0.0.30, Git, Node 26.15.1, and npm:
+
+```sh
+work=$(mktemp -d)
+blood build -o "$work/bloodcg"
+npm install --prefix "$work" gitnexus@1.6.12 @colbymchenry/codegraph@1.6.7
+git init "$work/excalidraw"
+git -C "$work/excalidraw" fetch --depth 1 https://github.com/excalidraw/excalidraw 65d0ecd9010eb5aaba3e504ca7c5bf851e36489e
+git -C "$work/excalidraw" checkout --detach FETCH_HEAD
+python3 bench/peers/cold_index.py "$work/bloodcg" "$work/node_modules/.bin/codegraph" "$work/node_modules/.bin/gitnexus" "$work/excalidraw" > "$work/results.json"
+```
+
+[Published trials](https://skyvis-my.github.io/bloodcg/cold-index-results.json)

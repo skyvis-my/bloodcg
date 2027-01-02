@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Measured BloodCG comparisons across indexing, storage, updates, query cost and accuracy.">
+  <title>BloodCG benchmarks and alternatives</title>
+  <link rel="canonical" href="https://skyvis-my.github.io/bloodcg/benchmark-report.html">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600&amp;family=Red+Hat+Text:wght@400;500;600&amp;family=Red+Hat+Mono:wght@400&amp;display=swap">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body id="top">
+  <header class="wrap masthead">
+    <a class="brand" href="./"><img src="icon.svg" width="30" height="30" alt="">BloodCG</a>
+    <nav aria-label="Main">
+      <a href="#cold-index">Indexing</a>
+      <a href="#updates">Updates</a>
+      <a href="#queries">Queries</a>
+      <a href="#alternatives">Alternatives</a>
+    </nav>
+  </header>
+  <main class="wrap report">
+    <header class="report-intro">
+      <h1>Code graph benchmarks</h1>
+      <p>How much does it cost to build a graph, keep it current, and answer a question? These experiments score those jobs separately.</p>
+    </header>
+    <section class="bench" id="cold-index">
+      <h2>Cold indexing and storage</h2>
+      <p>Five fresh indexes per tool on the same input, with shuffled tool order. The tests used a 100-file JavaScript fixture and a pinned Excalidraw checkout on an Apple M4 Pro. Peer versions were CodeGraph 1.6.7 and GitNexus 1.6.12.</p>
+      <div class="benchmark-details">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="100-file JavaScript fixture cold results">
+          <table class="cold-table">
+            <caption>100-file JavaScript fixture</caption>
+            <thead><tr><th scope="col">Tool</th><th scope="col">Time (ms)</th><th scope="col">RSS (MiB)</th><th scope="col">Disk (MiB)</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">BloodCG</th><td>16.46<meter class="primary-meter" min="0" max="6373.24" value="16.46" aria-hidden="true"></meter></td><td>3.6</td><td>0.02</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>393.51<meter min="0" max="6373.24" value="393.51" aria-hidden="true"></meter></td><td>198.7</td><td>0.74</td></tr>
+            <tr><th scope="row">GitNexus</th><td>6,373.24<meter min="0" max="6373.24" value="6373.24" aria-hidden="true"></meter></td><td>1,210.6</td><td>10.22</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Excalidraw cold results">
+          <table class="cold-table">
+            <caption>Excalidraw</caption>
+            <thead><tr><th scope="col">Tool</th><th scope="col">Time (ms)</th><th scope="col">RSS (MiB)</th><th scope="col">Disk (MiB)</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">BloodCG</th><td>326.81<meter class="primary-meter" min="0" max="20815.57" value="326.81" aria-hidden="true"></meter></td><td>18.7</td><td>2.39</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>4,834.18<meter min="0" max="20815.57" value="4834.18" aria-hidden="true"></meter></td><td>1,209.3</td><td>71.07</td></tr>
+            <tr><th scope="row">GitNexus</th><td>20,815.57<meter min="0" max="20815.57" value="20815.57" aria-hidden="true"></meter></td><td>2,264.8</td><td>296.24</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p>On Excalidraw, BloodCG finished in 0.33 s, CodeGraph in 4.83 s, and GitNexus in 20.82 s. The time bars use a separate scale for each input.</p>
+      <p>Peak RSS is the macOS <code>time -l</code> process measurement. Disk is the logical size of files in the index directory after exit. GitNexus ran in index-only mode with its default full source retention and embeddings disabled. Default file selection and graph contents vary by tool.</p>
+      <p>The earlier CodeGraph 1.6.0 fixture run separately scored 192 of 192 caller pairs for both tools with zero extras. The new cold-index run measures resource usage only.</p>
+      <p class="benchmark-links"><a href="cold-index-results.json">Raw trials</a><a href="https://github.com/skyvis-my/bloodcg/blob/main/bench/peers/cold_index.py">Reproduction script</a><a href="peer-results.json">Original fixture results</a></p>
+    </section>
+    <section class="bench" id="updates">
+      <h2>Updates on ranked repositories</h2>
+      <p>Against local SpannerCG 0.1.19, BloodCG’s median paired cold build was <strong>12.0× faster</strong> across 27 checkouts, including seven retries under higher time and free-space limits.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Paired update timings">
+        <table>
+          <caption>20 repositories with complete build and update data</caption>
+          <thead><tr><th scope="col">Operation</th><th scope="col">Median speedup</th><th scope="col">BloodCG quicker</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Retarget an import</th><td>1.59×</td><td>15 of 20</td></tr>
+            <tr><th scope="row">Rename an exported declaration</th><td>7.81×</td><td>20 of 20</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Import sync was about 3.2× slower on Angular, the largest reversal. The median paired disk ratio was 30.26× for live indexes and 6.17× including BloodCG’s fact cache. Each BloodCG update was checked against a clean rebuild.</p>
+      <p><a href="benchmarks/">All 30 attempts, individual timings, retries, and methodology</a></p>
+    </section>
+    <section class="bench" id="queries">
+      <h2>Query payload and accuracy</h2>
+      <p>In the saved CodeGraph 1.6.0 comparison, the measured BloodCG response plus requested source ranges used fewer bytes on Zod, while CodeGraph used fewer on Excalidraw.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Query payload and recall">
+        <table>
+          <caption>Query study totals and BloodCG’s syntactic reference recall</caption>
+          <thead><tr><th scope="col">Corpus</th><th scope="col">BloodCG bytes</th><th scope="col">CodeGraph bytes</th><th scope="col">BloodCG recall</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Zod</th><td>120,732</td><td>815,804</td><td>202 / 267</td></tr>
+            <tr><th scope="row">Excalidraw</th><td>1,615,427</td><td>731,391</td><td>1,829 / 1,841</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The query study measured bytes and syntactic reference recall. It did not run a model or assess task completion. A separate small dispatch fixture found 10 of 10 expected callers with zero extras using BloodCG’s optional flow analyzer, compared with 2 of 10 and one extra from CodeGraph 1.6.0.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Warm query latency and memory">
+        <table>
+          <caption>Warm-index query study</caption>
+          <thead><tr><th scope="col">Corpus</th><th scope="col">BloodCG ms/call</th><th scope="col">CodeGraph ms/call</th><th scope="col">BloodCG RSS</th><th scope="col">CodeGraph RSS</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Zod</th><td>0.34</td><td>40.40</td><td>3.8 MB</td><td>457 MB</td></tr>
+            <tr><th scope="row">Excalidraw</th><td>0.58</td><td>60.37</td><td>5.2 MB</td><td>131 MB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A separate TypeScript compiler comparison recovered all 248,774 scored call locations and all 187,126 scored relative import pairs across Excalidraw, Playwright, and VS Code. The oracle covers a fixed subset of calls and relative imports. It does not score dynamic dispatch or overall precision.</p>
+      <p class="benchmark-links"><a href="results.html">Full query results and methodology</a><a href="https://github.com/skyvis-my/bloodcg/blob/main/bench/dispatch/flow-peer.json">Dispatch fixture data</a><a href="repository-results.json">Pinned repository accuracy and latency data</a></p>
+    </section>
+    <section class="bench" id="alternatives">
+      <h2>Which tools overlap?</h2>
+      <p>Repository descriptions below summarize documented capabilities. The last column identifies the benchmarks available here.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Comparable code graph projects">
+        <table>
+          <caption>Code graph and dependency analysis projects</caption>
+          <thead><tr><th scope="col">Project</th><th scope="col">What it offers</th><th scope="col">Evidence here</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="https://github.com/colbymchenry/codegraph">CodeGraph</a></th><td>Local multi-language indexing, automatic updates, and source context through MCP.</td><td>Cold indexing, fixture callers, and query payload</td></tr>
+            <tr><th scope="row"><a href="https://github.com/cloudspannerecosystem/spannercg">SpannerCG</a></th><td>Code graph with a local deployment path and a Spanner backend option.</td><td>Local cold builds, sync, and storage</td></tr>
+            <tr><th scope="row"><a href="https://github.com/abhigyanpatwari/GitNexus">GitNexus</a></th><td>Execution flows, change impact, MCP, and a web explorer.</td><td>Cold indexing and storage</td></tr>
+            <tr><th scope="row"><a href="https://github.com/DeusData/codebase-memory-mcp">Codebase Memory MCP</a></th><td>Code, documentation, and infrastructure in a persistent graph with change-aware test selection.</td><td>Documentation review</td></tr>
+            <tr><th scope="row"><a href="https://github.com/sourcegraph/scip">SCIP</a></th><td>Index format and tooling for precise symbol navigation across languages.</td><td>Documentation review</td></tr>
+            <tr><th scope="row"><a href="https://github.com/sverweij/dependency-cruiser">dependency-cruiser</a></th><td>Module dependency rules and visualization for JavaScript and TypeScript projects.</td><td>Import graph fixture</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer"><a class="brand" href="./">BloodCG</a><a href="#top">Back to top</a></footer>
+</body>
+</html>

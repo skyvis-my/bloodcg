@@ -1,0 +1,236 @@
+{
+  "host": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+  "node": "v26.15.1",
+  "excalidraw_commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+  "tools": {
+    "BloodCG": [
+      "index",
+      "."
+    ],
+    "CodeGraph": [
+      "init",
+      "--yes",
+      "--local-only"
+    ],
+    "GitNexus": [
+      "analyze",
+      "--index-only"
+    ]
+  },
+  "corpora": {
+    "fixture": {
+      "BloodCG": {
+        "runs": [
+          {
+            "wall_ms": 57.57,
+            "peak_rss_bytes": 3735552,
+            "index_bytes": 22408
+          },
+          {
+            "wall_ms": 16.46,
+            "peak_rss_bytes": 3735552,
+            "index_bytes": 22408
+          },
+          {
+            "wall_ms": 12.06,
+            "peak_rss_bytes": 3735552,
+            "index_bytes": 22408
+          },
+          {
+            "wall_ms": 18.52,
+            "peak_rss_bytes": 3768320,
+            "index_bytes": 22408
+          },
+          {
+            "wall_ms": 9.3,
+            "peak_rss_bytes": 3735552,
+            "index_bytes": 22408
+          }
+        ],
+        "median": {
+          "wall_ms": 16.46,
+          "peak_rss_bytes": 3735552,
+          "index_bytes": 22408
+        }
+      },
+      "CodeGraph": {
+        "runs": [
+          {
+            "wall_ms": 1078.06,
+            "peak_rss_bytes": 208486400,
+            "index_bytes": 774146
+          },
+          {
+            "wall_ms": 393.51,
+            "peak_rss_bytes": 207814656,
+            "index_bytes": 774146
+          },
+          {
+            "wall_ms": 382.25,
+            "peak_rss_bytes": 209387520,
+            "index_bytes": 774146
+          },
+          {
+            "wall_ms": 400.42,
+            "peak_rss_bytes": 206012416,
+            "index_bytes": 774146
+          },
+          {
+            "wall_ms": 357.37,
+            "peak_rss_bytes": 208338944,
+            "index_bytes": 774146
+          }
+        ],
+        "median": {
+          "wall_ms": 393.51,
+          "peak_rss_bytes": 208338944,
+          "index_bytes": 774146
+        }
+      },
+      "GitNexus": {
+        "runs": [
+          {
+            "wall_ms": 9895.6,
+            "peak_rss_bytes": 1269907456,
+            "index_bytes": 10717183
+          },
+          {
+            "wall_ms": 6373.24,
+            "peak_rss_bytes": 1274757120,
+            "index_bytes": 10717183
+          },
+          {
+            "wall_ms": 6055.37,
+            "peak_rss_bytes": 1269366784,
+            "index_bytes": 10717183
+          },
+          {
+            "wall_ms": 6484.81,
+            "peak_rss_bytes": 1205436416,
+            "index_bytes": 10717183
+          },
+          {
+            "wall_ms": 6132.29,
+            "peak_rss_bytes": 1203716096,
+            "index_bytes": 10717183
+          }
+        ],
+        "median": {
+          "wall_ms": 6373.24,
+          "peak_rss_bytes": 1269366784,
+          "index_bytes": 10717183
+        }
+      }
+    },
+    "excalidraw": {
+      "BloodCG": {
+        "runs": [
+          {
+            "wall_ms": 305.41,
+            "peak_rss_bytes": 18776064,
+            "index_bytes": 2504600
+          },
+          {
+            "wall_ms": 329.25,
+            "peak_rss_bytes": 20840448,
+            "index_bytes": 2504600
+          },
+          {
+            "wall_ms": 326.81,
+            "peak_rss_bytes": 22855680,
+            "index_bytes": 2504600
+          },
+          {
+            "wall_ms": 315.47,
+            "peak_rss_bytes": 16809984,
+            "index_bytes": 2504600
+          },
+          {
+            "wall_ms": 326.96,
+            "peak_rss_bytes": 19611648,
+            "index_bytes": 2504600
+          }
+        ],
+        "median": {
+          "wall_ms": 326.81,
+          "peak_rss_bytes": 19611648,
+          "index_bytes": 2504600
+        }
+      },
+      "CodeGraph": {
+        "runs": [
+          {
+            "wall_ms": 4996.02,
+            "peak_rss_bytes": 1261256704,
+            "index_bytes": 74526722
+          },
+          {
+            "wall_ms": 4460.17,
+            "peak_rss_bytes": 1231912960,
+            "index_bytes": 74526722
+          },
+          {
+            "wall_ms": 4941.5,
+            "peak_rss_bytes": 1268547584,
+            "index_bytes": 74526722
+          },
+          {
+            "wall_ms": 4429.85,
+            "peak_rss_bytes": 1268088832,
+            "index_bytes": 74526722
+          },
+          {
+            "wall_ms": 4834.18,
+            "peak_rss_bytes": 1281196032,
+            "index_bytes": 74526722
+          }
+        ],
+        "median": {
+          "wall_ms": 4834.18,
+          "peak_rss_bytes": 1268088832,
+          "index_bytes": 74526722
+        }
+      },
+      "GitNexus": {
+        "runs": [
+          {
+            "wall_ms": 20592.93,
+            "peak_rss_bytes": 2363719680,
+            "index_bytes": 310630848
+          },
+          {
+            "wall_ms": 21416.0,
+            "peak_rss_bytes": 2358935552,
+            "index_bytes": 310624954
+          },
+          {
+            "wall_ms": 21191.83,
+            "peak_rss_bytes": 2374828032,
+            "index_bytes": 310639150
+          },
+          {
+            "wall_ms": 20815.57,
+            "peak_rss_bytes": 2416705536,
+            "index_bytes": 310611726
+          },
+          {
+            "wall_ms": 20760.53,
+            "peak_rss_bytes": 2549760000,
+            "index_bytes": 310651034
+          }
+        ],
+        "median": {
+          "wall_ms": 20815.57,
+          "peak_rss_bytes": 2374828032,
+          "index_bytes": 310630848
+        }
+      }
+    }
+  },
+  "cpu": "Apple M4 Pro",
+  "versions": {
+    "BloodCG": "6bd6fd8b7af450ea94f3ec9ba7a3bd37b2ffa24f (Blood 0.0.30 #76630ce8)",
+    "CodeGraph": "1.6.7",
+    "GitNexus": "1.6.12"
+  }
+}
