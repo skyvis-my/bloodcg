@@ -1,0 +1,19 @@
+namespace cg_site
+
+priv fn diagram(mut v: web.View<web.NoMsg>, svg: str, caption: str) {
+    v.figure { f =>
+        f.class("tech-figure")
+        f.raw_html(web.SafeHtml.raw_trusted(svg.clone()))
+        f.figcaption { c => c.text(caption.clone()) }
+    }
+}
+
+priv fn sec_architecture(mut v: web.View<web.NoMsg>, architecture: str, incremental: str) {
+    band(mut v, "architecture", "Architecture", "From source files to graph queries",
+        "BloodCG indexes a local checkout. The command line and MCP server query the same sealed graph.", { v =>
+        diagram(mut v, architecture.clone(), "The linker uses lexical and name-based evidence. Query results point to byte locations in the indexed source.")
+        v.h3 { h => h.text("How updates reach the index") }
+        diagram(mut v, incremental.clone(), "Eligible single-file edits include graph-neutral changes and supported same-file call additions, removals, and retargets. Declaration and import edits can reuse cached extraction, then resolve the full graph and patch changed ranges in a staged index.")
+        v.a("benchmarks/", { a => a.text("See discovery-inclusive update timings") })
+    })
+}

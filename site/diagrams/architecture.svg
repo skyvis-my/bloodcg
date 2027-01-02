@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 328" role="img" aria-labelledby="architecture-title architecture-desc">
+<title id="architecture-title">BloodCG architecture</title>
+<desc id="architecture-desc">BloodCG walks the repository, extracts symbols, imports and call sites, and resolves edges into a sealed graph index. The CLI and MCP server read that index and return byte pointers to the source.</desc>
+<defs><marker id="architecture-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="diagram-tip" d="M0 0L8 4L0 8Z"/></marker></defs>
+<g class="diagram-wire" marker-end="url(#architecture-arrow)"><path d="M136 80V112"/><path d="M136 176V208"/><path d="M244 240H316"/><path d="M424 208V144"/><path d="M424 80V32"/></g>
+<g><rect class="diagram-node" x="28" y="16" width="216" height="64" rx="6"/><text class="diagram-title" x="44" y="42">Repository source</text><text class="diagram-detail" x="44" y="63">TypeScript, JavaScript, Blood</text></g>
+<g><rect class="diagram-node" x="28" y="112" width="216" height="64" rx="6"/><text class="diagram-title" x="44" y="138">Extract source facts</text><text class="diagram-detail" x="44" y="159">Symbols, imports, call sites</text></g>
+<g><rect class="diagram-node" x="28" y="208" width="216" height="64" rx="6"/><text class="diagram-title" x="44" y="234">Resolve graph edges</text><text class="diagram-detail" x="44" y="255">Calls, bindings, dependencies</text></g>
+<g><rect class="diagram-node diagram-main" x="316" y="208" width="216" height="64" rx="6"/><text class="diagram-title" x="332" y="234">Sealed graph index</text><text class="diagram-detail" x="332" y="255">Packed forward and reverse edges</text></g>
+<g><rect class="diagram-node" x="316" y="80" width="216" height="64" rx="6"/><text class="diagram-title" x="332" y="106">CLI and MCP queries</text><text class="diagram-detail" x="332" y="127">Look up callers, callees, imports</text></g>
+<text class="diagram-key" x="424" y="24" text-anchor="middle">SOURCE BYTE POINTERS</text>
+<text class="diagram-key" x="28" y="304">BUILD</text><text class="diagram-key" x="316" y="304">STORE &amp; QUERY</text>
+</svg>

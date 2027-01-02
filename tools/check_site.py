@@ -492,8 +492,12 @@ def check(page, dataset_path, root, check_tree):
         r'<[a-zA-Z][a-zA-Z0-9-]*\b[^>]*?\bdata-bw-island="[^"]*"[^>]*>', html)]
     def inside_island(pos):
         return any(a <= pos < b for a, b in isl_spans)
+    # Inline architecture SVGs are checked by the diagram geometry validator.
+    # Numeric axes are required only for the site's HTML chart containers.
+    svg_spans = [m.span() for m in re.finditer(r'<svg\b[^>]*>.*?</svg>', html, re.S)]
     starts = [m.start() for m in re.finditer(r'role="img"', html)
-              if not inside_island(m.start())] + [len(html)]
+              if not inside_island(m.start())
+              and not any(a <= m.start() < b for a, b in svg_spans)] + [len(html)]
     charts = 0
     for m in re.finditer(r'role="img" aria-label="(.*?)".*?Axis: 0' + DASH + r'([\d.]+)([×%])', html, re.S):
         charts += 1

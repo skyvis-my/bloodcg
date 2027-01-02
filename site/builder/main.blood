@@ -24,6 +24,7 @@ pub struct Islands {
 
 priv fn nav_links() -> Vec<NavLink> {
     [
+        NavLink { href: "#architecture", text: "Architecture" },
         NavLink { href: "#cost", text: "Token cost" },
         NavLink { href: "#scope", text: "Scope" },
         NavLink { href: "#recall", text: "Recall" },
@@ -55,7 +56,7 @@ priv fn head(css_url: str, canonical: str) -> web.Head {
     h
 }
 
-priv fn page(ds: Dataset, isl: Islands, css_url: str, canonical: str) -> web.Document {
+priv fn page(ds: Dataset, isl: Islands, css_url: str, canonical: str, architecture: str, incremental: str) -> web.Document {
     let v = web.View.new<web.NoMsg>()
     v.a("#main", { a =>
         a.class("skip")
@@ -83,6 +84,7 @@ priv fn page(ds: Dataset, isl: Islands, css_url: str, canonical: str) -> web.Doc
         v.class("page")
         sec_hero(mut v, ds, isl)
         sec_index(mut v, ds)
+        sec_architecture(mut v, architecture, incremental)
         sec_cost(mut v, ds, isl)
         sec_scope(mut v, ds, isl)
         sec_recall(mut v, ds, isl)
@@ -305,7 +307,9 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fai
     site.add_raw("llms.txt", llms_text(ds))
 
     let isl = islands(ds, wasm_url)
-    site.add_page("/", page(ds, isl, css_url, site.canonical("/")))
+    let architecture = std.sys.Fs.read_text("diagrams/architecture.svg")?
+    let incremental = std.sys.Fs.read_text("diagrams/incremental.svg")?
+    site.add_page("/", page(ds, isl, css_url, site.canonical("/"), architecture, incremental))
 
     let rep = site.build()?
     std.sys.Stdio.write_out(rep.format_table())?

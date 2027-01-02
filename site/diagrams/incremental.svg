@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 368" role="img" aria-labelledby="increment-title increment-desc">
+<title id="increment-title">Incremental indexing paths</title>
+<desc id="increment-desc">Supported single-file edits publish a small sidecar. Declaration and import changes reuse unchanged extraction facts when cached, resolve the full graph and patch changed ranges in a staged copy of the index before atomic publication.</desc>
+<defs><marker id="increment-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="diagram-tip" d="M0 0L8 4L0 8Z"/></marker></defs>
+<g class="diagram-wire" marker-end="url(#increment-arrow)"><path d="M216 52V80"/><path d="M328 124H444Q452 124 452 132V200"/><path d="M216 168V200"/><path d="M216 264V296"/></g>
+<rect class="diagram-node" x="128" y="8" width="176" height="44" rx="20"/><text class="diagram-title" x="216" y="36" text-anchor="middle">Changed source files</text>
+<path class="diagram-node" d="M216 80L328 124L216 168L104 124Z"/><text class="diagram-title" x="216" y="121" text-anchor="middle">Supported</text><text class="diagram-title" x="216" y="142" text-anchor="middle">sidecar edit?</text>
+<rect class="diagram-mask" x="354" y="112" width="48" height="24"/><text class="diagram-key" x="378" y="128" text-anchor="middle">YES</text>
+<rect class="diagram-mask" x="227" y="174" width="35" height="20"/><text class="diagram-key" x="245" y="188" text-anchor="middle">NO</text>
+<rect class="diagram-node diagram-main" x="364" y="200" width="176" height="64" rx="6"/><text class="diagram-title" x="452" y="227" text-anchor="middle">Write the sidecar</text><text class="diagram-detail" x="452" y="248" text-anchor="middle">Keep the sealed graph</text>
+<rect class="diagram-node" x="96" y="200" width="240" height="64" rx="6"/><text class="diagram-title" x="216" y="227" text-anchor="middle">Reuse extraction facts</text><text class="diagram-detail" x="216" y="248" text-anchor="middle">When fact cache is enabled</text>
+<rect class="diagram-node" x="96" y="296" width="240" height="64" rx="6"/><text class="diagram-title" x="216" y="323" text-anchor="middle">Relink the full graph</text><text class="diagram-detail" x="216" y="344" text-anchor="middle">Patch and publish the index</text>
+</svg>

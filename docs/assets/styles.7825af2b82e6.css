@@ -467,3 +467,6 @@ p code, li code { background: var(--panel); border: 1px solid var(--grid); borde
 @media (prefers-reduced-motion: reduce) {
   .rfill, .lfill, .dot, .vcell, .srow, .vrow, .rcell, .lrow { transition: none }
 }
+
+/* Architecture and update diagrams */
+.tech-figure{margin:1.25rem 0 1.75rem;max-width:44rem}.tech-figure svg{display:block;width:100%;height:auto}.tech-figure figcaption{color:var(--muted);font-size:.92rem;margin:.65em 0 0}.diagram-node{fill:var(--panel);stroke:var(--muted);stroke-width:1}.diagram-main{stroke:var(--s1);stroke-width:2}.diagram-wire{fill:none;stroke:var(--muted);stroke-width:1.5}.diagram-tip{fill:var(--muted)}.diagram-mask{fill:var(--bg)}.diagram-title{fill:var(--text);font:600 17px system-ui,sans-serif}.diagram-detail{fill:var(--muted);font:14px system-ui,sans-serif}.diagram-key{fill:var(--muted);font:11px ui-monospace,monospace;letter-spacing:1px}
