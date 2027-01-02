@@ -130,3 +130,21 @@ python3 bench/peers/score_callers.py "$work/run" "$work" "$work/bloodcg" \
 ```
 
 The runner preserves stdout and stderr outside the indexed checkouts. Resource measurements sample resident memory with `ps`. The detached Codebase Memory MCP daemon and worker are included by executable path, so use a dedicated binary copy. The cold-run CPU measurement from `time -l` does not cover that daemon tree and is omitted for this tool. The accuracy runner records elapsed CLI time and raw stdout size for each target.
+
+## Persistent MCP comparison
+
+The [homepage benchmark section](https://skyvis-my.github.io/bloodcg/#benchmarks) compares both Codebase Memory MCP modes using the same checkouts and caller targets as the real-repository study. With the prerequisites and variables above, run:
+
+```sh
+python3 bench/peers/warm_graph.py "$work/cbm-modes" "$work/codebase-memory-mcp" \
+  docs/real-caller-score.json "$checkouts/excalidraw" "$checkouts/playwright" "$checkouts/zod"
+python3 bench/peers/warm_peers.py "$work/run" docs/real-caller-score.json "$work/peer-warm.json" \
+  "$work/bloodcg" "$work/node_modules/@colbymchenry/codegraph-darwin-arm64/bin/codegraph" \
+  "$work/node_modules/.bin/gitnexus"
+```
+
+Each Codebase Memory MCP mode builds three times per repository in distinct caches. The timer starts after connecting to a fresh daemon and ends when the fresh index job responds. The runner accounts for frontend and daemon CPU with Darwin process counters and samples the index worker’s CPU while it lives. It converts Mach ticks to seconds with the host timebase. The worker sample can miss work between its last sample and exit. The native CodeGraph launcher keeps the warm MCP server in the measured process, and direct mode disables its detached daemon.
+
+For warm lookups, each tool receives an untimed pass followed by three measured passes of the same 20 symbols. BloodCG follows result cursors within the timed lookup. The response byte count includes JSON-RPC framing apart from the newline. These are persistent transport measurements, separate from the prior one-shot CLI times.
+
+[Codebase Memory MCP mode trials](https://skyvis-my.github.io/bloodcg/cbm-mode-results.json) · [Peer MCP trials](https://skyvis-my.github.io/bloodcg/warm-mcp-results.json)

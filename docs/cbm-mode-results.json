@@ -1,0 +1,3893 @@
+{
+  "excalidraw": {
+    "fast": {
+      "index_runs": [
+        {
+          "wall_ms": 902.1643750020303,
+          "user_cpu_s": 4.077583,
+          "system_cpu_s": 0.5785402916666667,
+          "peak_sampled_rss_bytes": 166739968,
+          "index_bytes": 29390984,
+          "index_allocated_bytes": 29396992,
+          "indexed_files": 771
+        },
+        {
+          "wall_ms": 891.6651670006104,
+          "user_cpu_s": 4.099821791666667,
+          "system_cpu_s": 0.5652775416666667,
+          "peak_sampled_rss_bytes": 166379520,
+          "index_bytes": 29415857,
+          "index_allocated_bytes": 29421568,
+          "indexed_files": 771
+        },
+        {
+          "wall_ms": 897.7807500050403,
+          "user_cpu_s": 4.117982208333333,
+          "system_cpu_s": 0.5693575416666666,
+          "peak_sampled_rss_bytes": 163790848,
+          "index_bytes": 29390984,
+          "index_allocated_bytes": 29396992,
+          "indexed_files": 771
+        }
+      ],
+      "index_median": {
+        "wall_ms": 897.7807500050403,
+        "user_cpu_s": 4.099821791666667,
+        "system_cpu_s": 0.5693575416666666,
+        "peak_sampled_rss_bytes": 166379520,
+        "index_bytes": 29390984,
+        "index_allocated_bytes": 29396992,
+        "indexed_files": 771
+      },
+      "accuracy": [
+        {
+          "hits": [],
+          "misses": [
+            "packages/excalidraw/charts.test.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/excalidraw/charts.test.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/App.clipboard.ts"
+          ],
+          "misses": [
+            "packages/excalidraw/tests/charts.test.tsx"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/actions/actionCanvas.tsx",
+            "packages/excalidraw/components/Actions.tsx",
+            "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx"
+          ],
+          "misses": [
+            "packages/excalidraw/index.tsx",
+            "packages/excalidraw/tests/appStateHooks.test.tsx"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/excalidraw/actions/actionDeleteSelected.test.tsx",
+            "packages/excalidraw/actions/actionDuplicateSelection.test.tsx",
+            "packages/excalidraw/actions/actionElementLock.test.tsx",
+            "packages/excalidraw/actions/actionFlip.test.tsx",
+            "packages/excalidraw/actions/actionProperties.test.tsx",
+            "packages/excalidraw/components/FontPicker/FontPicker.test.tsx",
+            "packages/excalidraw/components/Sidebar/Sidebar.test.tsx",
+            "packages/excalidraw/components/Sidebar/siderbar.test.helpers.tsx",
+            "packages/excalidraw/components/Stats/stats.test.tsx",
+            "packages/excalidraw/components/Toast.test.tsx",
+            "packages/excalidraw/components/UserList.test.tsx",
+            "packages/excalidraw/components/dropdownMenu/DropdownMenu.test.tsx",
+            "packages/excalidraw/components/hoc/withInternalFallback.test.tsx",
+            "packages/excalidraw/tests/App.test.tsx",
+            "packages/excalidraw/tests/MermaidToExcalidraw.test.tsx",
+            "packages/excalidraw/tests/actionStyles.test.tsx",
+            "packages/excalidraw/tests/appState.test.tsx",
+            "packages/excalidraw/tests/arrowBinding.test.tsx",
+            "packages/excalidraw/tests/arrowEndpointTextBinding.test.tsx",
+            "packages/excalidraw/tests/bucketFill.test.tsx",
+            "packages/excalidraw/tests/clipboard.test.tsx",
+            "packages/excalidraw/tests/collaboratorPointers.test.tsx",
+            "packages/excalidraw/tests/colorInput.test.tsx",
+            "packages/excalidraw/tests/commandPalette.test.tsx",
+            "packages/excalidraw/tests/contextmenu.test.tsx",
+            "packages/excalidraw/tests/convertElementType.binding.test.tsx",
+            "packages/excalidraw/tests/convertElementType.test.tsx",
+            "packages/excalidraw/tests/created.test.tsx",
+            "packages/excalidraw/tests/cursorHint.test.tsx",
+            "packages/excalidraw/tests/dragCreate.test.tsx",
+            "packages/excalidraw/tests/drawShape.test.tsx",
+            "packages/excalidraw/tests/element/align.test.tsx",
+            "packages/excalidraw/tests/element/binding.test.tsx",
+            "packages/excalidraw/tests/element/collision.test.tsx",
+            "packages/excalidraw/tests/element/cropElement.test.tsx",
+            "packages/excalidraw/tests/element/distribute.test.tsx",
+            "packages/excalidraw/tests/element/duplicate.test.tsx",
+            "packages/excalidraw/tests/element/elbowArrow.test.tsx",
+            "packages/excalidraw/tests/element/flowchart.test.tsx",
+            "packages/excalidraw/tests/element/frame.test.tsx",
+            "packages/excalidraw/tests/element/linearElementEditor.test.tsx",
+            "packages/excalidraw/tests/element/resize.test.tsx",
+            "packages/excalidraw/tests/element/zindex.test.tsx",
+            "packages/excalidraw/tests/elementLocking.test.tsx",
+            "packages/excalidraw/tests/ellipseArc.test.tsx",
+            "packages/excalidraw/tests/embeddable.test.tsx",
+            "packages/excalidraw/tests/excalidraw.test.tsx",
+            "packages/excalidraw/tests/export.test.tsx",
+            "packages/excalidraw/tests/eyeDropper.test.tsx",
+            "packages/excalidraw/tests/fileDrop.test.tsx",
+            "packages/excalidraw/tests/fitToContent.test.tsx",
+            "packages/excalidraw/tests/flip.test.tsx",
+            "packages/excalidraw/tests/freedrawMode.test.tsx",
+            "packages/excalidraw/tests/history.test.tsx",
+            "packages/excalidraw/tests/image.test.tsx",
+            "packages/excalidraw/tests/interactivity.test.tsx",
+            "packages/excalidraw/tests/laser.test.tsx",
+            "packages/excalidraw/tests/lasso.test.tsx",
+            "packages/excalidraw/tests/library.test.tsx",
+            "packages/excalidraw/tests/minimap.test.tsx",
+            "packages/excalidraw/tests/move.test.tsx",
+            "packages/excalidraw/tests/multiPointCreate.test.tsx",
+            "packages/excalidraw/tests/newLinearElementRender.test.tsx",
+            "packages/excalidraw/tests/onDuplicate.test.tsx",
+            "packages/excalidraw/tests/packages/events.test.tsx",
+            "packages/excalidraw/tests/pan.test.tsx",
+            "packages/excalidraw/tests/pixelSnap.test.tsx",
+            "packages/excalidraw/tests/regressionTests.test.tsx",
+            "packages/excalidraw/tests/remoteSelection.test.tsx",
+            "packages/excalidraw/tests/remoteTransformsScene.test.tsx",
+            "packages/excalidraw/tests/renderEnvironmentLabels.test.tsx",
+            "packages/excalidraw/tests/renderOverrides.test.tsx",
+            "packages/excalidraw/tests/rotate.test.tsx",
+            "packages/excalidraw/tests/scroll.test.tsx",
+            "packages/excalidraw/tests/scrollConstraints.test.tsx",
+            "packages/excalidraw/tests/search.test.tsx",
+            "packages/excalidraw/tests/selection.test.tsx",
+            "packages/excalidraw/tests/shortcuts.test.tsx",
+            "packages/excalidraw/tests/stickyNotes.test.tsx",
+            "packages/excalidraw/tests/tool.test.tsx",
+            "packages/excalidraw/tests/toolDrag.test.tsx",
+            "packages/excalidraw/tests/viewMode.test.tsx",
+            "packages/excalidraw/tests/wheel.test.tsx",
+            "packages/excalidraw/tests/wrap.test.tsx",
+            "packages/excalidraw/tests/zoomMenu.test.tsx",
+            "packages/excalidraw/wysiwyg/textWysiwyg.outside.test.tsx",
+            "packages/excalidraw/wysiwyg/textWysiwyg.test.tsx"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/math/src/ellipse.ts",
+            "packages/math/src/polygon.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/element/src/arrowEndpointText.ts",
+            "packages/element/src/binding.ts",
+            "packages/element/src/collision.ts",
+            "packages/element/src/elbowArrow.ts",
+            "packages/element/src/heading.ts",
+            "packages/element/src/linearElementEditor.ts",
+            "packages/element/src/sizeHelpers.ts",
+            "packages/element/src/typeChecks.ts",
+            "packages/excalidraw/renderer/interactiveScene.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/App.wrap.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/utils.ts"
+          ],
+          "misses": [
+            "packages/element/src/__tests__/stickyNote.test.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/arrows/focus.ts",
+            "packages/element/src/linearElementEditor.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/excalidraw/components/App.arrowText.ts",
+            "packages/excalidraw/components/App.tsx"
+          ]
+        },
+        {
+          "hits": [
+            "packages/element/src/resizeElements.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/renderElement.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/excalidraw/components/App.tsx"
+          ]
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/excalidraw/tests/pointerBatcher.test.ts",
+            "packages/excalidraw/tests/remoteCursors.test.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": [
+            "excalidraw-app/collab/Collab.tsx"
+          ]
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/excalidraw/tests/collabMessageFormat.test.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": [
+            "excalidraw-app/collab/Portal.tsx"
+          ]
+        },
+        {
+          "hits": [
+            "packages/element/src/bounds.ts",
+            "packages/element/src/bucketFill.ts",
+            "packages/element/src/convertToShape.ts",
+            "packages/element/src/linearElementEditor.ts",
+            "packages/element/src/newElement.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/excalidraw/actions/actionFinalize.tsx",
+            "packages/excalidraw/actions/actionLinearEditor.tsx",
+            "packages/excalidraw/actions/actionProperties.tsx",
+            "packages/excalidraw/components/App.drawshape.ts",
+            "packages/excalidraw/components/App.tsx",
+            "packages/excalidraw/components/HintViewer.tsx",
+            "packages/excalidraw/data/restore.ts",
+            "packages/excalidraw/eraser/index.ts",
+            "packages/excalidraw/renderer/interactiveScene.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/ImageExportDialog.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx"
+          ],
+          "misses": [
+            "packages/excalidraw/components/TTDDialog/utils/mermaidError.test.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/Scene.ts",
+            "packages/element/src/frame.ts",
+            "packages/element/src/showSelectedShapeActions.ts",
+            "packages/element/src/zindex.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/bounds.ts",
+            "packages/element/src/bucketFill.ts",
+            "packages/element/src/collision.ts",
+            "packages/element/src/renderElement.ts",
+            "packages/element/src/resizeElements.ts",
+            "packages/element/src/sizeHelpers.ts",
+            "packages/element/src/visualdebug.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/excalidraw/actions/actionFinalize.tsx",
+            "packages/excalidraw/eraser/index.ts",
+            "packages/excalidraw/remoteTransforms.ts",
+            "packages/excalidraw/tests/helpers/ui.ts"
+          ]
+        }
+      ],
+      "warm_queries": {
+        "samples": [
+          {
+            "wall_ms": 18.41258304193616,
+            "user_cpu_s": 0.005479291666666876,
+            "system_cpu_s": 0.0006656666666665586,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 18.222916987724602,
+            "user_cpu_s": 0.005589041666666354,
+            "system_cpu_s": 0.0006643749999999936,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 17.08599994890392,
+            "user_cpu_s": 0.005529708333333605,
+            "system_cpu_s": 0.0006366666666667888,
+            "response_bytes": 457
+          },
+          {
+            "wall_ms": 17.56237499648705,
+            "user_cpu_s": 0.005525041666666503,
+            "system_cpu_s": 0.000733083333333302,
+            "response_bytes": 689
+          },
+          {
+            "wall_ms": 16.168875037692487,
+            "user_cpu_s": 0.005525708333332819,
+            "system_cpu_s": 0.0006464166666665718,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 18.57212500181049,
+            "user_cpu_s": 0.005493999999999985,
+            "system_cpu_s": 0.0007801666666667172,
+            "response_bytes": 1259
+          },
+          {
+            "wall_ms": 18.6225000070408,
+            "user_cpu_s": 0.005480208333333639,
+            "system_cpu_s": 0.0008026666666665835,
+            "response_bytes": 481
+          },
+          {
+            "wall_ms": 17.075167037546635,
+            "user_cpu_s": 0.0053723333333331735,
+            "system_cpu_s": 0.0008087500000000397,
+            "response_bytes": 553
+          },
+          {
+            "wall_ms": 18.594124994706362,
+            "user_cpu_s": 0.0054239583333331775,
+            "system_cpu_s": 0.0008415833333332937,
+            "response_bytes": 563
+          },
+          {
+            "wall_ms": 16.86633296776563,
+            "user_cpu_s": 0.004989833333333854,
+            "system_cpu_s": 0.0006530000000000539,
+            "response_bytes": 501
+          },
+          {
+            "wall_ms": 17.945958010386676,
+            "user_cpu_s": 0.0048976249999999055,
+            "system_cpu_s": 0.0007564166666666414,
+            "response_bytes": 801
+          },
+          {
+            "wall_ms": 18.058791989460588,
+            "user_cpu_s": 0.004941833333333099,
+            "system_cpu_s": 0.0008356666666667056,
+            "response_bytes": 439
+          },
+          {
+            "wall_ms": 18.840666976757348,
+            "user_cpu_s": 0.005489833333333198,
+            "system_cpu_s": 0.0009660833333333927,
+            "response_bytes": 525
+          },
+          {
+            "wall_ms": 17.87762501044199,
+            "user_cpu_s": 0.005218583333333725,
+            "system_cpu_s": 0.0008149999999999304,
+            "response_bytes": 427
+          },
+          {
+            "wall_ms": 17.422832956071943,
+            "user_cpu_s": 0.005033416666666221,
+            "system_cpu_s": 0.0006725833333333433,
+            "response_bytes": 427
+          },
+          {
+            "wall_ms": 18.237459007650614,
+            "user_cpu_s": 0.005103083333333804,
+            "system_cpu_s": 0.000828583333333342,
+            "response_bytes": 1665
+          },
+          {
+            "wall_ms": 17.512582999188453,
+            "user_cpu_s": 0.005180999999999936,
+            "system_cpu_s": 0.0007547083333333399,
+            "response_bytes": 579
+          },
+          {
+            "wall_ms": 16.872874984983355,
+            "user_cpu_s": 0.005086124999999567,
+            "system_cpu_s": 0.00072891666666666,
+            "response_bytes": 483
+          },
+          {
+            "wall_ms": 17.9118340020068,
+            "user_cpu_s": 0.004861208333333903,
+            "system_cpu_s": 0.000756958333333312,
+            "response_bytes": 749
+          },
+          {
+            "wall_ms": 16.68408396653831,
+            "user_cpu_s": 0.004915708333332972,
+            "system_cpu_s": 0.0006772500000000112,
+            "response_bytes": 1289
+          },
+          {
+            "wall_ms": 17.669291992206126,
+            "user_cpu_s": 0.00497416666666676,
+            "system_cpu_s": 0.0010686666666666518,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 18.12091702595353,
+            "user_cpu_s": 0.005231624999999887,
+            "system_cpu_s": 0.0009157499999999536,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 18.282709002960473,
+            "user_cpu_s": 0.005199041666666936,
+            "system_cpu_s": 0.0008196666666667428,
+            "response_bytes": 457
+          },
+          {
+            "wall_ms": 15.924959036055952,
+            "user_cpu_s": 0.0050678749999999205,
+            "system_cpu_s": 0.000811874999999985,
+            "response_bytes": 689
+          },
+          {
+            "wall_ms": 18.130165990442038,
+            "user_cpu_s": 0.005012916666666603,
+            "system_cpu_s": 0.0008061249999999758,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 18.165165965911,
+            "user_cpu_s": 0.005156375000000176,
+            "system_cpu_s": 0.0008674166666666182,
+            "response_bytes": 1259
+          },
+          {
+            "wall_ms": 16.11037499969825,
+            "user_cpu_s": 0.005028624999999763,
+            "system_cpu_s": 0.0006740000000001316,
+            "response_bytes": 481
+          },
+          {
+            "wall_ms": 17.893249983899295,
+            "user_cpu_s": 0.004921125000000257,
+            "system_cpu_s": 0.0007030833333333356,
+            "response_bytes": 553
+          },
+          {
+            "wall_ms": 18.014415982179344,
+            "user_cpu_s": 0.0049766666666666015,
+            "system_cpu_s": 0.0007139166666666046,
+            "response_bytes": 563
+          },
+          {
+            "wall_ms": 18.10024998849258,
+            "user_cpu_s": 0.005082041666666648,
+            "system_cpu_s": 0.0007263750000000302,
+            "response_bytes": 501
+          },
+          {
+            "wall_ms": 16.158958023879677,
+            "user_cpu_s": 0.004984166666666701,
+            "system_cpu_s": 0.0006243333333332973,
+            "response_bytes": 801
+          },
+          {
+            "wall_ms": 18.45662499545142,
+            "user_cpu_s": 0.005297541666666553,
+            "system_cpu_s": 0.0008309583333333929,
+            "response_bytes": 439
+          },
+          {
+            "wall_ms": 16.95833296980709,
+            "user_cpu_s": 0.0055066249999997,
+            "system_cpu_s": 0.0009758749999999652,
+            "response_bytes": 525
+          },
+          {
+            "wall_ms": 18.15770799294114,
+            "user_cpu_s": 0.005198791666667067,
+            "system_cpu_s": 0.0006876250000000435,
+            "response_bytes": 427
+          },
+          {
+            "wall_ms": 16.627500008326024,
+            "user_cpu_s": 0.005047083333333211,
+            "system_cpu_s": 0.0006544999999999872,
+            "response_bytes": 427
+          },
+          {
+            "wall_ms": 16.603542026132345,
+            "user_cpu_s": 0.005280874999999985,
+            "system_cpu_s": 0.0006655833333332692,
+            "response_bytes": 1665
+          },
+          {
+            "wall_ms": 18.21512501919642,
+            "user_cpu_s": 0.005278124999999698,
+            "system_cpu_s": 0.0007966250000000612,
+            "response_bytes": 579
+          },
+          {
+            "wall_ms": 16.5002080029808,
+            "user_cpu_s": 0.005059750000000149,
+            "system_cpu_s": 0.0006338750000000013,
+            "response_bytes": 483
+          },
+          {
+            "wall_ms": 16.47029200103134,
+            "user_cpu_s": 0.005201125000000329,
+            "system_cpu_s": 0.0006599999999999835,
+            "response_bytes": 749
+          },
+          {
+            "wall_ms": 18.459874961990863,
+            "user_cpu_s": 0.005313999999999897,
+            "system_cpu_s": 0.000789875,
+            "response_bytes": 1289
+          },
+          {
+            "wall_ms": 18.11316702514887,
+            "user_cpu_s": 0.005187041666666313,
+            "system_cpu_s": 0.0006774583333332349,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 18.49116600351408,
+            "user_cpu_s": 0.005352666666667028,
+            "system_cpu_s": 0.0008151666666666538,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 15.661000041291118,
+            "user_cpu_s": 0.005164708333333171,
+            "system_cpu_s": 0.0006278333333333344,
+            "response_bytes": 457
+          },
+          {
+            "wall_ms": 16.76108397077769,
+            "user_cpu_s": 0.005281625000000169,
+            "system_cpu_s": 0.0007599166666666784,
+            "response_bytes": 689
+          },
+          {
+            "wall_ms": 18.46487500006333,
+            "user_cpu_s": 0.005444458333333374,
+            "system_cpu_s": 0.0009097083333334312,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.48150000255555,
+            "user_cpu_s": 0.005426541666666307,
+            "system_cpu_s": 0.0009783333333333055,
+            "response_bytes": 1259
+          },
+          {
+            "wall_ms": 19.42558301379904,
+            "user_cpu_s": 0.00597716666666676,
+            "system_cpu_s": 0.0011045833333333508,
+            "response_bytes": 481
+          },
+          {
+            "wall_ms": 17.037332989275455,
+            "user_cpu_s": 0.005737041666666516,
+            "system_cpu_s": 0.0011159583333332905,
+            "response_bytes": 553
+          },
+          {
+            "wall_ms": 18.496832984965295,
+            "user_cpu_s": 0.005498416666666639,
+            "system_cpu_s": 0.0007048750000000711,
+            "response_bytes": 563
+          },
+          {
+            "wall_ms": 18.5317910509184,
+            "user_cpu_s": 0.0057596666666667505,
+            "system_cpu_s": 0.000768291666666607,
+            "response_bytes": 501
+          },
+          {
+            "wall_ms": 18.438666011206806,
+            "user_cpu_s": 0.005285249999999996,
+            "system_cpu_s": 0.0009930416666667032,
+            "response_bytes": 801
+          },
+          {
+            "wall_ms": 17.197415989357978,
+            "user_cpu_s": 0.0050567499999999935,
+            "system_cpu_s": 0.0007062916666665704,
+            "response_bytes": 439
+          },
+          {
+            "wall_ms": 18.062874965835363,
+            "user_cpu_s": 0.0050557083333332975,
+            "system_cpu_s": 0.0007087083333334106,
+            "response_bytes": 525
+          },
+          {
+            "wall_ms": 17.460667004343122,
+            "user_cpu_s": 0.005176375000000057,
+            "system_cpu_s": 0.000764624999999991,
+            "response_bytes": 427
+          },
+          {
+            "wall_ms": 18.361125024966896,
+            "user_cpu_s": 0.005272000000000031,
+            "system_cpu_s": 0.0007545416666666163,
+            "response_bytes": 427
+          },
+          {
+            "wall_ms": 16.879290982615203,
+            "user_cpu_s": 0.005635874999999901,
+            "system_cpu_s": 0.0008289583333334337,
+            "response_bytes": 1665
+          },
+          {
+            "wall_ms": 18.598124966956675,
+            "user_cpu_s": 0.0055073750000004616,
+            "system_cpu_s": 0.0008282083333332503,
+            "response_bytes": 580
+          },
+          {
+            "wall_ms": 16.025333025027066,
+            "user_cpu_s": 0.005422749999999902,
+            "system_cpu_s": 0.0007115416666666982,
+            "response_bytes": 484
+          },
+          {
+            "wall_ms": 17.379000026267022,
+            "user_cpu_s": 0.00544691666666657,
+            "system_cpu_s": 0.0009064166666666179,
+            "response_bytes": 750
+          },
+          {
+            "wall_ms": 17.377750016748905,
+            "user_cpu_s": 0.005345583333333376,
+            "system_cpu_s": 0.000687958333333346,
+            "response_bytes": 1290
+          }
+        ],
+        "median": {
+          "wall_ms": 17.902541992953047,
+          "user_cpu_s": 0.00525181249999996,
+          "system_cpu_s": 0.0007584374999999952,
+          "response_bytes": 539.0
+        }
+      }
+    },
+    "full": {
+      "index_runs": [
+        {
+          "wall_ms": 1631.2560840160586,
+          "user_cpu_s": 8.569569291666665,
+          "system_cpu_s": 0.8463889583333334,
+          "peak_sampled_rss_bytes": 293797888,
+          "index_bytes": 82424470,
+          "index_allocated_bytes": 82468864,
+          "indexed_files": 1130
+        },
+        {
+          "wall_ms": 1708.1724170129746,
+          "user_cpu_s": 8.598588,
+          "system_cpu_s": 0.8769380833333332,
+          "peak_sampled_rss_bytes": 301629440,
+          "index_bytes": 82465132,
+          "index_allocated_bytes": 82509824,
+          "indexed_files": 1130
+        },
+        {
+          "wall_ms": 1739.7842499776743,
+          "user_cpu_s": 8.668529083333333,
+          "system_cpu_s": 0.8862487499999999,
+          "peak_sampled_rss_bytes": 294862848,
+          "index_bytes": 82399596,
+          "index_allocated_bytes": 82444288,
+          "indexed_files": 1130
+        }
+      ],
+      "index_median": {
+        "wall_ms": 1708.1724170129746,
+        "user_cpu_s": 8.598588,
+        "system_cpu_s": 0.8769380833333332,
+        "peak_sampled_rss_bytes": 294862848,
+        "index_bytes": 82424470,
+        "index_allocated_bytes": 82468864,
+        "indexed_files": 1130
+      },
+      "accuracy": [
+        {
+          "hits": [
+            "packages/excalidraw/charts.test.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/charts.test.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/App.clipboard.ts",
+            "packages/excalidraw/tests/charts.test.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/actions/actionCanvas.tsx",
+            "packages/excalidraw/components/Actions.tsx",
+            "packages/excalidraw/components/Minimap/MinimapAnnouncementDot.tsx",
+            "packages/excalidraw/tests/appStateHooks.test.tsx"
+          ],
+          "misses": [
+            "packages/excalidraw/index.tsx"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/Toast.test.tsx"
+          ],
+          "misses": [
+            "packages/excalidraw/actions/actionDeleteSelected.test.tsx",
+            "packages/excalidraw/actions/actionDuplicateSelection.test.tsx",
+            "packages/excalidraw/actions/actionElementLock.test.tsx",
+            "packages/excalidraw/actions/actionFlip.test.tsx",
+            "packages/excalidraw/actions/actionProperties.test.tsx",
+            "packages/excalidraw/components/FontPicker/FontPicker.test.tsx",
+            "packages/excalidraw/components/Sidebar/Sidebar.test.tsx",
+            "packages/excalidraw/components/Sidebar/siderbar.test.helpers.tsx",
+            "packages/excalidraw/components/Stats/stats.test.tsx",
+            "packages/excalidraw/components/UserList.test.tsx",
+            "packages/excalidraw/components/dropdownMenu/DropdownMenu.test.tsx",
+            "packages/excalidraw/components/hoc/withInternalFallback.test.tsx",
+            "packages/excalidraw/tests/App.test.tsx",
+            "packages/excalidraw/tests/MermaidToExcalidraw.test.tsx",
+            "packages/excalidraw/tests/actionStyles.test.tsx",
+            "packages/excalidraw/tests/appState.test.tsx",
+            "packages/excalidraw/tests/arrowBinding.test.tsx",
+            "packages/excalidraw/tests/arrowEndpointTextBinding.test.tsx",
+            "packages/excalidraw/tests/bucketFill.test.tsx",
+            "packages/excalidraw/tests/clipboard.test.tsx",
+            "packages/excalidraw/tests/collaboratorPointers.test.tsx",
+            "packages/excalidraw/tests/colorInput.test.tsx",
+            "packages/excalidraw/tests/commandPalette.test.tsx",
+            "packages/excalidraw/tests/contextmenu.test.tsx",
+            "packages/excalidraw/tests/convertElementType.binding.test.tsx",
+            "packages/excalidraw/tests/convertElementType.test.tsx",
+            "packages/excalidraw/tests/created.test.tsx",
+            "packages/excalidraw/tests/cursorHint.test.tsx",
+            "packages/excalidraw/tests/dragCreate.test.tsx",
+            "packages/excalidraw/tests/drawShape.test.tsx",
+            "packages/excalidraw/tests/element/align.test.tsx",
+            "packages/excalidraw/tests/element/binding.test.tsx",
+            "packages/excalidraw/tests/element/collision.test.tsx",
+            "packages/excalidraw/tests/element/cropElement.test.tsx",
+            "packages/excalidraw/tests/element/distribute.test.tsx",
+            "packages/excalidraw/tests/element/duplicate.test.tsx",
+            "packages/excalidraw/tests/element/elbowArrow.test.tsx",
+            "packages/excalidraw/tests/element/flowchart.test.tsx",
+            "packages/excalidraw/tests/element/frame.test.tsx",
+            "packages/excalidraw/tests/element/linearElementEditor.test.tsx",
+            "packages/excalidraw/tests/element/resize.test.tsx",
+            "packages/excalidraw/tests/element/zindex.test.tsx",
+            "packages/excalidraw/tests/elementLocking.test.tsx",
+            "packages/excalidraw/tests/ellipseArc.test.tsx",
+            "packages/excalidraw/tests/embeddable.test.tsx",
+            "packages/excalidraw/tests/excalidraw.test.tsx",
+            "packages/excalidraw/tests/export.test.tsx",
+            "packages/excalidraw/tests/eyeDropper.test.tsx",
+            "packages/excalidraw/tests/fileDrop.test.tsx",
+            "packages/excalidraw/tests/fitToContent.test.tsx",
+            "packages/excalidraw/tests/flip.test.tsx",
+            "packages/excalidraw/tests/freedrawMode.test.tsx",
+            "packages/excalidraw/tests/history.test.tsx",
+            "packages/excalidraw/tests/image.test.tsx",
+            "packages/excalidraw/tests/interactivity.test.tsx",
+            "packages/excalidraw/tests/laser.test.tsx",
+            "packages/excalidraw/tests/lasso.test.tsx",
+            "packages/excalidraw/tests/library.test.tsx",
+            "packages/excalidraw/tests/minimap.test.tsx",
+            "packages/excalidraw/tests/move.test.tsx",
+            "packages/excalidraw/tests/multiPointCreate.test.tsx",
+            "packages/excalidraw/tests/newLinearElementRender.test.tsx",
+            "packages/excalidraw/tests/onDuplicate.test.tsx",
+            "packages/excalidraw/tests/packages/events.test.tsx",
+            "packages/excalidraw/tests/pan.test.tsx",
+            "packages/excalidraw/tests/pixelSnap.test.tsx",
+            "packages/excalidraw/tests/regressionTests.test.tsx",
+            "packages/excalidraw/tests/remoteSelection.test.tsx",
+            "packages/excalidraw/tests/remoteTransformsScene.test.tsx",
+            "packages/excalidraw/tests/renderEnvironmentLabels.test.tsx",
+            "packages/excalidraw/tests/renderOverrides.test.tsx",
+            "packages/excalidraw/tests/rotate.test.tsx",
+            "packages/excalidraw/tests/scroll.test.tsx",
+            "packages/excalidraw/tests/scrollConstraints.test.tsx",
+            "packages/excalidraw/tests/search.test.tsx",
+            "packages/excalidraw/tests/selection.test.tsx",
+            "packages/excalidraw/tests/shortcuts.test.tsx",
+            "packages/excalidraw/tests/stickyNotes.test.tsx",
+            "packages/excalidraw/tests/tool.test.tsx",
+            "packages/excalidraw/tests/toolDrag.test.tsx",
+            "packages/excalidraw/tests/viewMode.test.tsx",
+            "packages/excalidraw/tests/wheel.test.tsx",
+            "packages/excalidraw/tests/wrap.test.tsx",
+            "packages/excalidraw/tests/zoomMenu.test.tsx",
+            "packages/excalidraw/wysiwyg/textWysiwyg.outside.test.tsx",
+            "packages/excalidraw/wysiwyg/textWysiwyg.test.tsx"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/math/src/ellipse.ts",
+            "packages/math/src/polygon.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/element/src/arrowEndpointText.ts",
+            "packages/element/src/binding.ts",
+            "packages/element/src/collision.ts",
+            "packages/element/src/elbowArrow.ts",
+            "packages/element/src/heading.ts",
+            "packages/element/src/linearElementEditor.ts",
+            "packages/element/src/sizeHelpers.ts",
+            "packages/element/src/typeChecks.ts",
+            "packages/excalidraw/renderer/interactiveScene.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/LibraryMenuHeaderContent.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/App.wrap.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/wysiwyg/textWysiwyg.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/__tests__/stickyNote.test.ts",
+            "packages/element/src/utils.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/arrows/focus.ts",
+            "packages/element/src/linearElementEditor.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/excalidraw/components/App.arrowText.ts",
+            "packages/excalidraw/components/App.tsx"
+          ]
+        },
+        {
+          "hits": [
+            "packages/element/src/resizeElements.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/renderElement.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/excalidraw/components/App.tsx"
+          ]
+        },
+        {
+          "hits": [
+            "packages/excalidraw/tests/pointerBatcher.test.ts",
+            "packages/excalidraw/tests/remoteCursors.test.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "excalidraw-app/collab/Collab.tsx"
+          ]
+        },
+        {
+          "hits": [
+            "packages/excalidraw/tests/collabMessageFormat.test.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "excalidraw-app/collab/Portal.tsx",
+            "excalidraw-app/tests/collabMessageFormat.test.tsx"
+          ]
+        },
+        {
+          "hits": [
+            "packages/element/src/bounds.ts",
+            "packages/element/src/bucketFill.ts",
+            "packages/element/src/convertToShape.ts",
+            "packages/element/src/linearElementEditor.ts",
+            "packages/element/src/newElement.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/excalidraw/actions/actionFinalize.tsx",
+            "packages/excalidraw/actions/actionLinearEditor.tsx",
+            "packages/excalidraw/actions/actionProperties.tsx",
+            "packages/excalidraw/components/App.drawshape.ts",
+            "packages/excalidraw/components/App.tsx",
+            "packages/excalidraw/components/HintViewer.tsx",
+            "packages/excalidraw/data/restore.ts",
+            "packages/excalidraw/eraser/index.ts",
+            "packages/excalidraw/renderer/interactiveScene.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/ImageExportDialog.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/excalidraw/components/TTDDialog/TTDDialogOutput.tsx",
+            "packages/excalidraw/components/TTDDialog/utils/mermaidError.test.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/Scene.ts",
+            "packages/element/src/frame.ts",
+            "packages/element/src/showSelectedShapeActions.ts",
+            "packages/element/src/zindex.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/element/src/bounds.ts",
+            "packages/element/src/bucketFill.ts",
+            "packages/element/src/collision.ts",
+            "packages/element/src/renderElement.ts",
+            "packages/element/src/resizeElements.ts",
+            "packages/element/src/sizeHelpers.ts",
+            "packages/element/src/visualdebug.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/excalidraw/actions/actionFinalize.tsx",
+            "packages/excalidraw/eraser/index.ts",
+            "packages/excalidraw/remoteTransforms.ts",
+            "packages/excalidraw/tests/helpers/ui.ts"
+          ]
+        }
+      ],
+      "warm_queries": {
+        "samples": [
+          {
+            "wall_ms": 30.03320802235976,
+            "user_cpu_s": 0.01814837500000004,
+            "system_cpu_s": 0.0010563750000000941,
+            "response_bytes": 527
+          },
+          {
+            "wall_ms": 31.392958015203476,
+            "user_cpu_s": 0.018196000000000413,
+            "system_cpu_s": 0.0009402916666665685,
+            "response_bytes": 527
+          },
+          {
+            "wall_ms": 30.6855000089854,
+            "user_cpu_s": 0.018302416666666578,
+            "system_cpu_s": 0.0010180833333333441,
+            "response_bytes": 551
+          },
+          {
+            "wall_ms": 29.07445904565975,
+            "user_cpu_s": 0.0183200833333332,
+            "system_cpu_s": 0.000958125000000056,
+            "response_bytes": 797
+          },
+          {
+            "wall_ms": 31.773083959706128,
+            "user_cpu_s": 0.01817941666666656,
+            "system_cpu_s": 0.0013002083333333095,
+            "response_bytes": 453
+          },
+          {
+            "wall_ms": 31.65525000076741,
+            "user_cpu_s": 0.018119208333333692,
+            "system_cpu_s": 0.0017816666666666385,
+            "response_bytes": 1259
+          },
+          {
+            "wall_ms": 30.03104100935161,
+            "user_cpu_s": 0.01799362500000054,
+            "system_cpu_s": 0.0020909583333332824,
+            "response_bytes": 481
+          },
+          {
+            "wall_ms": 31.072416983079165,
+            "user_cpu_s": 0.017766958333332906,
+            "system_cpu_s": 0.0010077916666667457,
+            "response_bytes": 553
+          },
+          {
+            "wall_ms": 29.917500040028244,
+            "user_cpu_s": 0.01769945833333374,
+            "system_cpu_s": 0.00103058333333327,
+            "response_bytes": 563
+          },
+          {
+            "wall_ms": 30.0241659861058,
+            "user_cpu_s": 0.01835237499999906,
+            "system_cpu_s": 0.0011316250000000954,
+            "response_bytes": 611
+          },
+          {
+            "wall_ms": 28.89329200843349,
+            "user_cpu_s": 0.018128625000000027,
+            "system_cpu_s": 0.0009514999999999292,
+            "response_bytes": 801
+          },
+          {
+            "wall_ms": 31.656790990382433,
+            "user_cpu_s": 0.0183500833333336,
+            "system_cpu_s": 0.0010165416666666216,
+            "response_bytes": 439
+          },
+          {
+            "wall_ms": 31.26812499249354,
+            "user_cpu_s": 0.01846762499999969,
+            "system_cpu_s": 0.0010539583333333984,
+            "response_bytes": 525
+          },
+          {
+            "wall_ms": 31.9818330463022,
+            "user_cpu_s": 0.018681958333333543,
+            "system_cpu_s": 0.00101483333333332,
+            "response_bytes": 641
+          },
+          {
+            "wall_ms": 31.688791001215577,
+            "user_cpu_s": 0.018232791666667376,
+            "system_cpu_s": 0.0011395833333332876,
+            "response_bytes": 655
+          },
+          {
+            "wall_ms": 30.74950003065169,
+            "user_cpu_s": 0.018641791666666047,
+            "system_cpu_s": 0.0011610416666667464,
+            "response_bytes": 1665
+          },
+          {
+            "wall_ms": 31.36775002349168,
+            "user_cpu_s": 0.018661875000000373,
+            "system_cpu_s": 0.0011746250000000135,
+            "response_bytes": 579
+          },
+          {
+            "wall_ms": 30.60462500434369,
+            "user_cpu_s": 0.01810304166666628,
+            "system_cpu_s": 0.0011412083333332997,
+            "response_bytes": 629
+          },
+          {
+            "wall_ms": 29.697875026613474,
+            "user_cpu_s": 0.018220999999999977,
+            "system_cpu_s": 0.0011989583333334047,
+            "response_bytes": 749
+          },
+          {
+            "wall_ms": 29.73433304578066,
+            "user_cpu_s": 0.017860958333333156,
+            "system_cpu_s": 0.0010242499999999453,
+            "response_bytes": 1289
+          },
+          {
+            "wall_ms": 31.32245800225064,
+            "user_cpu_s": 0.018008666666667384,
+            "system_cpu_s": 0.0010644166666667204,
+            "response_bytes": 527
+          },
+          {
+            "wall_ms": 31.34420799324289,
+            "user_cpu_s": 0.018132374999999208,
+            "system_cpu_s": 0.0010656249999999958,
+            "response_bytes": 527
+          },
+          {
+            "wall_ms": 29.158958001062274,
+            "user_cpu_s": 0.01823154166666688,
+            "system_cpu_s": 0.0010996249999998806,
+            "response_bytes": 551
+          },
+          {
+            "wall_ms": 31.838291964959353,
+            "user_cpu_s": 0.018204916666667015,
+            "system_cpu_s": 0.0013040833333334383,
+            "response_bytes": 797
+          },
+          {
+            "wall_ms": 31.962708046194166,
+            "user_cpu_s": 0.01872112500000041,
+            "system_cpu_s": 0.0010061666666665893,
+            "response_bytes": 453
+          },
+          {
+            "wall_ms": 29.566209006588906,
+            "user_cpu_s": 0.01826066666666658,
+            "system_cpu_s": 0.001232500000000053,
+            "response_bytes": 1259
+          },
+          {
+            "wall_ms": 30.27645801194012,
+            "user_cpu_s": 0.018080916666666363,
+            "system_cpu_s": 0.0011417083333333255,
+            "response_bytes": 481
+          },
+          {
+            "wall_ms": 29.04400002444163,
+            "user_cpu_s": 0.017966000000000044,
+            "system_cpu_s": 0.0010128333333333608,
+            "response_bytes": 553
+          },
+          {
+            "wall_ms": 31.32479201303795,
+            "user_cpu_s": 0.017966083333333334,
+            "system_cpu_s": 0.0010728749999999385,
+            "response_bytes": 563
+          },
+          {
+            "wall_ms": 30.211082950700074,
+            "user_cpu_s": 0.018311708333332982,
+            "system_cpu_s": 0.0010257500000000232,
+            "response_bytes": 611
+          },
+          {
+            "wall_ms": 29.956917045637965,
+            "user_cpu_s": 0.01820025000000049,
+            "system_cpu_s": 0.0011252916666666263,
+            "response_bytes": 801
+          },
+          {
+            "wall_ms": 30.823666020296514,
+            "user_cpu_s": 0.018456666666666344,
+            "system_cpu_s": 0.0013104583333334076,
+            "response_bytes": 439
+          },
+          {
+            "wall_ms": 30.743082985281944,
+            "user_cpu_s": 0.018442958333333287,
+            "system_cpu_s": 0.0011733749999999488,
+            "response_bytes": 525
+          },
+          {
+            "wall_ms": 29.350917029660195,
+            "user_cpu_s": 0.018198583333333546,
+            "system_cpu_s": 0.001155083333333369,
+            "response_bytes": 641
+          },
+          {
+            "wall_ms": 31.60400001797825,
+            "user_cpu_s": 0.018332458333333624,
+            "system_cpu_s": 0.0010377083333332781,
+            "response_bytes": 655
+          },
+          {
+            "wall_ms": 30.601250007748604,
+            "user_cpu_s": 0.018295374999998993,
+            "system_cpu_s": 0.001089458333333361,
+            "response_bytes": 1665
+          },
+          {
+            "wall_ms": 31.063541013281792,
+            "user_cpu_s": 0.017858083333333514,
+            "system_cpu_s": 0.0009216250000000416,
+            "response_bytes": 579
+          },
+          {
+            "wall_ms": 31.80591599084437,
+            "user_cpu_s": 0.018361999999999774,
+            "system_cpu_s": 0.0011507083333333588,
+            "response_bytes": 629
+          },
+          {
+            "wall_ms": 31.870500009972602,
+            "user_cpu_s": 0.018067166666666662,
+            "system_cpu_s": 0.0020812499999999998,
+            "response_bytes": 749
+          },
+          {
+            "wall_ms": 32.14575001038611,
+            "user_cpu_s": 0.018032,
+            "system_cpu_s": 0.0018187916666666131,
+            "response_bytes": 1289
+          },
+          {
+            "wall_ms": 31.714291020762175,
+            "user_cpu_s": 0.018236583333333202,
+            "system_cpu_s": 0.001170416666666727,
+            "response_bytes": 527
+          },
+          {
+            "wall_ms": 31.28754097269848,
+            "user_cpu_s": 0.01808629166666816,
+            "system_cpu_s": 0.0010754166666665683,
+            "response_bytes": 527
+          },
+          {
+            "wall_ms": 31.336833955720067,
+            "user_cpu_s": 0.018671124999998973,
+            "system_cpu_s": 0.0009862499999999975,
+            "response_bytes": 551
+          },
+          {
+            "wall_ms": 28.85387500282377,
+            "user_cpu_s": 0.017936833333333697,
+            "system_cpu_s": 0.0009609583333333437,
+            "response_bytes": 797
+          },
+          {
+            "wall_ms": 31.419958046171814,
+            "user_cpu_s": 0.018102041666666808,
+            "system_cpu_s": 0.0010140416666666364,
+            "response_bytes": 453
+          },
+          {
+            "wall_ms": 29.352459008805454,
+            "user_cpu_s": 0.01792149999999918,
+            "system_cpu_s": 0.0009057916666666577,
+            "response_bytes": 1259
+          },
+          {
+            "wall_ms": 31.586875033099204,
+            "user_cpu_s": 0.018311041666667822,
+            "system_cpu_s": 0.0009515416666667185,
+            "response_bytes": 481
+          },
+          {
+            "wall_ms": 31.475082971155643,
+            "user_cpu_s": 0.01804491666666565,
+            "system_cpu_s": 0.0011625833333333245,
+            "response_bytes": 553
+          },
+          {
+            "wall_ms": 29.230874963104725,
+            "user_cpu_s": 0.017749666666666088,
+            "system_cpu_s": 0.0010908333333333603,
+            "response_bytes": 563
+          },
+          {
+            "wall_ms": 30.211832956410944,
+            "user_cpu_s": 0.01789937500000042,
+            "system_cpu_s": 0.0010615416666666434,
+            "response_bytes": 611
+          },
+          {
+            "wall_ms": 29.87433399539441,
+            "user_cpu_s": 0.017920291666667643,
+            "system_cpu_s": 0.001273958333333393,
+            "response_bytes": 801
+          },
+          {
+            "wall_ms": 29.324375034775585,
+            "user_cpu_s": 0.017855666666665805,
+            "system_cpu_s": 0.001005541666666629,
+            "response_bytes": 439
+          },
+          {
+            "wall_ms": 31.306915974710137,
+            "user_cpu_s": 0.01791712500000033,
+            "system_cpu_s": 0.001107499999999928,
+            "response_bytes": 525
+          },
+          {
+            "wall_ms": 29.49858404463157,
+            "user_cpu_s": 0.017985916666666636,
+            "system_cpu_s": 0.0010263750000001279,
+            "response_bytes": 641
+          },
+          {
+            "wall_ms": 30.343124992214143,
+            "user_cpu_s": 0.01836008333333296,
+            "system_cpu_s": 0.0010009583333332507,
+            "response_bytes": 655
+          },
+          {
+            "wall_ms": 32.16312499716878,
+            "user_cpu_s": 0.018736875000001374,
+            "system_cpu_s": 0.001120916666666616,
+            "response_bytes": 1665
+          },
+          {
+            "wall_ms": 31.998874968849123,
+            "user_cpu_s": 0.018591750000000275,
+            "system_cpu_s": 0.0011793333333334707,
+            "response_bytes": 580
+          },
+          {
+            "wall_ms": 32.012458017561585,
+            "user_cpu_s": 0.01878799999999875,
+            "system_cpu_s": 0.0011065833333333101,
+            "response_bytes": 630
+          },
+          {
+            "wall_ms": 31.244207988493145,
+            "user_cpu_s": 0.018437124999999555,
+            "system_cpu_s": 0.0010419166666665648,
+            "response_bytes": 750
+          },
+          {
+            "wall_ms": 31.62662498652935,
+            "user_cpu_s": 0.018263749999999447,
+            "system_cpu_s": 0.001035791666666753,
+            "response_bytes": 1290
+          }
+        ],
+        "median": {
+          "wall_ms": 31.06797899818048,
+          "user_cpu_s": 0.018199416666667016,
+          "system_cpu_s": 0.0010741458333332534,
+          "response_bytes": 595.5
+        }
+      }
+    }
+  },
+  "playwright": {
+    "fast": {
+      "index_runs": [
+        {
+          "wall_ms": 1289.6829579840414,
+          "user_cpu_s": 6.328981958333333,
+          "system_cpu_s": 0.7749092083333333,
+          "peak_sampled_rss_bytes": 236470272,
+          "index_bytes": 51892060,
+          "index_allocated_bytes": 51949568,
+          "indexed_files": 1145
+        },
+        {
+          "wall_ms": 1309.1646250104532,
+          "user_cpu_s": 6.350564291666667,
+          "system_cpu_s": 0.7816252083333334,
+          "peak_sampled_rss_bytes": 237387776,
+          "index_bytes": 51957596,
+          "index_allocated_bytes": 52015104,
+          "indexed_files": 1145
+        },
+        {
+          "wall_ms": 1298.49162499886,
+          "user_cpu_s": 6.3965165,
+          "system_cpu_s": 0.7582432916666666,
+          "peak_sampled_rss_bytes": 237682688,
+          "index_bytes": 51892060,
+          "index_allocated_bytes": 51949568,
+          "indexed_files": 1145
+        }
+      ],
+      "index_median": {
+        "wall_ms": 1298.49162499886,
+        "user_cpu_s": 6.350564291666667,
+        "system_cpu_s": 0.7749092083333333,
+        "peak_sampled_rss_bytes": 237387776,
+        "index_bytes": 51892060,
+        "index_allocated_bytes": 51949568,
+        "indexed_files": 1145
+      },
+      "accuracy": [
+        {
+          "hits": [],
+          "misses": [
+            "tests/library/unit/clock.spec.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "tests/library/unit/clock.spec.ts",
+            "tests/library/unit/timeout-runner.spec.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/playwright-core/src/tools/backend/response.ts",
+            "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/playwright-core/src/cli/program.ts",
+            "packages/playwright-core/src/tools/cli-client/cli.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/web/src/components/codeMirrorWrapper.tsx",
+            "packages/web/src/components/errorMessage.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/html-reporter/src/testErrorView.tsx",
+            "packages/trace-viewer/src/ui/consoleTab.tsx"
+          ]
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/playwright-core/src/tools/trace/traceCli.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/playwright-core/src/tools/trace/traceCli.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/server/android/android.ts",
+            "packages/playwright-core/src/server/fetch.ts",
+            "packages/playwright-core/src/server/frames.ts",
+            "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/isomorphic/codegen/csharp.ts",
+            "packages/isomorphic/codegen/java.ts",
+            "packages/isomorphic/codegen/javascript.ts",
+            "packages/isomorphic/codegen/python.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/injected/src/injectedScript.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/playwright-core/src/tools/cli-client/program.ts",
+            "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+            "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "utils/test-results-db/download.ts",
+            "utils/test-results-db/update.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright/src/matchers/expect.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/playwright-core/src/tools/cli-client/program.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright/src/runner/tasks.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright/src/transform/esmLoader.ts",
+            "packages/playwright/src/transform/esmLoaderSync.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+            "packages/playwright-core/src/server/frames.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/playwright-core/src/tools/backend/tab.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/playwright-core/src/tools/backend/common.ts",
+            "packages/playwright-core/src/tools/backend/tabs.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "tests/page/page-screenshot.spec.ts",
+            "tests/playwright-test/to-have-screenshot.spec.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        }
+      ],
+      "warm_queries": {
+        "samples": [
+          {
+            "wall_ms": 22.83387497300282,
+            "user_cpu_s": 0.00904195833333297,
+            "system_cpu_s": 0.001515541666666636,
+            "response_bytes": 423
+          },
+          {
+            "wall_ms": 22.363750031217933,
+            "user_cpu_s": 0.008834791666666637,
+            "system_cpu_s": 0.001277000000000049,
+            "response_bytes": 423
+          },
+          {
+            "wall_ms": 21.70833299169317,
+            "user_cpu_s": 0.00871308333333376,
+            "system_cpu_s": 0.0007401666666666656,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 22.361166018527,
+            "user_cpu_s": 0.009202083333333111,
+            "system_cpu_s": 0.0008415833333332937,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 20.591292006429285,
+            "user_cpu_s": 0.009212583333333366,
+            "system_cpu_s": 0.0009114583333333775,
+            "response_bytes": 759
+          },
+          {
+            "wall_ms": 22.75750000262633,
+            "user_cpu_s": 0.009312291666666259,
+            "system_cpu_s": 0.0012939583333332742,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 19.889125018380582,
+            "user_cpu_s": 0.008914041666666556,
+            "system_cpu_s": 0.000924583333333408,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.321292035281658,
+            "user_cpu_s": 0.008848958333333943,
+            "system_cpu_s": 0.0008545416666666007,
+            "response_bytes": 807
+          },
+          {
+            "wall_ms": 22.167083981912583,
+            "user_cpu_s": 0.009152458333333788,
+            "system_cpu_s": 0.0008495833333334197,
+            "response_bytes": 699
+          },
+          {
+            "wall_ms": 21.146290993783623,
+            "user_cpu_s": 0.00905524999999958,
+            "system_cpu_s": 0.0009357499999999794,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 21.918290993198752,
+            "user_cpu_s": 0.008932499999999427,
+            "system_cpu_s": 0.0008590000000000448,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.55783399939537,
+            "user_cpu_s": 0.008796000000000729,
+            "system_cpu_s": 0.0007859583333332265,
+            "response_bytes": 503
+          },
+          {
+            "wall_ms": 19.667165994178504,
+            "user_cpu_s": 0.008717249999999389,
+            "system_cpu_s": 0.0008052500000000027,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 19.68662498984486,
+            "user_cpu_s": 0.008634833333333314,
+            "system_cpu_s": 0.0006720416666666726,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.53262501815334,
+            "user_cpu_s": 0.009001916666666563,
+            "system_cpu_s": 0.0009679583333334177,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 19.33441695291549,
+            "user_cpu_s": 0.008728833333333564,
+            "system_cpu_s": 0.0007572916666666145,
+            "response_bytes": 567
+          },
+          {
+            "wall_ms": 22.01470802538097,
+            "user_cpu_s": 0.00893620833333312,
+            "system_cpu_s": 0.0007962083333333247,
+            "response_bytes": 587
+          },
+          {
+            "wall_ms": 21.09704102622345,
+            "user_cpu_s": 0.009174625000000353,
+            "system_cpu_s": 0.0010641666666667074,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 19.805958028882742,
+            "user_cpu_s": 0.00906475000000036,
+            "system_cpu_s": 0.0009013333333333581,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 19.818708999082446,
+            "user_cpu_s": 0.008736583333332954,
+            "system_cpu_s": 0.0009341249999999673,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 22.19020901247859,
+            "user_cpu_s": 0.008986874999999717,
+            "system_cpu_s": 0.0009178333333333469,
+            "response_bytes": 423
+          },
+          {
+            "wall_ms": 21.929832990281284,
+            "user_cpu_s": 0.009246166666667527,
+            "system_cpu_s": 0.0010645833333332994,
+            "response_bytes": 423
+          },
+          {
+            "wall_ms": 19.858791958540678,
+            "user_cpu_s": 0.008517291666666066,
+            "system_cpu_s": 0.0009312916666666798,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 20.106791984289885,
+            "user_cpu_s": 0.008208333333333446,
+            "system_cpu_s": 0.0006877083333333329,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 20.22804197622463,
+            "user_cpu_s": 0.008679583333332888,
+            "system_cpu_s": 0.0009386250000000563,
+            "response_bytes": 759
+          },
+          {
+            "wall_ms": 21.636333025526255,
+            "user_cpu_s": 0.008433166666667555,
+            "system_cpu_s": 0.0009480833333333262,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 19.557207997422665,
+            "user_cpu_s": 0.008360333333333237,
+            "system_cpu_s": 0.0007547916666666293,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.261166024487466,
+            "user_cpu_s": 0.008858333333333634,
+            "system_cpu_s": 0.0010043333333333536,
+            "response_bytes": 807
+          },
+          {
+            "wall_ms": 21.809875033795834,
+            "user_cpu_s": 0.008720333333333413,
+            "system_cpu_s": 0.0008046250000000425,
+            "response_bytes": 699
+          },
+          {
+            "wall_ms": 19.78733396390453,
+            "user_cpu_s": 0.008517874999999092,
+            "system_cpu_s": 0.0012174166666665633,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 20.72866598609835,
+            "user_cpu_s": 0.008792875000000061,
+            "system_cpu_s": 0.0008836666666667385,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.39654103666544,
+            "user_cpu_s": 0.008682625000000267,
+            "system_cpu_s": 0.0008395000000000451,
+            "response_bytes": 503
+          },
+          {
+            "wall_ms": 22.16891699936241,
+            "user_cpu_s": 0.009005625000000256,
+            "system_cpu_s": 0.000872749999999891,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 20.758875005412847,
+            "user_cpu_s": 0.008924916666666616,
+            "system_cpu_s": 0.0009257500000000387,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 22.51679199980572,
+            "user_cpu_s": 0.009032999999999725,
+            "system_cpu_s": 0.0010221666666666966,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 22.21724996343255,
+            "user_cpu_s": 0.009012833333333265,
+            "system_cpu_s": 0.0009029166666665808,
+            "response_bytes": 567
+          },
+          {
+            "wall_ms": 22.22762501332909,
+            "user_cpu_s": 0.008912083333333098,
+            "system_cpu_s": 0.0010277083333333375,
+            "response_bytes": 587
+          },
+          {
+            "wall_ms": 21.751665975898504,
+            "user_cpu_s": 0.008679333333334177,
+            "system_cpu_s": 0.0008274166666667112,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 20.098291977774352,
+            "user_cpu_s": 0.008519624999999326,
+            "system_cpu_s": 0.0008435416666666082,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 22.727083996869624,
+            "user_cpu_s": 0.009382583333334091,
+            "system_cpu_s": 0.0014326666666667452,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 20.704708993434906,
+            "user_cpu_s": 0.009190166666665778,
+            "system_cpu_s": 0.0011749999999999608,
+            "response_bytes": 423
+          },
+          {
+            "wall_ms": 20.339958951808512,
+            "user_cpu_s": 0.008924874999999971,
+            "system_cpu_s": 0.001204708333333414,
+            "response_bytes": 423
+          },
+          {
+            "wall_ms": 22.211333038285375,
+            "user_cpu_s": 0.008869041666667113,
+            "system_cpu_s": 0.0010417499999999858,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.925624983850867,
+            "user_cpu_s": 0.00892150000000059,
+            "system_cpu_s": 0.0010176666666666077,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.567334013525397,
+            "user_cpu_s": 0.008856291666665728,
+            "system_cpu_s": 0.0008860416666666449,
+            "response_bytes": 759
+          },
+          {
+            "wall_ms": 19.321874948218465,
+            "user_cpu_s": 0.008560374999999851,
+            "system_cpu_s": 0.0008560000000000338,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.75987500231713,
+            "user_cpu_s": 0.00862491666666724,
+            "system_cpu_s": 0.0012129166666666191,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.28866600105539,
+            "user_cpu_s": 0.008986291666666691,
+            "system_cpu_s": 0.0012697500000001063,
+            "response_bytes": 807
+          },
+          {
+            "wall_ms": 20.569999993313104,
+            "user_cpu_s": 0.008140749999999836,
+            "system_cpu_s": 0.0011064583333332313,
+            "response_bytes": 699
+          },
+          {
+            "wall_ms": 19.05504200840369,
+            "user_cpu_s": 0.008251333333333943,
+            "system_cpu_s": 0.0008297500000001174,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 22.130582947283983,
+            "user_cpu_s": 0.008867291666666877,
+            "system_cpu_s": 0.000985458333333314,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 22.070292034186423,
+            "user_cpu_s": 0.008775124999998996,
+            "system_cpu_s": 0.0010335416666666362,
+            "response_bytes": 503
+          },
+          {
+            "wall_ms": 21.653791016433388,
+            "user_cpu_s": 0.008601083333333731,
+            "system_cpu_s": 0.0010422916666666567,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 21.669166977517307,
+            "user_cpu_s": 0.008462500000000484,
+            "system_cpu_s": 0.001046625000000022,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 21.920332976151258,
+            "user_cpu_s": 0.00869520833333276,
+            "system_cpu_s": 0.0009707500000000606,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 21.766874997410923,
+            "user_cpu_s": 0.00892112499999963,
+            "system_cpu_s": 0.0010109999999999807,
+            "response_bytes": 567
+          },
+          {
+            "wall_ms": 22.38070801831782,
+            "user_cpu_s": 0.00904858333333411,
+            "system_cpu_s": 0.0010791666666666183,
+            "response_bytes": 588
+          },
+          {
+            "wall_ms": 20.05483297398314,
+            "user_cpu_s": 0.009139208333332666,
+            "system_cpu_s": 0.0008881250000000382,
+            "response_bytes": 556
+          },
+          {
+            "wall_ms": 22.556957963388413,
+            "user_cpu_s": 0.009168916666666554,
+            "system_cpu_s": 0.00100791666666668,
+            "response_bytes": 556
+          },
+          {
+            "wall_ms": 21.961667051073164,
+            "user_cpu_s": 0.009202875000000516,
+            "system_cpu_s": 0.0010639999999999838,
+            "response_bytes": 556
+          }
+        ],
+        "median": {
+          "wall_ms": 21.601833519525826,
+          "user_cpu_s": 0.008868166666666996,
+          "system_cpu_s": 0.0009349374999999733,
+          "response_bytes": 555.0
+        }
+      }
+    },
+    "full": {
+      "index_runs": [
+        {
+          "wall_ms": 3184.9158330005594,
+          "user_cpu_s": 20.776271875,
+          "system_cpu_s": 1.9754932083333332,
+          "peak_sampled_rss_bytes": 494714880,
+          "index_bytes": 132487630,
+          "index_allocated_bytes": 132583424,
+          "indexed_files": 2548
+        },
+        {
+          "wall_ms": 3222.3881669924594,
+          "user_cpu_s": 20.963754791666663,
+          "system_cpu_s": 2.008794,
+          "peak_sampled_rss_bytes": 480903168,
+          "index_bytes": 133011918,
+          "index_allocated_bytes": 133107712,
+          "indexed_files": 2548
+        },
+        {
+          "wall_ms": 3223.262166022323,
+          "user_cpu_s": 20.918336208333333,
+          "system_cpu_s": 1.9564999166666668,
+          "peak_sampled_rss_bytes": 473972736,
+          "index_bytes": 132487630,
+          "index_allocated_bytes": 132583424,
+          "indexed_files": 2548
+        }
+      ],
+      "index_median": {
+        "wall_ms": 3222.3881669924594,
+        "user_cpu_s": 20.918336208333333,
+        "system_cpu_s": 1.9754932083333332,
+        "peak_sampled_rss_bytes": 480903168,
+        "index_bytes": 132487630,
+        "index_allocated_bytes": 132583424,
+        "indexed_files": 2548
+      },
+      "accuracy": [
+        {
+          "hits": [
+            "tests/library/unit/clock.spec.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "tests/library/unit/timeout-runner.spec.ts"
+          ],
+          "misses": [
+            "tests/library/unit/clock.spec.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/tools/backend/response.ts",
+            "packages/playwright-core/src/tools/mcp/browserFactory.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/tools/cli-client/cli.ts"
+          ],
+          "misses": [
+            "packages/playwright-core/src/cli/program.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/web/src/components/codeMirrorWrapper.tsx",
+            "packages/web/src/components/errorMessage.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/html-reporter/src/testErrorView.tsx",
+            "packages/trace-viewer/src/ui/consoleTab.tsx"
+          ]
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/tools/trace/traceCli.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/tools/trace/traceCli.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/server/android/android.ts",
+            "packages/playwright-core/src/server/fetch.ts",
+            "packages/playwright-core/src/server/frames.ts",
+            "packages/playwright-core/src/server/trace/recorder/tracing.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/isomorphic/codegen/csharp.ts",
+            "packages/isomorphic/codegen/java.ts",
+            "packages/isomorphic/codegen/javascript.ts",
+            "packages/isomorphic/codegen/python.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/injected/src/injectedScript.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/tools/cli-client/program.ts",
+            "packages/playwright-core/src/tools/dashboard/dashboardApp.ts",
+            "packages/playwright-core/src/tools/trace/traceSnapshot.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "utils/test-results-db/download.ts",
+            "utils/test-results-db/update.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright/src/matchers/expect.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/tools/cli-client/program.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright/src/runner/tasks.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright/src/transform/esmLoader.ts",
+            "packages/playwright/src/transform/esmLoaderSync.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/server/dispatchers/dispatcher.ts",
+            "packages/playwright-core/src/server/frames.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/tools/backend/tab.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/playwright-core/src/tools/backend/common.ts",
+            "packages/playwright-core/src/tools/backend/tabs.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "tests/page/page-screenshot.spec.ts",
+            "tests/playwright-test/to-have-screenshot.spec.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        }
+      ],
+      "warm_queries": {
+        "samples": [
+          {
+            "wall_ms": 35.284832993056625,
+            "user_cpu_s": 0.02144012499999866,
+            "system_cpu_s": 0.001593458333333346,
+            "response_bytes": 499
+          },
+          {
+            "wall_ms": 35.343749972525984,
+            "user_cpu_s": 0.02139974999999794,
+            "system_cpu_s": 0.0016959166666665262,
+            "response_bytes": 517
+          },
+          {
+            "wall_ms": 35.5303329997696,
+            "user_cpu_s": 0.021364625000001393,
+            "system_cpu_s": 0.0018287500000001983,
+            "response_bytes": 713
+          },
+          {
+            "wall_ms": 33.51754101458937,
+            "user_cpu_s": 0.02155670833333308,
+            "system_cpu_s": 0.00163695833333329,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 35.092458012513816,
+            "user_cpu_s": 0.021425208333332908,
+            "system_cpu_s": 0.0015237499999999856,
+            "response_bytes": 759
+          },
+          {
+            "wall_ms": 35.526541993021965,
+            "user_cpu_s": 0.02158725000000102,
+            "system_cpu_s": 0.0017695416666668046,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 35.18033301224932,
+            "user_cpu_s": 0.02182491666666749,
+            "system_cpu_s": 0.001775458333333248,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 35.51620797952637,
+            "user_cpu_s": 0.021497666666666266,
+            "system_cpu_s": 0.0017313749999999886,
+            "response_bytes": 807
+          },
+          {
+            "wall_ms": 34.98137497808784,
+            "user_cpu_s": 0.0215833333333341,
+            "system_cpu_s": 0.0016779166666667487,
+            "response_bytes": 699
+          },
+          {
+            "wall_ms": 35.61758395517245,
+            "user_cpu_s": 0.021743541666665218,
+            "system_cpu_s": 0.001645416666666508,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 35.902915988117456,
+            "user_cpu_s": 0.021854875000000086,
+            "system_cpu_s": 0.0018132499999999722,
+            "response_bytes": 733
+          },
+          {
+            "wall_ms": 35.89512500911951,
+            "user_cpu_s": 0.024553583333331942,
+            "system_cpu_s": 0.004556250000000046,
+            "response_bytes": 503
+          },
+          {
+            "wall_ms": 33.59520900994539,
+            "user_cpu_s": 0.02863941666667036,
+            "system_cpu_s": 0.007156583333333376,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 33.318041008897126,
+            "user_cpu_s": 0.021363708333332898,
+            "system_cpu_s": 0.0014582916666667015,
+            "response_bytes": 475
+          },
+          {
+            "wall_ms": 33.86666701408103,
+            "user_cpu_s": 0.02108337499999909,
+            "system_cpu_s": 0.0016179999999998162,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 32.55041700322181,
+            "user_cpu_s": 0.020882125000000935,
+            "system_cpu_s": 0.0013935833333333114,
+            "response_bytes": 567
+          },
+          {
+            "wall_ms": 32.38300001248717,
+            "user_cpu_s": 0.020819874999999006,
+            "system_cpu_s": 0.0016036666666667994,
+            "response_bytes": 587
+          },
+          {
+            "wall_ms": 33.14812498865649,
+            "user_cpu_s": 0.020955916666666925,
+            "system_cpu_s": 0.0016165000000000276,
+            "response_bytes": 461
+          },
+          {
+            "wall_ms": 33.06350001366809,
+            "user_cpu_s": 0.02073616666666463,
+            "system_cpu_s": 0.0016246250000000878,
+            "response_bytes": 699
+          },
+          {
+            "wall_ms": 33.365749986842275,
+            "user_cpu_s": 0.020882291666667514,
+            "system_cpu_s": 0.001584166666666655,
+            "response_bytes": 539
+          },
+          {
+            "wall_ms": 35.71324999211356,
+            "user_cpu_s": 0.021206125000001554,
+            "system_cpu_s": 0.0026874999999997964,
+            "response_bytes": 499
+          },
+          {
+            "wall_ms": 34.18249997776002,
+            "user_cpu_s": 0.020735583333333918,
+            "system_cpu_s": 0.0027202500000001947,
+            "response_bytes": 517
+          },
+          {
+            "wall_ms": 33.93579204566777,
+            "user_cpu_s": 0.021009916666666257,
+            "system_cpu_s": 0.0016255833333332058,
+            "response_bytes": 713
+          },
+          {
+            "wall_ms": 34.364250022917986,
+            "user_cpu_s": 0.020923458333331015,
+            "system_cpu_s": 0.0015325833333332955,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 33.98474998539314,
+            "user_cpu_s": 0.021582500000001205,
+            "system_cpu_s": 0.0015379583333333575,
+            "response_bytes": 759
+          },
+          {
+            "wall_ms": 34.763915988150984,
+            "user_cpu_s": 0.020857125000000216,
+            "system_cpu_s": 0.0016442500000001664,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 33.20562501903623,
+            "user_cpu_s": 0.020782791666664375,
+            "system_cpu_s": 0.0015478750000000087,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 34.54379102913663,
+            "user_cpu_s": 0.021198791666667455,
+            "system_cpu_s": 0.0015410833333331583,
+            "response_bytes": 807
+          },
+          {
+            "wall_ms": 34.21666700160131,
+            "user_cpu_s": 0.021059333333332354,
+            "system_cpu_s": 0.001568166666666692,
+            "response_bytes": 699
+          },
+          {
+            "wall_ms": 35.08979198522866,
+            "user_cpu_s": 0.021317041666667664,
+            "system_cpu_s": 0.0014916250000001259,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 34.90941599011421,
+            "user_cpu_s": 0.02102050000000096,
+            "system_cpu_s": 0.0016775000000000123,
+            "response_bytes": 733
+          },
+          {
+            "wall_ms": 33.229292021133006,
+            "user_cpu_s": 0.020791124999997947,
+            "system_cpu_s": 0.0016777916666668145,
+            "response_bytes": 503
+          },
+          {
+            "wall_ms": 33.0549159552902,
+            "user_cpu_s": 0.020783750000002987,
+            "system_cpu_s": 0.0016365833333331983,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 34.868957998696715,
+            "user_cpu_s": 0.021147166666665718,
+            "system_cpu_s": 0.0014866666666668003,
+            "response_bytes": 475
+          },
+          {
+            "wall_ms": 34.82058295048773,
+            "user_cpu_s": 0.021024041666664606,
+            "system_cpu_s": 0.001593624999999925,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 35.12408398091793,
+            "user_cpu_s": 0.02122133333333498,
+            "system_cpu_s": 0.0017205833333332199,
+            "response_bytes": 567
+          },
+          {
+            "wall_ms": 34.630583017133176,
+            "user_cpu_s": 0.020734875000002113,
+            "system_cpu_s": 0.0016561249999999875,
+            "response_bytes": 587
+          },
+          {
+            "wall_ms": 32.61958301300183,
+            "user_cpu_s": 0.02075004166666542,
+            "system_cpu_s": 0.0016160000000000015,
+            "response_bytes": 461
+          },
+          {
+            "wall_ms": 34.73204100737348,
+            "user_cpu_s": 0.020910083333334585,
+            "system_cpu_s": 0.0015686666666667182,
+            "response_bytes": 699
+          },
+          {
+            "wall_ms": 33.5082919918932,
+            "user_cpu_s": 0.02053920833333204,
+            "system_cpu_s": 0.0016300416666667945,
+            "response_bytes": 539
+          },
+          {
+            "wall_ms": 34.930958005134016,
+            "user_cpu_s": 0.02126666666666758,
+            "system_cpu_s": 0.0017603749999997587,
+            "response_bytes": 499
+          },
+          {
+            "wall_ms": 34.844040987081826,
+            "user_cpu_s": 0.021363583333331805,
+            "system_cpu_s": 0.00149354166666694,
+            "response_bytes": 517
+          },
+          {
+            "wall_ms": 33.01608399488032,
+            "user_cpu_s": 0.021040083333335548,
+            "system_cpu_s": 0.001511958333333165,
+            "response_bytes": 713
+          },
+          {
+            "wall_ms": 33.8007920072414,
+            "user_cpu_s": 0.02171879166666668,
+            "system_cpu_s": 0.0016088333333333486,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 33.48337498027831,
+            "user_cpu_s": 0.021697083333332052,
+            "system_cpu_s": 0.0016002083333332626,
+            "response_bytes": 759
+          },
+          {
+            "wall_ms": 35.76704201987013,
+            "user_cpu_s": 0.021969708333333116,
+            "system_cpu_s": 0.0015700833333335065,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 33.52958400500938,
+            "user_cpu_s": 0.021033458333333255,
+            "system_cpu_s": 0.0015377083333332,
+            "response_bytes": 467
+          },
+          {
+            "wall_ms": 33.02337497007102,
+            "user_cpu_s": 0.021183999999998166,
+            "system_cpu_s": 0.0015643749999999974,
+            "response_bytes": 807
+          },
+          {
+            "wall_ms": 32.5992499710992,
+            "user_cpu_s": 0.02082366666666946,
+            "system_cpu_s": 0.0017472083333333725,
+            "response_bytes": 699
+          },
+          {
+            "wall_ms": 33.84079097304493,
+            "user_cpu_s": 0.020885124999999356,
+            "system_cpu_s": 0.002261375000000021,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 33.417875005397946,
+            "user_cpu_s": 0.020757458333330498,
+            "system_cpu_s": 0.0025950833333332015,
+            "response_bytes": 733
+          },
+          {
+            "wall_ms": 35.045749973505735,
+            "user_cpu_s": 0.02095641666666666,
+            "system_cpu_s": 0.0018822916666667276,
+            "response_bytes": 503
+          },
+          {
+            "wall_ms": 35.047957964707166,
+            "user_cpu_s": 0.021169874999999817,
+            "system_cpu_s": 0.0015947500000002002,
+            "response_bytes": 447
+          },
+          {
+            "wall_ms": 34.63870903942734,
+            "user_cpu_s": 0.020836916666669425,
+            "system_cpu_s": 0.0015906249999997693,
+            "response_bytes": 475
+          },
+          {
+            "wall_ms": 34.22358399257064,
+            "user_cpu_s": 0.02069291666666658,
+            "system_cpu_s": 0.0016287500000002294,
+            "response_bytes": 441
+          },
+          {
+            "wall_ms": 34.47354200761765,
+            "user_cpu_s": 0.020793333333333587,
+            "system_cpu_s": 0.0014712916666665085,
+            "response_bytes": 567
+          },
+          {
+            "wall_ms": 35.00229096971452,
+            "user_cpu_s": 0.021102583333330406,
+            "system_cpu_s": 0.0016549583333333566,
+            "response_bytes": 588
+          },
+          {
+            "wall_ms": 33.76920899609104,
+            "user_cpu_s": 0.020754583333333167,
+            "system_cpu_s": 0.0015000416666666992,
+            "response_bytes": 462
+          },
+          {
+            "wall_ms": 34.887082991190255,
+            "user_cpu_s": 0.020949791666668993,
+            "system_cpu_s": 0.0017076666666667021,
+            "response_bytes": 700
+          },
+          {
+            "wall_ms": 34.90554098971188,
+            "user_cpu_s": 0.020992583333332794,
+            "system_cpu_s": 0.0016427083333331546,
+            "response_bytes": 540
+          }
+        ],
+        "median": {
+          "wall_ms": 34.50866651837714,
+          "user_cpu_s": 0.02104970833333395,
+          "system_cpu_s": 0.0016251041666666467,
+          "response_bytes": 510.0
+        }
+      }
+    }
+  },
+  "zod": {
+    "fast": {
+      "index_runs": [
+        {
+          "wall_ms": 564.2367909895256,
+          "user_cpu_s": 1.4304300416666664,
+          "system_cpu_s": 0.254885,
+          "peak_sampled_rss_bytes": 101744640,
+          "index_bytes": 13895863,
+          "index_allocated_bytes": 13901824,
+          "indexed_files": 253
+        },
+        {
+          "wall_ms": 580.5040839477442,
+          "user_cpu_s": 1.4432225833333334,
+          "system_cpu_s": 0.24375179166666666,
+          "peak_sampled_rss_bytes": 96813056,
+          "index_bytes": 13961399,
+          "index_allocated_bytes": 13967360,
+          "indexed_files": 253
+        },
+        {
+          "wall_ms": 580.9947079978883,
+          "user_cpu_s": 1.4354323333333332,
+          "system_cpu_s": 0.2382264583333333,
+          "peak_sampled_rss_bytes": 113803264,
+          "index_bytes": 13895863,
+          "index_allocated_bytes": 13901824,
+          "indexed_files": 253
+        }
+      ],
+      "index_median": {
+        "wall_ms": 580.5040839477442,
+        "user_cpu_s": 1.4354323333333332,
+        "system_cpu_s": 0.24375179166666666,
+        "peak_sampled_rss_bytes": 101744640,
+        "index_bytes": 13895863,
+        "index_allocated_bytes": 13901824,
+        "indexed_files": 253
+      },
+      "accuracy": [
+        {
+          "hits": [],
+          "misses": [
+            "packages/zod/src/v4/core/core.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/core/compile.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v3/types.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/classic/schemas.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/docs/lib/source.server.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/docs/vite.config.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/bench/memory/breakdown.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/bench/array.ts",
+            "packages/bench/discriminated-union.ts",
+            "packages/bench/jit-union.ts",
+            "packages/bench/lazy-box.ts",
+            "packages/bench/libs.ts",
+            "packages/bench/property-access.ts",
+            "packages/bench/safe.ts",
+            "packages/bench/single-item-union.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/zod/src/v4/core/tests/locales/en.test.ts",
+            "packages/zod/src/v4/core/tests/locales/tk.test.ts",
+            "packages/zod/src/v4/core/tests/locales/tr.test.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/docs/vite.config.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/classic/in-out.ts",
+            "packages/zod/src/v4/core/visit.ts",
+            "packages/zod/src/v4/mini/in-out.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/zod/src/v4/core/compile.ts",
+            "packages/zod/src/v4/mini/schemas.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/bench/memory/compiled-slope.ts",
+            "packages/zod/src/compile.ts"
+          ],
+          "misses": [
+            "packages/zod/src/v4/core/tests/compile-differential.test.ts",
+            "packages/zod/src/v4/core/tests/compile-generative.test.ts",
+            "packages/zod/src/v4/core/tests/compile.test.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/bench/compile-matrix.ts",
+            "packages/bench/validate-vs-safeparse.ts"
+          ]
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/docs/lib/markdown.server.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/classic/from-json-schema.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/zod/src/v4/core/schemas.ts",
+            "packages/zod/src/v4/core/serialize.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/zod/src/v3/types.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v3/types.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/bench/memory/prop-arrays.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [],
+          "misses": [
+            "packages/docs/components/code-block.tsx",
+            "packages/docs/components/copy-markdown-button.tsx"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/core/json-schema-generator.ts",
+            "packages/zod/src/v4/core/json-schema-processors.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v3/types.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        }
+      ],
+      "warm_queries": {
+        "samples": [
+          {
+            "wall_ms": 16.64804096799344,
+            "user_cpu_s": 0.003727291666666757,
+            "system_cpu_s": 0.000722958333333355,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.680541972164065,
+            "user_cpu_s": 0.003700583333333315,
+            "system_cpu_s": 0.0008205416666666436,
+            "response_bytes": 515
+          },
+          {
+            "wall_ms": 16.345334006473422,
+            "user_cpu_s": 0.0036130833333331116,
+            "system_cpu_s": 0.0007083333333333189,
+            "response_bytes": 511
+          },
+          {
+            "wall_ms": 15.741750015877187,
+            "user_cpu_s": 0.0036186666666666867,
+            "system_cpu_s": 0.0007272500000000033,
+            "response_bytes": 535
+          },
+          {
+            "wall_ms": 16.607875004410744,
+            "user_cpu_s": 0.0035971666666667276,
+            "system_cpu_s": 0.0006913750000000212,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.608832986094058,
+            "user_cpu_s": 0.0036901666666666376,
+            "system_cpu_s": 0.0007307499999999681,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.8700409703888,
+            "user_cpu_s": 0.003761833333333457,
+            "system_cpu_s": 0.0009814166666666784,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 16.87774999300018,
+            "user_cpu_s": 0.0037544166666666464,
+            "system_cpu_s": 0.0012120000000000013,
+            "response_bytes": 897
+          },
+          {
+            "wall_ms": 16.10587496543303,
+            "user_cpu_s": 0.003821416666666653,
+            "system_cpu_s": 0.0007371250000000097,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.906082979403436,
+            "user_cpu_s": 0.0036606666666665526,
+            "system_cpu_s": 0.0009601250000000153,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.551500011701137,
+            "user_cpu_s": 0.003634041666666689,
+            "system_cpu_s": 0.0006462499999999929,
+            "response_bytes": 835
+          },
+          {
+            "wall_ms": 15.568917035125196,
+            "user_cpu_s": 0.0036984999999999215,
+            "system_cpu_s": 0.0008699583333333204,
+            "response_bytes": 673
+          },
+          {
+            "wall_ms": 16.3493329891935,
+            "user_cpu_s": 0.0034438333333334376,
+            "system_cpu_s": 0.0009215416666666799,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 14.8599169915542,
+            "user_cpu_s": 0.003231583333333267,
+            "system_cpu_s": 0.0007086666666666936,
+            "response_bytes": 701
+          },
+          {
+            "wall_ms": 16.242709010839462,
+            "user_cpu_s": 0.0032787499999999714,
+            "system_cpu_s": 0.0007145833333332817,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 16.34562498657033,
+            "user_cpu_s": 0.003240166666666708,
+            "system_cpu_s": 0.0007955833333333645,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 16.16929197916761,
+            "user_cpu_s": 0.0032441666666666266,
+            "system_cpu_s": 0.0006317083333333186,
+            "response_bytes": 435
+          },
+          {
+            "wall_ms": 16.082125017419457,
+            "user_cpu_s": 0.0031770833333333304,
+            "system_cpu_s": 0.0006631666666666458,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 15.693332999944687,
+            "user_cpu_s": 0.0029285416666668023,
+            "system_cpu_s": 0.0005670416666667179,
+            "response_bytes": 669
+          },
+          {
+            "wall_ms": 15.862125030253083,
+            "user_cpu_s": 0.0029572500000000592,
+            "system_cpu_s": 0.0006134583333333114,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 15.899665944743901,
+            "user_cpu_s": 0.002953083333333273,
+            "system_cpu_s": 0.0006570416666666894,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 15.51604102132842,
+            "user_cpu_s": 0.003056999999999886,
+            "system_cpu_s": 0.0005412083333333212,
+            "response_bytes": 515
+          },
+          {
+            "wall_ms": 15.683415986131877,
+            "user_cpu_s": 0.0028974166666667052,
+            "system_cpu_s": 0.0005108333333333354,
+            "response_bytes": 511
+          },
+          {
+            "wall_ms": 16.107333009131253,
+            "user_cpu_s": 0.0031174166666668446,
+            "system_cpu_s": 0.0006347083333333297,
+            "response_bytes": 535
+          },
+          {
+            "wall_ms": 15.841124986764044,
+            "user_cpu_s": 0.0029682499999997627,
+            "system_cpu_s": 0.0005920833333333587,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.11174998106435,
+            "user_cpu_s": 0.0030556250000000314,
+            "system_cpu_s": 0.0007114999999999812,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.027500038035214,
+            "user_cpu_s": 0.003161125000000012,
+            "system_cpu_s": 0.0006065416666666712,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 16.03100000647828,
+            "user_cpu_s": 0.0032437083333335345,
+            "system_cpu_s": 0.0007199166666666268,
+            "response_bytes": 897
+          },
+          {
+            "wall_ms": 14.010625018272549,
+            "user_cpu_s": 0.0032008333333332613,
+            "system_cpu_s": 0.0005400000000000457,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.084000002592802,
+            "user_cpu_s": 0.0032077083333334013,
+            "system_cpu_s": 0.0005542916666666346,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 15.197290980722755,
+            "user_cpu_s": 0.0033917916666664077,
+            "system_cpu_s": 0.0006939166666666511,
+            "response_bytes": 835
+          },
+          {
+            "wall_ms": 15.367040992714465,
+            "user_cpu_s": 0.003443541666666635,
+            "system_cpu_s": 0.0006553333333333156,
+            "response_bytes": 673
+          },
+          {
+            "wall_ms": 16.309999977238476,
+            "user_cpu_s": 0.0033675833333333843,
+            "system_cpu_s": 0.0006964583333333533,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.43679104745388,
+            "user_cpu_s": 0.003470291666666722,
+            "system_cpu_s": 0.0008260416666666399,
+            "response_bytes": 701
+          },
+          {
+            "wall_ms": 16.030667000450194,
+            "user_cpu_s": 0.003595625000000005,
+            "system_cpu_s": 0.0006872916666666687,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 16.639125009533018,
+            "user_cpu_s": 0.003670416666666625,
+            "system_cpu_s": 0.0006490000000000633,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 14.493625028990209,
+            "user_cpu_s": 0.003416333333333456,
+            "system_cpu_s": 0.000608208333333328,
+            "response_bytes": 435
+          },
+          {
+            "wall_ms": 15.75700001558289,
+            "user_cpu_s": 0.0030644583333333413,
+            "system_cpu_s": 0.00046454166666667614,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 15.70124999852851,
+            "user_cpu_s": 0.0028437916666665974,
+            "system_cpu_s": 0.000520833333333276,
+            "response_bytes": 669
+          },
+          {
+            "wall_ms": 13.85229203151539,
+            "user_cpu_s": 0.0028496666666666852,
+            "system_cpu_s": 0.0005112916666667165,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 15.757458982989192,
+            "user_cpu_s": 0.0028083750000000686,
+            "system_cpu_s": 0.0005944583333333375,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 14.894791995175183,
+            "user_cpu_s": 0.0026769999999998297,
+            "system_cpu_s": 0.00046508333333327454,
+            "response_bytes": 515
+          },
+          {
+            "wall_ms": 15.851999982260168,
+            "user_cpu_s": 0.0029113749999999197,
+            "system_cpu_s": 0.000601083333333392,
+            "response_bytes": 511
+          },
+          {
+            "wall_ms": 14.558291004505008,
+            "user_cpu_s": 0.0028894583333335133,
+            "system_cpu_s": 0.0006467083333333018,
+            "response_bytes": 535
+          },
+          {
+            "wall_ms": 15.869958035182208,
+            "user_cpu_s": 0.0029792083333333996,
+            "system_cpu_s": 0.000581333333333307,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 14.9896249640733,
+            "user_cpu_s": 0.003024083333333198,
+            "system_cpu_s": 0.0005315833333333277,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 15.94420796027407,
+            "user_cpu_s": 0.0030830416666667235,
+            "system_cpu_s": 0.0005547083333333711,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 15.970167005434632,
+            "user_cpu_s": 0.0032216666666666158,
+            "system_cpu_s": 0.0008285416666666972,
+            "response_bytes": 897
+          },
+          {
+            "wall_ms": 16.141208994667977,
+            "user_cpu_s": 0.0032990833333332997,
+            "system_cpu_s": 0.0005700416666666567,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.177124984096736,
+            "user_cpu_s": 0.0033132499999997374,
+            "system_cpu_s": 0.0006544999999999872,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.07733400305733,
+            "user_cpu_s": 0.003269833333333372,
+            "system_cpu_s": 0.0005285833333333167,
+            "response_bytes": 835
+          },
+          {
+            "wall_ms": 14.119041967205703,
+            "user_cpu_s": 0.003328250000000227,
+            "system_cpu_s": 0.0005912500000000303,
+            "response_bytes": 673
+          },
+          {
+            "wall_ms": 16.417624952737242,
+            "user_cpu_s": 0.0034964166666665597,
+            "system_cpu_s": 0.0006648333333333026,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.97141700424254,
+            "user_cpu_s": 0.0036614166666667364,
+            "system_cpu_s": 0.0009273333333333338,
+            "response_bytes": 701
+          },
+          {
+            "wall_ms": 14.912874961737543,
+            "user_cpu_s": 0.003361749999999941,
+            "system_cpu_s": 0.000600791666666662,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 16.754416981711984,
+            "user_cpu_s": 0.0036533749999999657,
+            "system_cpu_s": 0.0007597916666666718,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 16.085000010207295,
+            "user_cpu_s": 0.0034681250000000393,
+            "system_cpu_s": 0.0007185833333333447,
+            "response_bytes": 436
+          },
+          {
+            "wall_ms": 14.664542046375573,
+            "user_cpu_s": 0.003242333333333391,
+            "system_cpu_s": 0.0005839583333333709,
+            "response_bytes": 556
+          },
+          {
+            "wall_ms": 14.697250036988407,
+            "user_cpu_s": 0.0031719583333331366,
+            "system_cpu_s": 0.0005914999999999711,
+            "response_bytes": 670
+          },
+          {
+            "wall_ms": 13.403332966845483,
+            "user_cpu_s": 0.003040250000000029,
+            "system_cpu_s": 0.0006838749999999935,
+            "response_bytes": 420
+          }
+        ],
+        "median": {
+          "wall_ms": 16.029083519242704,
+          "user_cpu_s": 0.0032569999999999995,
+          "system_cpu_s": 0.0006549166666666514,
+          "response_bytes": 555.0
+        }
+      }
+    },
+    "full": {
+      "index_runs": [
+        {
+          "wall_ms": 909.1180409886874,
+          "user_cpu_s": 4.163873708333333,
+          "system_cpu_s": 0.5751455833333333,
+          "peak_sampled_rss_bytes": 152010752,
+          "index_bytes": 26110547,
+          "index_allocated_bytes": 26116096,
+          "indexed_files": 665
+        },
+        {
+          "wall_ms": 881.1995410360396,
+          "user_cpu_s": 4.161446791666666,
+          "system_cpu_s": 0.5620959999999999,
+          "peak_sampled_rss_bytes": 152420352,
+          "index_bytes": 26110547,
+          "index_allocated_bytes": 26116096,
+          "indexed_files": 665
+        },
+        {
+          "wall_ms": 887.6129590207711,
+          "user_cpu_s": 4.174539291666666,
+          "system_cpu_s": 0.53478075,
+          "peak_sampled_rss_bytes": 153108480,
+          "index_bytes": 26110547,
+          "index_allocated_bytes": 26116096,
+          "indexed_files": 665
+        }
+      ],
+      "index_median": {
+        "wall_ms": 887.6129590207711,
+        "user_cpu_s": 4.163873708333333,
+        "system_cpu_s": 0.5620959999999999,
+        "peak_sampled_rss_bytes": 152420352,
+        "index_bytes": 26110547,
+        "index_allocated_bytes": 26116096,
+        "indexed_files": 665
+      },
+      "accuracy": [
+        {
+          "hits": [],
+          "misses": [
+            "packages/zod/src/v4/core/core.ts"
+          ],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/core/compile.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v3/types.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/classic/schemas.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/docs/lib/source.server.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/docs/vite.config.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/bench/memory/breakdown.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/bench/array.ts",
+            "packages/bench/discriminated-union.ts",
+            "packages/bench/jit-union.ts",
+            "packages/bench/lazy-box.ts",
+            "packages/bench/libs.ts",
+            "packages/bench/property-access.ts",
+            "packages/bench/safe.ts",
+            "packages/bench/single-item-union.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/core/tests/locales/en.test.ts",
+            "packages/zod/src/v4/core/tests/locales/tk.test.ts",
+            "packages/zod/src/v4/core/tests/locales/tr.test.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/zod/src/v4/locales/ar.ts",
+            "packages/zod/src/v4/locales/az.ts",
+            "packages/zod/src/v4/locales/be.ts",
+            "packages/zod/src/v4/locales/bg.ts",
+            "packages/zod/src/v4/locales/bn.ts",
+            "packages/zod/src/v4/locales/ca.ts",
+            "packages/zod/src/v4/locales/ckb.ts",
+            "packages/zod/src/v4/locales/cs.ts",
+            "packages/zod/src/v4/locales/da.ts",
+            "packages/zod/src/v4/locales/de.ts",
+            "packages/zod/src/v4/locales/el.ts",
+            "packages/zod/src/v4/locales/en.ts",
+            "packages/zod/src/v4/locales/eo.ts",
+            "packages/zod/src/v4/locales/es.ts",
+            "packages/zod/src/v4/locales/fa.ts",
+            "packages/zod/src/v4/locales/fi.ts",
+            "packages/zod/src/v4/locales/fr-CA.ts",
+            "packages/zod/src/v4/locales/fr.ts",
+            "packages/zod/src/v4/locales/gu.ts",
+            "packages/zod/src/v4/locales/he.ts",
+            "packages/zod/src/v4/locales/hi.ts",
+            "packages/zod/src/v4/locales/hr.ts",
+            "packages/zod/src/v4/locales/hu.ts",
+            "packages/zod/src/v4/locales/hy.ts",
+            "packages/zod/src/v4/locales/id.ts",
+            "packages/zod/src/v4/locales/is.ts",
+            "packages/zod/src/v4/locales/it.ts",
+            "packages/zod/src/v4/locales/ja.ts",
+            "packages/zod/src/v4/locales/ka.ts",
+            "packages/zod/src/v4/locales/km.ts",
+            "packages/zod/src/v4/locales/kn.ts",
+            "packages/zod/src/v4/locales/ko.ts",
+            "packages/zod/src/v4/locales/lt.ts",
+            "packages/zod/src/v4/locales/mk.ts",
+            "packages/zod/src/v4/locales/ms.ts",
+            "packages/zod/src/v4/locales/ne.ts",
+            "packages/zod/src/v4/locales/nl.ts",
+            "packages/zod/src/v4/locales/nn.ts",
+            "packages/zod/src/v4/locales/no.ts",
+            "packages/zod/src/v4/locales/ota.ts",
+            "packages/zod/src/v4/locales/pl.ts",
+            "packages/zod/src/v4/locales/ps.ts",
+            "packages/zod/src/v4/locales/pt-BR.ts",
+            "packages/zod/src/v4/locales/pt.ts",
+            "packages/zod/src/v4/locales/ro.ts",
+            "packages/zod/src/v4/locales/ru.ts",
+            "packages/zod/src/v4/locales/sk.ts",
+            "packages/zod/src/v4/locales/sl.ts",
+            "packages/zod/src/v4/locales/sv.ts",
+            "packages/zod/src/v4/locales/ta.ts",
+            "packages/zod/src/v4/locales/tg.ts",
+            "packages/zod/src/v4/locales/th.ts",
+            "packages/zod/src/v4/locales/tk.ts",
+            "packages/zod/src/v4/locales/tr.ts",
+            "packages/zod/src/v4/locales/uk.ts",
+            "packages/zod/src/v4/locales/ur.ts",
+            "packages/zod/src/v4/locales/uz.ts",
+            "packages/zod/src/v4/locales/vi.ts",
+            "packages/zod/src/v4/locales/yo.ts",
+            "packages/zod/src/v4/locales/zh-CN.ts",
+            "packages/zod/src/v4/locales/zh-TW.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/docs/vite.config.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/classic/in-out.ts",
+            "packages/zod/src/v4/core/visit.ts",
+            "packages/zod/src/v4/mini/in-out.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/zod/src/v4/core/compile.ts",
+            "packages/zod/src/v4/mini/schemas.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/bench/memory/compiled-slope.ts",
+            "packages/zod/src/compile.ts",
+            "packages/zod/src/v4/core/tests/compile-differential.test.ts",
+            "packages/zod/src/v4/core/tests/compile-generative.test.ts",
+            "packages/zod/src/v4/core/tests/compile.test.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/bench/compile-matrix.ts",
+            "packages/bench/validate-vs-safeparse.ts",
+            "scripts/compile-fuzz.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/docs/lib/markdown.server.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/docs/app/routes/blog-post.tsx"
+          ]
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/classic/from-json-schema.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": [
+            "packages/zod/src/v4/core/schemas.ts",
+            "packages/zod/src/v4/core/serialize.ts"
+          ]
+        },
+        {
+          "hits": [
+            "packages/zod/src/v3/types.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v3/types.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/bench/memory/prop-arrays.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/docs/components/code-block.tsx",
+            "packages/docs/components/copy-markdown-button.tsx"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v4/core/json-schema-generator.ts",
+            "packages/zod/src/v4/core/json-schema-processors.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        },
+        {
+          "hits": [
+            "packages/zod/src/v3/types.ts"
+          ],
+          "misses": [],
+          "unused_import_hits": [],
+          "unverified": []
+        }
+      ],
+      "warm_queries": {
+        "samples": [
+          {
+            "wall_ms": 16.47025003330782,
+            "user_cpu_s": 0.004946500000000201,
+            "system_cpu_s": 0.0005998333333333272,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 17.546874994877726,
+            "user_cpu_s": 0.005039125000000019,
+            "system_cpu_s": 0.0006337916666667118,
+            "response_bytes": 515
+          },
+          {
+            "wall_ms": 17.515749961603433,
+            "user_cpu_s": 0.004987041666666345,
+            "system_cpu_s": 0.0006234999999999689,
+            "response_bytes": 511
+          },
+          {
+            "wall_ms": 16.07345894444734,
+            "user_cpu_s": 0.00512312500000033,
+            "system_cpu_s": 0.0005927916666666807,
+            "response_bytes": 535
+          },
+          {
+            "wall_ms": 17.456499976105988,
+            "user_cpu_s": 0.005160791666666252,
+            "system_cpu_s": 0.0006300416666666618,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 16.07245800551027,
+            "user_cpu_s": 0.005211166666666914,
+            "system_cpu_s": 0.0006342500000000208,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.062790972180665,
+            "user_cpu_s": 0.005214041666666558,
+            "system_cpu_s": 0.0006295833333333529,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 18.17104098154232,
+            "user_cpu_s": 0.005225666666666799,
+            "system_cpu_s": 0.0006384583333333074,
+            "response_bytes": 897
+          },
+          {
+            "wall_ms": 16.08987496001646,
+            "user_cpu_s": 0.005445708333333294,
+            "system_cpu_s": 0.0006330416666666729,
+            "response_bytes": 5471
+          },
+          {
+            "wall_ms": 17.843667010311037,
+            "user_cpu_s": 0.005118166666666715,
+            "system_cpu_s": 0.0006773750000000176,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.211333022918552,
+            "user_cpu_s": 0.005232916666666453,
+            "system_cpu_s": 0.000607291666666638,
+            "response_bytes": 835
+          },
+          {
+            "wall_ms": 16.24075003201142,
+            "user_cpu_s": 0.005171750000000178,
+            "system_cpu_s": 0.0005684166666666447,
+            "response_bytes": 1091
+          },
+          {
+            "wall_ms": 18.069249985273927,
+            "user_cpu_s": 0.005138208333333241,
+            "system_cpu_s": 0.0006079166666666703,
+            "response_bytes": 523
+          },
+          {
+            "wall_ms": 17.967291991226375,
+            "user_cpu_s": 0.00514070833333366,
+            "system_cpu_s": 0.0005627083333333525,
+            "response_bytes": 701
+          },
+          {
+            "wall_ms": 18.106415984220803,
+            "user_cpu_s": 0.005244333333332893,
+            "system_cpu_s": 0.0006992083333333514,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.11316702514887,
+            "user_cpu_s": 0.005292541666666872,
+            "system_cpu_s": 0.0006404583333332666,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.09666695771739,
+            "user_cpu_s": 0.005313458333333515,
+            "system_cpu_s": 0.0006245416666666656,
+            "response_bytes": 435
+          },
+          {
+            "wall_ms": 18.36225000442937,
+            "user_cpu_s": 0.005419374999999943,
+            "system_cpu_s": 0.00061641666666675,
+            "response_bytes": 551
+          },
+          {
+            "wall_ms": 18.18279200233519,
+            "user_cpu_s": 0.005269208333333099,
+            "system_cpu_s": 0.0005998333333333272,
+            "response_bytes": 669
+          },
+          {
+            "wall_ms": 18.23250000597909,
+            "user_cpu_s": 0.005264875000000312,
+            "system_cpu_s": 0.0006206250000000366,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.101333000231534,
+            "user_cpu_s": 0.00517095833333335,
+            "system_cpu_s": 0.0006459583333333352,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 17.96462497441098,
+            "user_cpu_s": 0.005221208333332922,
+            "system_cpu_s": 0.0005965833333333032,
+            "response_bytes": 515
+          },
+          {
+            "wall_ms": 18.188250018283725,
+            "user_cpu_s": 0.005324583333333442,
+            "system_cpu_s": 0.0009255000000000258,
+            "response_bytes": 511
+          },
+          {
+            "wall_ms": 17.159791954327375,
+            "user_cpu_s": 0.005224541666666813,
+            "system_cpu_s": 0.0006467083333332295,
+            "response_bytes": 535
+          },
+          {
+            "wall_ms": 18.194457981735468,
+            "user_cpu_s": 0.005288749999999888,
+            "system_cpu_s": 0.0007375416666667462,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 18.25241604819894,
+            "user_cpu_s": 0.005317333333333789,
+            "system_cpu_s": 0.0006586666666666292,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 15.97808301448822,
+            "user_cpu_s": 0.005193874999999519,
+            "system_cpu_s": 0.0005527083333332673,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 18.38579203467816,
+            "user_cpu_s": 0.005393125000000461,
+            "system_cpu_s": 0.0006824583333333497,
+            "response_bytes": 897
+          },
+          {
+            "wall_ms": 18.511249974835664,
+            "user_cpu_s": 0.005479874999999902,
+            "system_cpu_s": 0.0006694583333333979,
+            "response_bytes": 5471
+          },
+          {
+            "wall_ms": 18.132416007574648,
+            "user_cpu_s": 0.0052178333333329635,
+            "system_cpu_s": 0.0006406666666667071,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.256374984048307,
+            "user_cpu_s": 0.005251875000000216,
+            "system_cpu_s": 0.0007278749999999635,
+            "response_bytes": 835
+          },
+          {
+            "wall_ms": 18.44062499003485,
+            "user_cpu_s": 0.005346541666666782,
+            "system_cpu_s": 0.0007837500000000436,
+            "response_bytes": 1091
+          },
+          {
+            "wall_ms": 17.518125008791685,
+            "user_cpu_s": 0.0053353750000002115,
+            "system_cpu_s": 0.0009550833333334003,
+            "response_bytes": 523
+          },
+          {
+            "wall_ms": 15.828875009901822,
+            "user_cpu_s": 0.0051644166666666574,
+            "system_cpu_s": 0.0006867083333332811,
+            "response_bytes": 701
+          },
+          {
+            "wall_ms": 18.27533298637718,
+            "user_cpu_s": 0.005237875000000067,
+            "system_cpu_s": 0.000731208333333277,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.307541962713003,
+            "user_cpu_s": 0.0054421666666667565,
+            "system_cpu_s": 0.0006296250000000699,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.095790990628302,
+            "user_cpu_s": 0.005330874999999688,
+            "system_cpu_s": 0.0005346666666667006,
+            "response_bytes": 435
+          },
+          {
+            "wall_ms": 18.390375014860183,
+            "user_cpu_s": 0.005423916666666533,
+            "system_cpu_s": 0.0007241666666665582,
+            "response_bytes": 551
+          },
+          {
+            "wall_ms": 17.65445905039087,
+            "user_cpu_s": 0.005154416666666717,
+            "system_cpu_s": 0.0005861250000001258,
+            "response_bytes": 669
+          },
+          {
+            "wall_ms": 15.743165975436568,
+            "user_cpu_s": 0.005161833333333527,
+            "system_cpu_s": 0.000552124999999952,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 17.502665985375643,
+            "user_cpu_s": 0.005102625000000133,
+            "system_cpu_s": 0.0006404166666666942,
+            "response_bytes": 555
+          },
+          {
+            "wall_ms": 16.761958017013967,
+            "user_cpu_s": 0.0055421250000000965,
+            "system_cpu_s": 0.0006319583333333316,
+            "response_bytes": 515
+          },
+          {
+            "wall_ms": 18.321999988984317,
+            "user_cpu_s": 0.005392041666666542,
+            "system_cpu_s": 0.0006375416666666172,
+            "response_bytes": 511
+          },
+          {
+            "wall_ms": 18.429791962262243,
+            "user_cpu_s": 0.0054569999999998,
+            "system_cpu_s": 0.000656166666666644,
+            "response_bytes": 535
+          },
+          {
+            "wall_ms": 17.02874997863546,
+            "user_cpu_s": 0.005476416666666655,
+            "system_cpu_s": 0.0007390416666666795,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 15.923374972771853,
+            "user_cpu_s": 0.005296208333333344,
+            "system_cpu_s": 0.0006759166666666568,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 17.578625003807247,
+            "user_cpu_s": 0.005190041666666469,
+            "system_cpu_s": 0.0006053749999999681,
+            "response_bytes": 431
+          },
+          {
+            "wall_ms": 15.959666983690113,
+            "user_cpu_s": 0.005129750000000312,
+            "system_cpu_s": 0.0005805416666666955,
+            "response_bytes": 897
+          },
+          {
+            "wall_ms": 18.342959054280072,
+            "user_cpu_s": 0.005399666666666575,
+            "system_cpu_s": 0.0006053749999999681,
+            "response_bytes": 5471
+          },
+          {
+            "wall_ms": 17.453541979193687,
+            "user_cpu_s": 0.005160791666666831,
+            "system_cpu_s": 0.0005305833333333482,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.310583021957427,
+            "user_cpu_s": 0.005323249999999655,
+            "system_cpu_s": 0.0006642500000000594,
+            "response_bytes": 835
+          },
+          {
+            "wall_ms": 16.815667040646076,
+            "user_cpu_s": 0.005498666666667086,
+            "system_cpu_s": 0.0008027916666666623,
+            "response_bytes": 1091
+          },
+          {
+            "wall_ms": 16.814833972603083,
+            "user_cpu_s": 0.0052728749999995704,
+            "system_cpu_s": 0.0007482916666667257,
+            "response_bytes": 523
+          },
+          {
+            "wall_ms": 16.692583973053843,
+            "user_cpu_s": 0.005334041666667001,
+            "system_cpu_s": 0.0007133749999999339,
+            "response_bytes": 701
+          },
+          {
+            "wall_ms": 18.243833037558943,
+            "user_cpu_s": 0.0052106666666666,
+            "system_cpu_s": 0.0007228749999999932,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 17.60749996174127,
+            "user_cpu_s": 0.005094875000000165,
+            "system_cpu_s": 0.0006072499999999932,
+            "response_bytes": 419
+          },
+          {
+            "wall_ms": 18.10112496605143,
+            "user_cpu_s": 0.005143833333333171,
+            "system_cpu_s": 0.0006434166666667053,
+            "response_bytes": 436
+          },
+          {
+            "wall_ms": 16.828916035592556,
+            "user_cpu_s": 0.005075916666666402,
+            "system_cpu_s": 0.0005904583333333467,
+            "response_bytes": 552
+          },
+          {
+            "wall_ms": 16.394833975937217,
+            "user_cpu_s": 0.005139708333333608,
+            "system_cpu_s": 0.0005222499999999197,
+            "response_bytes": 670
+          },
+          {
+            "wall_ms": 18.099249980878085,
+            "user_cpu_s": 0.005217249999999937,
+            "system_cpu_s": 0.0005594583333333285,
+            "response_bytes": 420
+          }
+        ],
+        "median": {
+          "wall_ms": 18.01504148170352,
+          "user_cpu_s": 0.005229291666666626,
+          "system_cpu_s": 0.0006340208333333663,
+          "response_bytes": 519.0
+        }
+      }
+    }
+  }
+}

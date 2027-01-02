@@ -149,3 +149,13 @@ a:active { text-decoration-thickness: 2px; }
 .report .repository-table :is(th, td) { padding: .5rem; }
 .report .repository-table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .report .repository-table meter { display: block; min-width: 4rem; }
+
+.bench details { border-top: 1px solid var(--rule); }
+.bench details:last-of-type { border-bottom: 1px solid var(--rule); margin-bottom: 2rem; }
+.bench summary { cursor: pointer; padding: .8rem 0; font-weight: 600; }
+.bench summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.bench details > div { margin: 0 0 1.25rem; }
+.bench details table th, .bench details table td { padding: .5rem; vertical-align: top; }
+.bench details table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bench details meter { display: block; min-width: 3rem; }
+.bench #mode-comparison { margin-top: 1.75rem; }
