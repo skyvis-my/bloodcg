@@ -16,6 +16,18 @@ curl -fsSL https://raw.githubusercontent.com/skyvis-my/bloodcg/main/install.sh |
 
 The installer verifies the download and puts `bloodcg` in `~/.local/bin`. If that directory is off your PATH, run `export PATH="$HOME/.local/bin:$PATH"` and add it to your shell configuration for future sessions. Set `BLOODCG_INSTALL_DIR` in the environment before running the installer to choose a different directory. Rerun the same command to upgrade. Check [GitHub Releases](https://github.com/skyvis-my/bloodcg/releases) for available builds.
 
+### Install the Codex skill
+
+Install the skill once for your user account to make `$bloodcg` available across repositories.
+
+```sh
+mkdir -p "$HOME/.agents/skills/bloodcg" &&
+curl -fsSL https://raw.githubusercontent.com/skyvis-my/bloodcg/main/skills/bloodcg/SKILL.md \
+  -o "$HOME/.agents/skills/bloodcg/SKILL.md"
+```
+
+Run `bloodcg index .` in each JavaScript or TypeScript repository you want to query, then mention `$bloodcg` in Codex. If the skill does not appear, restart Codex.
+
 ### Build from source
 
 Use this option if a native release is unavailable or you want to build a specific checkout. Install the [Blood toolchain](https://github.com/anomalyco/blood#get-started) first. The build below was verified with Blood 0.0.30 on macOS arm64.

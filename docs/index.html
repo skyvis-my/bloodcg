@@ -256,6 +256,11 @@
         <pre class="install-command"><code>curl -fsSL https://raw.githubusercontent.com/skyvis-my/bloodcg/main/install.sh | sh</code></pre>
         <p>The installer verifies the download and saves it to <code>~/.local/bin</code>. Add that directory to your PATH if needed, then run <code>bloodcg index .</code> from your project.</p>
         <p><a href="https://github.com/skyvis-my/bloodcg/releases/latest">Release downloads</a> · <a href="https://github.com/skyvis-my/bloodcg#build-from-source">Build from source</a></p>
+        <h3>Set up the Codex skill</h3>
+        <p>Install the skill once at user level to use <code>$bloodcg</code> across repositories.</p>
+        <pre class="install-command"><code>mkdir -p "$HOME/.agents/skills/bloodcg" &amp;&amp;
+curl -fsSL https://raw.githubusercontent.com/skyvis-my/bloodcg/main/skills/bloodcg/SKILL.md \
+  -o "$HOME/.agents/skills/bloodcg/SKILL.md"</code></pre>
       </div>
     </section>
     <section class="guide" id="queries" aria-labelledby="queries-title">
