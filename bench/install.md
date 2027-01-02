@@ -18,6 +18,8 @@ prefix=$(mktemp -d)
 "$prefix/bin/spannercg" --version
 ```
 
-The BloodCG macOS release binary was **4.5 MiB**. The local test exercised the installer with staged release files, then indexed a TypeScript fixture and queried its callers using the installed binary. A network install timing requires a published native release. The staged test does not provide a comparable download time.
+BloodCG 0.1.0 installed in **2.47 seconds** in one run on Apple silicon with a fresh home directory. This includes downloading the public installation script, binary and checksum from GitHub. The installed CLI indexed a TypeScript fixture and returned the expected caller. Live installs and caller queries also passed in Ubuntu 24.04 containers on ARM64 and x86-64.
+
+The SpannerCG timing uses npm with its existing cache and excludes backend setup. The BloodCG timing uses GitHub Releases and excludes indexing. These are individual observations of the documented install paths under different download and cache conditions.
 
 See the [SpannerCG index performance benchmark](https://skyvis-my.github.io/bloodcg/benchmarks/) for indexing and query measurements.
