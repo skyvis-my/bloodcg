@@ -6,14 +6,36 @@ A local code-graph indexer and MCP query tool.
 
 [Project site](https://skyvis-my.github.io/bloodcg/) · [SpannerCG benchmark](https://skyvis-my.github.io/bloodcg/benchmarks/) · [Agent skill](skills/bloodcg/SKILL.md)
 
-Build the CLI with Blood 0.0.30.
+## Install from source
+
+Install the [Blood toolchain](https://github.com/anomalyco/blood#get-started) first. The build was verified with Blood 0.0.30 on macOS arm64.
 
 ```sh
-blood build -o ./bloodcg
-./bloodcg index .
+git clone https://github.com/skyvis-my/bloodcg.git
+cd bloodcg
+mkdir -p "$HOME/.local/bin"
+blood build -o "$HOME/.local/bin/bloodcg"
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
-The project landing page is generated from `site/` and served from `docs/`. The top-30 benchmark lives in `docs/benchmarks/`.
+Add the PATH export to your shell configuration for future sessions.
+
+## Quick start
+
+Run these commands from the repository you want to index. Substitute a symbol and file from your project for `parse` and `src/main.ts`.
+
+```sh
+bloodcg index .
+bloodcg callers parse --brief
+bloodcg graph
+bloodcg deps src/main.ts
+```
+
+Queries use `.bloodcg/index.bin` by default. Run `bloodcg mcp` from the indexed repository to expose `bloodcg_query` over stdio.
+
+## Benchmarks
+
+BloodCG built its index in **6.62 ms** versus **246.50 ms** for CodeGraph 1.6.0 on a 100-file JavaScript fixture. Both found all 192 expected caller pairs with zero extras. See the [peer methodology](bench/peers/README.md), [interactive query benchmarks](https://skyvis-my.github.io/bloodcg/results.html), and [SpannerCG comparison](https://skyvis-my.github.io/bloodcg/benchmarks/).
 
 ## Updating an index
 
@@ -81,4 +103,13 @@ See the [evaluation and limitations](bench/dispatch/FLOW.md).
 
 ## Maintaining the project site
 
-Build the landing page from its pinned Blood web workspace with `cd site && ./build.sh`. Copy its output to `docs/` with `rsync -a --delete --exclude /benchmarks/ target/site-dist/ ../docs/` from `site/`. Update the benchmark publication independently in `docs/benchmarks/`.
+Edit the Furrow landing page in `docs/index.html` and `docs/site.css`. To regenerate the interactive results from the pinned Blood web workspace, run these from the repository root:
+
+```sh
+./site/build.sh
+cp site/target/site-dist/index.html docs/results.html
+rsync -a --delete site/target/site-dist/assets/ docs/assets/
+cp site/target/site-dist/llms.txt docs/llms.txt
+```
+
+Update the SpannerCG publication independently in `docs/benchmarks/`.

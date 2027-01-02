@@ -309,7 +309,7 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fai
     let isl = islands(ds, wasm_url)
     let architecture = std.sys.Fs.read_text("diagrams/architecture.svg")?
     let incremental = std.sys.Fs.read_text("diagrams/incremental.svg")?
-    site.add_page("/", page(ds, isl, css_url, site.canonical("/"), architecture, incremental))
+    site.add_page("/", page(ds, isl, css_url, site.canonical("/results.html"), architecture, incremental))
 
     let rep = site.build()?
     std.sys.Stdio.write_out(rep.format_table())?

@@ -1,0 +1,305 @@
+[
+  {
+    "name": "excalidraw",
+    "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+    "build_ms": [
+      369.59,
+      290.17,
+      284.8
+    ],
+    "index": {
+      "files": 844,
+      "syms": 5906,
+      "edges": 44540,
+      "sites": 47000,
+      "names": 5352,
+      "snames": 5351,
+      "bytes": 2304918,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 281
+    },
+    "graph": {
+      "ms": [
+        2.86,
+        2.7,
+        2.58,
+        2.43,
+        2.41
+      ],
+      "header": "total=4383 cursor=26"
+    },
+    "diagnostics": {
+      "ms": [
+        2.35,
+        2.56,
+        2.98,
+        2.56,
+        2.71
+      ],
+      "header": "total=1876 missing_relative=395 external_or_unmapped=1051 unresolved_binding=378 ambiguous_reexport=52 cursor=41"
+    },
+    "callers": {
+      "ms": [
+        2.45,
+        2.42,
+        2.89,
+        2.3,
+        2.42
+      ],
+      "header": "total=89 returned=50 truncated=true remaining=39 cursor=0:50"
+    },
+    "graph_middle": {
+      "ms": [
+        2.24,
+        2.22,
+        2.31,
+        2.24,
+        2.34
+      ],
+      "offset": 2191,
+      "header": "total=4383 cursor=2218"
+    },
+    "graph_last": {
+      "ms": [
+        2.25,
+        2.37,
+        2.21,
+        2.25,
+        2.14
+      ],
+      "offset": 4373,
+      "header": "total=4383"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 814,
+    "excluded_requests": 329,
+    "module_pairs": 3131,
+    "module_hits": 3131,
+    "module_misses_by_statement": {},
+    "missing_examples": [],
+    "no_edge_detail": {},
+    "frequent_wrong_names": [],
+    "calls": {
+      "all": {
+        "hit": 5972
+      },
+      "variable": {
+        "hit": 5432
+      },
+      "plain": {
+        "hit": 5970
+      },
+      "function": {
+        "hit": 540
+      },
+      "renamed": {
+        "hit": 2
+      }
+    },
+    "examples": {}
+  },
+  {
+    "name": "playwright",
+    "commit": "3190f0199405ed336b1b60598e0d419ce9e75e69",
+    "build_ms": [
+      565.94,
+      558.62,
+      551.65
+    ],
+    "index": {
+      "files": 1564,
+      "syms": 17233,
+      "edges": 84356,
+      "sites": 102726,
+      "names": 10663,
+      "snames": 10662,
+      "bytes": 4851047,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 548
+    },
+    "graph": {
+      "ms": [
+        2.6,
+        2.41,
+        2.29,
+        2.09,
+        2.07
+      ],
+      "header": "total=4557 cursor=22"
+    },
+    "diagnostics": {
+      "ms": [
+        2.51,
+        2.6,
+        2.56,
+        2.48,
+        2.52
+      ],
+      "header": "total=3168 missing_relative=707 external_or_unmapped=1700 unresolved_binding=761 ambiguous_reexport=0 cursor=40"
+    },
+    "callers": {
+      "ms": [
+        3.72,
+        3.27,
+        2.82,
+        2.89,
+        2.71
+      ],
+      "header": "total=133 returned=45 truncated=true remaining=88 cursor=0:98"
+    },
+    "graph_middle": {
+      "ms": [
+        2.41,
+        2.46,
+        2.2,
+        2.33,
+        2.17
+      ],
+      "offset": 2278,
+      "header": "total=4557 cursor=2300"
+    },
+    "graph_last": {
+      "ms": [
+        2.24,
+        2.17,
+        2.17,
+        2.22,
+        2.03
+      ],
+      "offset": 4547,
+      "header": "total=4557"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 1375,
+    "excluded_requests": 564,
+    "module_pairs": 3178,
+    "module_hits": 3178,
+    "module_misses_by_statement": {},
+    "missing_examples": [],
+    "no_edge_detail": {},
+    "frequent_wrong_names": [],
+    "calls": {
+      "all": {
+        "hit": 4672
+      },
+      "function": {
+        "hit": 2799
+      },
+      "plain": {
+        "hit": 4664
+      },
+      "variable": {
+        "hit": 1873
+      },
+      "renamed": {
+        "hit": 8
+      }
+    },
+    "examples": {}
+  },
+  {
+    "name": "vscode",
+    "commit": "c4648a5720ccc97447ee1d12966883571e9cb047",
+    "build_ms": [
+      7832.63,
+      7879.7,
+      8105.39
+    ],
+    "index": {
+      "files": 15565,
+      "syms": 206795,
+      "edges": 1368946,
+      "sites": 1749289,
+      "names": 120121,
+      "snames": 120082,
+      "bytes": 74856911,
+      "generated": 0,
+      "skipped_utf8": 0,
+      "skipped_sibling": 0,
+      "build_ms": 8099
+    },
+    "graph": {
+      "ms": [
+        3.31,
+        3.2,
+        2.63,
+        2.62,
+        2.52
+      ],
+      "header": "total=181951 cursor=20"
+    },
+    "diagnostics": {
+      "ms": [
+        8.13,
+        7.9,
+        7.99,
+        7.99,
+        8.1
+      ],
+      "header": "total=47427 missing_relative=5803 external_or_unmapped=15078 unresolved_binding=26546 ambiguous_reexport=0 cursor=32"
+    },
+    "callers": {
+      "ms": [
+        3.8,
+        3.43,
+        3.52,
+        4.21,
+        3.83
+      ],
+      "header": "total=298 returned=32 truncated=true remaining=266 cursor=1:29"
+    },
+    "graph_middle": {
+      "ms": [
+        2.81,
+        2.66,
+        2.34,
+        2.46,
+        2.42
+      ],
+      "offset": 90975,
+      "header": "total=181951 cursor=90996"
+    },
+    "graph_last": {
+      "ms": [
+        2.38,
+        2.25,
+        2.77,
+        2.41,
+        2.43
+      ],
+      "offset": 181941,
+      "header": "total=181951"
+    },
+    "compiler": "5.9.3",
+    "typescript_files": 15470,
+    "excluded_requests": 1849,
+    "module_pairs": 180817,
+    "module_hits": 180817,
+    "module_misses_by_statement": {},
+    "missing_examples": [],
+    "no_edge_detail": {},
+    "frequent_wrong_names": [],
+    "calls": {
+      "all": {
+        "hit": 238130
+      },
+      "function": {
+        "hit": 237394
+      },
+      "plain": {
+        "hit": 237427
+      },
+      "renamed": {
+        "hit": 703
+      },
+      "variable": {
+        "hit": 736
+      }
+    },
+    "examples": {}
+  }
+]
