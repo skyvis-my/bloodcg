@@ -23,6 +23,7 @@ fi
 
 bin_dir=${BLOODCG_INSTALL_DIR:-"$HOME/.local/bin"}
 mkdir -p "$bin_dir"
+requested_dir=$bin_dir
 bin_dir=$(cd "$bin_dir" && pwd -P)
 [ ! -d "$bin_dir/bloodcg" ] || fail "$bin_dir/bloodcg is a directory."
 
@@ -42,7 +43,7 @@ chmod 755 "$stage/$asset"
 mv -f "$stage/$asset" "$bin_dir/bloodcg"
 printf 'Installed %s/bloodcg\n' "$bin_dir"
 case ":${PATH:-}:" in
-    *":$bin_dir:"*) printf 'Run bloodcg index . from your project directory.\n' ;;
+    *":$bin_dir:"*|*":$requested_dir:"*) printf 'Run bloodcg index . from your project directory.\n' ;;
     *)
         printf 'Run "%s/bloodcg" index . from your project directory.\n' "$bin_dir"
         printf 'Add this directory to your shell PATH to run bloodcg by name.\n'
