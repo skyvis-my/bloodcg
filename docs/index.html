@@ -117,7 +117,7 @@
             <caption>Excalidraw</caption>
             <thead><tr><th scope="col">Tool</th><th scope="col">Build (s)</th><th scope="col">Build CPU (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Disk (MiB)</th><th scope="col">Warm query (ms)</th><th scope="col">Query CPU (ms)</th></tr></thead>
             <tbody>
-              <tr><th scope="row">BloodCG</th><td>0.200</td><td>0.19</td><td>13.64</td><td>1.38</td><td>0.228</td><td>0.172</td></tr>
+              <tr><th scope="row">BloodCG</th><td>0.220</td><td>0.22</td><td>14.14</td><td>1.38</td><td>0.353</td><td>0.310</td></tr>
               <tr><th scope="row">CodeGraph</th><td>4.550</td><td>10.69</td><td>925.84</td><td>44.57</td><td>0.443</td><td>0.473</td></tr>
               <tr><th scope="row">GitNexus</th><td>17.070</td><td>35.03</td><td>2,762.75</td><td>223.00</td><td>7.450</td><td>11.852</td></tr>
               <tr><th scope="row">Codebase Memory MCP fast</th><td>1.139</td><td>4.43</td><td>157.41</td><td>25.32</td><td>17.542</td><td>5.638</td></tr>
@@ -130,7 +130,7 @@
             <caption>Playwright</caption>
             <thead><tr><th scope="col">Tool</th><th scope="col">Build (s)</th><th scope="col">Build CPU (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Disk (MiB)</th><th scope="col">Warm query (ms)</th><th scope="col">Query CPU (ms)</th></tr></thead>
             <tbody>
-              <tr><th scope="row">BloodCG</th><td>0.280</td><td>0.27</td><td>12.17</td><td>2.11</td><td>0.142</td><td>0.120</td></tr>
+              <tr><th scope="row">BloodCG</th><td>0.300</td><td>0.29</td><td>12.55</td><td>2.19</td><td>0.229</td><td>0.169</td></tr>
               <tr><th scope="row">CodeGraph</th><td>5.990</td><td>19.89</td><td>1,865.31</td><td>126.19</td><td>0.272</td><td>0.296</td></tr>
               <tr><th scope="row">GitNexus</th><td>24.020</td><td>60.78</td><td>2,866.09</td><td>362.37</td><td>7.854</td><td>13.739</td></tr>
               <tr><th scope="row">Codebase Memory MCP fast</th><td>1.846</td><td>6.49</td><td>210.11</td><td>44.39</td><td>21.174</td><td>9.162</td></tr>
@@ -143,7 +143,7 @@
             <caption>Zod</caption>
             <thead><tr><th scope="col">Tool</th><th scope="col">Build (s)</th><th scope="col">Build CPU (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Disk (MiB)</th><th scope="col">Warm query (ms)</th><th scope="col">Query CPU (ms)</th></tr></thead>
             <tbody>
-              <tr><th scope="row">BloodCG</th><td>0.140</td><td>0.08</td><td>6.97</td><td>0.64</td><td>0.135</td><td>0.116</td></tr>
+              <tr><th scope="row">BloodCG</th><td>0.139</td><td>0.08</td><td>9.02</td><td>0.64</td><td>0.253</td><td>0.213</td></tr>
               <tr><th scope="row">CodeGraph</th><td>2.100</td><td>5.12</td><td>649.11</td><td>20.19</td><td>0.254</td><td>0.308</td></tr>
               <tr><th scope="row">GitNexus</th><td>16.210</td><td>19.91</td><td>2,162.88</td><td>135.34</td><td>7.616</td><td>11.507</td></tr>
               <tr><th scope="row">Codebase Memory MCP fast</th><td>0.634</td><td>1.70</td><td>97.78</td><td>13.06</td><td>14.576</td><td>3.461</td></tr>
@@ -153,11 +153,12 @@
         </div>
         <p>Index figures are single-build samples. Warm MCP figures are medians of three passes per retained target after a warm-up pass. CPU sums user and system time.</p>
       </details>
-      <p class="benchmark-links"><a href="no-test-caller-score.json">Per-target no-test results</a><a href="no-test-manifest.json">Pinned revisions and removed paths</a><a href="no-test-index-results.json">Single-build resource samples</a></p>
+      <p class="benchmark-links"><a href="no-test-caller-score.json">Per-target no-test results</a><a href="no-test-manifest.json">Pinned revisions and removed paths</a><a href="no-test-index-results.json">Earlier single-build resource samples</a> · <a href="path-filter-results.json">BloodCG rerun</a></p>
       <h3 id="caller-misses">Why did BloodCG appear to miss callers?</h3>
       <p>The previous <strong>170 / 203</strong> score was a benchmark bug. The scorer expected one shared target at the top of the response. For overloaded or same-named symbols, BloodCG instead prints the destination on each row. The corrected scorer follows every cursor and matches the destination file on each row. Replaying the original indexes recovered all 33 pairs.</p>
       <p>For example, Zod defines <code>randomString</code> in both its benchmark helpers and core utilities. Excalidraw’s <code>useAppStateValue</code> also has several indexed overload declarations. Both cases exercise the per-row destination format.</p>
-      <p>A wider BloodCG-only audit on the filtered checkouts found <strong>2,467 of 2,473</strong> expected pairs across 1,145 eligible symbols. All six misses were in Playwright. Four called declarations under <code>third_party/</code>, and two called <code>utils/build/viteIstanbul.ts</code>. BloodCG excludes both directory names before indexing. A scratch build with only those two exclusions disabled recovered all six pairs. <a href="https://github.com/skyvis-my/bloodcg/blob/6bd6fd8/src/index.blood#L116-L132">Path rules</a> · <a href="bloodcg-caller-audit.json">Audit evidence and missed pairs</a></p>
+      <p>The earlier wider audit found six real misses in Playwright. Four called declarations under <code>third_party/</code>, and two called <code>utils/build/viteIstanbul.ts</code>. BloodCG now leaves both directory names to repository ignore rules. Source in either directory is eligible for indexing, and <code>.gitignore</code> can still exclude generated or vendored paths.</p>
+      <p>With the fix, BloodCG found <strong>2,473 of 2,473</strong> expected caller-file pairs across 1,145 eligible symbols on the test-free checkouts. Playwright rose from <strong>860 to 866 of 866</strong>. The sampled comparisons still returned <strong>203 of 203</strong> on full checkouts and <strong>96 of 96</strong> without test files. <a href="path-filter-results.json">Rerun data</a> · <a href="bloodcg-caller-audit.json">Original six misses</a></p>
       <p>This audit covers caller files for compiler-resolved named imports. Member calls through an unresolved receiver can still appear as possible sites. For example, BloodCG marks Playwright’s <code>injectedScript.generateSelector(...)</code> call in <code>recorder.ts</code> as <code>member-abstain</code> when it cannot confirm the target. <a href="https://github.com/microsoft/playwright/blob/3190f0199405ed336b1b60598e0d419ce9e75e69/packages/injected/src/recorder/recorder.ts#L125">Playwright call site</a></p>
       <h3 id="mode-comparison">Index resources and warm queries</h3>
       <details open>
@@ -167,7 +168,7 @@
           <caption>Excalidraw index resources</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Files</th><th scope="col">Wall (s)</th><th scope="col">User CPU (s)</th><th scope="col">System CPU (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Logical disk (MiB)</th><th scope="col">Allocated disk (MiB)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>844</td><td>0.320</td><td>0.28</td><td>0.03</td><td>18.00</td><td>2.39</td><td>2.39</td></tr>
+            <tr><th scope="row">BloodCG</th><td>844</td><td>0.330</td><td>0.27</td><td>0.04</td><td>19.48</td><td>2.39</td><td>2.39</td></tr>
             <tr><th scope="row">CodeGraph</th><td>878</td><td>5.050</td><td>15.60</td><td>1.54</td><td>1,329.00</td><td>71.07</td><td>80.94</td></tr>
             <tr><th scope="row">GitNexus</th><td>1,090</td><td>22.470</td><td>53.90</td><td>6.09</td><td>2,641.47</td><td>296.27</td><td>307.05</td></tr>
             <tr><th scope="row">Codebase Memory MCP fast</th><td>771</td><td>0.898</td><td>4.10</td><td>0.57</td><td>158.67</td><td>28.03</td><td>28.04</td></tr>
@@ -180,7 +181,7 @@
           <caption>Excalidraw caller scoring and warm MCP queries</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Wall (ms)</th><th scope="col">User CPU (ms)</th><th scope="col">System CPU (ms)</th><th scope="col">Response (bytes)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>129 / 129</td><td>100.0%</td><td>0</td><td>34</td><td>0.134</td><td>0.061</td><td>0.062</td><td>754</td></tr>
+            <tr><th scope="row">BloodCG</th><td>129 / 129</td><td>100.0%</td><td>0</td><td>34</td><td>0.328</td><td>0.082</td><td>0.202</td><td>754</td></tr>
             <tr><th scope="row">CodeGraph</th><td>129 / 129</td><td>100.0%</td><td>0</td><td>64</td><td>0.248</td><td>0.214</td><td>0.072</td><td>558</td></tr>
             <tr><th scope="row">GitNexus</th><td>36 / 129</td><td>76.2%</td><td>0</td><td>55</td><td>6.793</td><td>9.445</td><td>1.706</td><td>506</td></tr>
             <tr><th scope="row">Codebase Memory MCP fast</th><td>32 / 129</td><td>65.5%</td><td>0</td><td>27</td><td>17.903</td><td>5.252</td><td>0.758</td><td>539</td></tr>
@@ -196,7 +197,7 @@
           <caption>Playwright index resources</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Files</th><th scope="col">Wall (s)</th><th scope="col">User CPU (s)</th><th scope="col">System CPU (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Logical disk (MiB)</th><th scope="col">Allocated disk (MiB)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>1,564</td><td>0.600</td><td>0.53</td><td>0.06</td><td>21.20</td><td>5.03</td><td>5.04</td></tr>
+            <tr><th scope="row">BloodCG</th><td>1,582</td><td>0.730</td><td>0.58</td><td>0.10</td><td>22.86</td><td>5.12</td><td>5.12</td></tr>
             <tr><th scope="row">CodeGraph</th><td>1,704</td><td>9.850</td><td>35.08</td><td>2.92</td><td>2,697.52</td><td>208.03</td><td>215.38</td></tr>
             <tr><th scope="row">GitNexus</th><td>2,490</td><td>34.750</td><td>124.32</td><td>9.27</td><td>5,153.44</td><td>574.56</td><td>582.65</td></tr>
             <tr><th scope="row">Codebase Memory MCP fast</th><td>1,145</td><td>1.298</td><td>6.35</td><td>0.77</td><td>226.39</td><td>49.49</td><td>49.54</td></tr>
@@ -209,7 +210,7 @@
           <caption>Playwright caller scoring and warm MCP queries</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Wall (ms)</th><th scope="col">User CPU (ms)</th><th scope="col">System CPU (ms)</th><th scope="col">Response (bytes)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>37 / 37</td><td>100.0%</td><td>0</td><td>2</td><td>0.114</td><td>0.040</td><td>0.057</td><td>604</td></tr>
+            <tr><th scope="row">BloodCG</th><td>37 / 37</td><td>100.0%</td><td>0</td><td>2</td><td>0.217</td><td>0.051</td><td>0.134</td><td>604</td></tr>
             <tr><th scope="row">CodeGraph</th><td>37 / 37</td><td>100.0%</td><td>0</td><td>3</td><td>0.249</td><td>0.193</td><td>0.065</td><td>447</td></tr>
             <tr><th scope="row">GitNexus</th><td>36 / 37</td><td>95.0%</td><td>0</td><td>2</td><td>7.090</td><td>11.858</td><td>1.744</td><td>496</td></tr>
             <tr><th scope="row">Codebase Memory MCP fast</th><td>19 / 37</td><td>45.0%</td><td>0</td><td>2</td><td>21.602</td><td>8.868</td><td>0.935</td><td>555</td></tr>
@@ -225,7 +226,7 @@
           <caption>Zod index resources</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Files</th><th scope="col">Wall (s)</th><th scope="col">User CPU (s)</th><th scope="col">System CPU (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Logical disk (MiB)</th><th scope="col">Allocated disk (MiB)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>549</td><td>0.150</td><td>0.12</td><td>0.02</td><td>9.52</td><td>1.38</td><td>1.39</td></tr>
+            <tr><th scope="row">BloodCG</th><td>550</td><td>0.180</td><td>0.13</td><td>0.04</td><td>9.00</td><td>1.38</td><td>1.39</td></tr>
             <tr><th scope="row">CodeGraph</th><td>563</td><td>2.860</td><td>7.47</td><td>0.87</td><td>817.61</td><td>45.54</td><td>46.24</td></tr>
             <tr><th scope="row">GitNexus</th><td>633</td><td>20.130</td><td>30.18</td><td>4.71</td><td>1,985.28</td><td>186.86</td><td>198.93</td></tr>
             <tr><th scope="row">Codebase Memory MCP fast</th><td>253</td><td>0.581</td><td>1.44</td><td>0.24</td><td>97.03</td><td>13.25</td><td>13.26</td></tr>
@@ -238,7 +239,7 @@
           <caption>Zod caller scoring and warm MCP queries</caption>
           <thead><tr><th scope="col">Tool</th><th scope="col">Pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Wall (ms)</th><th scope="col">User CPU (ms)</th><th scope="col">System CPU (ms)</th><th scope="col">Response (bytes)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BloodCG</th><td>37 / 37</td><td>100.0%</td><td>0</td><td>1</td><td>0.122</td><td>0.054</td><td>0.047</td><td>620</td></tr>
+            <tr><th scope="row">BloodCG</th><td>37 / 37</td><td>100.0%</td><td>0</td><td>1</td><td>0.227</td><td>0.074</td><td>0.114</td><td>620</td></tr>
             <tr><th scope="row">CodeGraph</th><td>37 / 37</td><td>100.0%</td><td>0</td><td>93</td><td>0.219</td><td>0.180</td><td>0.062</td><td>432</td></tr>
             <tr><th scope="row">GitNexus</th><td>36 / 37</td><td>95.0%</td><td>0</td><td>69</td><td>6.481</td><td>8.715</td><td>1.690</td><td>463</td></tr>
             <tr><th scope="row">Codebase Memory MCP fast</th><td>24 / 37</td><td>62.0%</td><td>0</td><td>6</td><td>16.029</td><td>3.257</td><td>0.655</td><td>555</td></tr>
@@ -247,6 +248,7 @@
         </table>
       </div>
       </details>
+      <p>The BloodCG rows above were rerun after the path fix on the same pinned revisions, using a source build. Peer rows retain their original measurements.</p>
       <p>For warm queries, each persistent MCP server received one untimed pass and three timed passes over the same 20 targets per repository. Results are medians per lookup. Response bytes include the MCP envelope. The tools return different levels of detail.</p>
       <p>Codebase Memory MCP indexing starts after its daemon is ready and includes the fresh index worker. CPU includes the frontend, daemon, and sampled worker and may omit CPU between the final sample and worker exit. The other indexing times are the original fresh CLI runs and include startup. Peak RSS sums sampled processes, so shared pages may count more than once.</p>
       <p>These runs used macOS on an Apple M4 Pro with 24 GB RAM. Caller recall is against TypeScript 5.9.3-resolved named imports on three pinned checkouts. Unused imports are negative controls. Extra caller files outside that scope are unverified. Codebase Memory MCP was tested at 0.13.0, CodeGraph at 1.6.7, and GitNexus at 1.6.12.</p>

@@ -72,6 +72,7 @@ def main():
         parser.add_argument(name, type=lambda path: Path(path).absolute())
     parser.add_argument('checkouts', nargs='+', type=lambda path: Path(path).absolute())
     parser.add_argument('--trials', type=int, choices=(1, 3), default=3)
+    parser.add_argument('--only-bloodcg', action='store_true')
     args = parser.parse_args()
     args.work.mkdir()
     tools = {
@@ -82,6 +83,8 @@ def main():
                                 ['--ui=false', 'cli', 'index_repository', '--repo-path', '.',
                                  '--name', 'bench', '--mode', 'fast'], '../cbm'),
     }
+    if args.only_bloodcg:
+        tools = {'BloodCG': tools['BloodCG']}
     summary = {}
     for checkout in args.checkouts:
         if subprocess.check_output(['git', '-C', checkout, 'status', '--porcelain', '--ignored']).strip():

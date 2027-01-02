@@ -63,6 +63,8 @@ BloodCG built its index in **6.62 ms** versus **246.50 ms** for CodeGraph 1.6.0 
 
 ## Updating an index
 
+The current source indexes files under `build/` and `third_party/` when repository ignore rules allow them. Rebuild an older index with `bloodcg index .` after upgrading to pick up newly eligible files.
+
 ```sh
 bloodcg index "$PWD"
 bloodcg sync "$PWD" src/main.ts

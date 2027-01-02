@@ -20,13 +20,27 @@ with tempfile.TemporaryDirectory() as tmp:
         'right.ts': 'export function shared(){return 2;}\n',
         'mix.ts': 'export * from "./left.js";\nexport * from "./right.js";\n',
         'consumer.ts': 'import {shared} from "./mix.js";\n',
+        'entry.ts': 'import {buildConfig} from "./utils/build/config.js";\n'
+                    'import {keyValue} from "./third_party/keyboard.js";\n'
+                    'export function verifyPaths(){return buildConfig() + keyValue();}\n',
+        'utils/build/config.ts': 'export function buildConfig(){return 1;}\n',
+        'third_party/keyboard.ts': 'export function keyValue(){return 2;}\n',
+        'packages/build/generated.ts': 'export function generatedBuildOutput(){return 3;}\n',
+        'packages/third_party/generated.ts': 'export function generatedThirdPartyOutput(){return 4;}\n',
+        'packages/.gitignore': '/build/\n/third_party/\n',
     }
     for name, body in sources.items():
-        (project/name).write_text(body)
+        path = project / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
     for cwd, arg in [(root,'project'),(project,str(project)),(project,'.')]:
         cli('index',arg,cwd=cwd)
         assert 'from=use@' in cli('callers','original','--brief',cwd=cwd)
         assert 'total=0 ' in cli('callers','alias','--brief',cwd=cwd)
+        for symbol in ('buildConfig', 'keyValue'):
+            assert 'from=verifyPaths@' in cli('callers', symbol, '--brief', cwd=cwd)
+        for symbol in ('generatedBuildOutput', 'generatedThirdPartyOutput'):
+            assert f'not found: {symbol}' in cli('find', symbol, '--brief', cwd=cwd)
     assert cli('cycle','main.ts').splitlines()[1:] == ['./main.ts','./api.ts','./lib.ts','./main.ts']
     assert cli('deps','consumer.ts').splitlines()[1:] == ['./mix.ts','./left.ts','./right.ts']
     assert cli('dependents','left.ts').splitlines()[1:] == ['./mix.ts','./consumer.ts']
@@ -34,7 +48,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for reason in ['missing_relative','external_or_unmapped','unresolved_binding','ambiguous_reexport']:
         assert reason+'=1' in diag, diag
     rows = cli('graph').splitlines()[1:]
-    assert len(rows)==7 and len(set(rows))==7, rows
+    assert len(rows)==9 and len(set(rows))==9, rows
     m = Mcp(str(binary),str(project/'.bloodcg/index.bin'))
     try:
         for op in ['graph','diagnostics']:
@@ -50,4 +64,4 @@ with tempfile.TemporaryDirectory() as tmp:
             assert actual==cli(op).splitlines()[1:],actual
     finally:
         m.close()
-print('Graph, diagnostics, aliases, roots and MCP pagination passed')
+print('Graph, diagnostics, aliases, roots, source paths, ignore rules and MCP pagination passed')

@@ -121,14 +121,12 @@ pub fn is_excluded(rel: str) -> bool {
     if r.contains("/.hg/") { return true }
     if r.contains("/.svn/") { return true }
     if r.contains("/dist/") { return true }
-    if r.contains("/build/") { return true }
     if r.contains("/out/") { return true }
     if r.contains("/.next/") { return true }
     if r.contains("/.turbo/") { return true }
     if r.contains("/.cache/") { return true }
     if r.contains("/coverage/") { return true }
     if r.contains("/vendor/") { return true }
-    if r.contains("/third_party/") { return true }
     false
 }
 

@@ -48,12 +48,15 @@ def main():
     for name in ('indexes', 'scores', 'output', 'bloodcg', 'codegraph', 'gitnexus'):
         parser.add_argument(name, type=lambda path: Path(path).absolute())
     parser.add_argument('--trial', type=int, default=2)
+    parser.add_argument('--only-bloodcg', action='store_true')
     args = parser.parse_args()
     commands = {
         'bloodcg': [args.bloodcg, 'mcp'],
         'codegraph': [args.codegraph, 'serve', '--mcp', '--no-telemetry'],
         'gitnexus': [args.gitnexus, 'mcp'],
     }
+    if args.only_bloodcg:
+        commands = {'bloodcg': commands['bloodcg']}
     scores = json.loads(args.scores.read_text())
     output = {}
     for corpus, data in scores.items():

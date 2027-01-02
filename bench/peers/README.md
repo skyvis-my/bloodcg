@@ -186,3 +186,7 @@ The no-test index resource data uses a single fresh build per tool and repositor
 The corrected scorer matches a BloodCG row's explicit destination for multi-definition queries and uses the response focus for single-definition queries. The old scorer dropped pages without a focus, which made same-name declarations and overloads appear to miss callers. Run `python3 -m unittest discover -s bench/peers -p test_score_callers.py` for regression coverage of both response shapes.
 
 To reproduce the Playwright cause check, build a scratch copy of BloodCG with only the two exclusion branches for `/build/` and `/third_party/` removed from `is_excluded`. Index the same filtered Playwright tree with that scratch binary and rerun the BloodCG-only audit on that index. The production rules and released binary are unchanged.
+
+## Rerun after the path-selection fix
+
+Build BloodCG from the current source and repeat the full and test-free real-repository runs with `real_index.py --only-bloodcg`, `score_callers.py --only-bloodcg`, and `warm_peers.py --only-bloodcg`. Use three index runs for the full checkouts and one for the test-free set, matching the homepage methodology. Use the published caller-score files with `--targets` to hold the samples fixed. For the wider audit, use `--all-targets --trial 0` on the rebuilt test-free indexes. The [path-fix rerun data](https://skyvis-my.github.io/bloodcg/path-filter-results.json) records the new BloodCG results separately from the earlier peer runs.
