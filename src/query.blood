@@ -609,7 +609,7 @@ fn envelope(s: bloodcg.store.Store, op: str, name: str, kinds: str, p: Page, bri
 // still switch on switched on. `total`, `other_kinds`, `cand_total` and `unresolved`
 // are already known when the row loop starts, so they are passed in exactly; the rest
 // are bounded by the index. Rendering this gives a byte count no real page exceeds.
-fn max_page(total: u64, other_kinds: u64, cand_total: u64, unresolved: u64, page_rows_max: u64, touched_max: u64, cur_a_max: u64, cur_b_max: u64, blocked: bool) -> Page {
+fn max_page(total: u64, other_kinds: u64, target_count: u64, cand_total: u64, unresolved: u64, page_rows_max: u64, touched_max: u64, cur_a_max: u64, cur_b_max: u64, blocked: bool) -> Page {
     let shown = if unresolved < UNRESOLVED_SHOWN_MAX { unresolved } else { UNRESOLVED_SHOWN_MAX }
     Page {
         total: total,
@@ -624,7 +624,7 @@ fn max_page(total: u64, other_kinds: u64, cand_total: u64, unresolved: u64, page
         touched: touched_max,
         stale: touched_max,
         other_kinds: other_kinds,
-        target_count: if cand_total > 0u64 { cur_a_max } else { 0u64 },
+        target_count: target_count,
         cand_total: cand_total,
         unresolved: unresolved,
         unresolved_shown: shown,
@@ -935,8 +935,8 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
     // The reserve prices the envelope with the row prefix but without the legend, which is
     // not known until the rows exist. The row loop prices the legend against `room` as it
     // grows, so the response still lands inside the cap.
-    let bound_hi = envelope(s, o.op, name_echo, kinds_echo, max_page(total, other_kinds, cand_total, unresolved, row_cap, row_cap + UNRESOLVED_SHOWN_MAX, targets.len(), max_slots, true), o.brief, focus, dict, pre, Vec.new<u32>()).len()
-    let bound_lo = envelope(s, o.op, name_echo, kinds_echo, max_page(total, other_kinds, cand_total, unresolved, row_cap, row_cap + UNRESOLVED_SHOWN_MAX, targets.len(), max_slots, false), o.brief, focus, dict, pre, Vec.new<u32>()).len()
+    let bound_hi = envelope(s, o.op, name_echo, kinds_echo, max_page(total, other_kinds, targets.len(), cand_total, unresolved, row_cap, row_cap + UNRESOLVED_SHOWN_MAX, targets.len(), max_slots, true), o.brief, focus, dict, pre, Vec.new<u32>()).len()
+    let bound_lo = envelope(s, o.op, name_echo, kinds_echo, max_page(total, other_kinds, targets.len(), cand_total, unresolved, row_cap, row_cap + UNRESOLVED_SHOWN_MAX, targets.len(), max_slots, false), o.brief, focus, dict, pre, Vec.new<u32>()).len()
     let room = cap_for(o.budget_tokens, bound_hi) - bound_hi
     let room_lo = cap_for(o.budget_tokens, bound_lo) - bound_lo
 
@@ -1193,8 +1193,8 @@ pub fn names(s: bloodcg.store.Store, prefix: str, limit: u64, budget_tokens: u64
     }
 
     let row_cap = if lim < total { lim } else { total }
-    let bound_hi = envelope(s, "names", prefix_echo, "-", max_page(total, 0u64, 0u64, 0u64, row_cap, 0u64, n, 0u64, true), brief, "", Vec.new<u64>(), "", Vec.new<u32>()).len()
-    let bound_lo = envelope(s, "names", prefix_echo, "-", max_page(total, 0u64, 0u64, 0u64, row_cap, 0u64, n, 0u64, false), brief, "", Vec.new<u64>(), "", Vec.new<u32>()).len()
+    let bound_hi = envelope(s, "names", prefix_echo, "-", max_page(total, 0u64, 0u64, 0u64, 0u64, row_cap, 0u64, n, 0u64, true), brief, "", Vec.new<u64>(), "", Vec.new<u32>()).len()
+    let bound_lo = envelope(s, "names", prefix_echo, "-", max_page(total, 0u64, 0u64, 0u64, 0u64, row_cap, 0u64, n, 0u64, false), brief, "", Vec.new<u64>(), "", Vec.new<u32>()).len()
     let room = cap_for(budget_tokens, bound_hi) - bound_hi
     let room_lo = cap_for(budget_tokens, bound_lo) - bound_lo
 

@@ -23,6 +23,10 @@ with tempfile.TemporaryDirectory() as tmp:
                       'export const concise = (value: number) => increment(value);\n'
                       'export const bare = value => increment(value)\n'
                       'export const plain = increment(0);\n'),
+        'worker-a.blood': 'namespace north.Worker\n\nfn work() -> u32 { 1u32 }\n',
+        'worker-b.blood': 'namespace south.Worker\n\nfn work() -> u32 { 2u32 }\n',
+        'worker-a.blood': 'namespace north.Worker\n\nfn work() -> u32 { 1u32 }\n',
+        'worker-b.blood': 'namespace south.Worker\n\nfn work() -> u32 { 2u32 }\n',
         'consumer.ts': 'import {shared} from "./mix.js";\n',
         'entry.ts': 'import {buildConfig} from "./utils/build/config.js";\n'
                     'import {keyValue} from "./third_party/keyboard.js";\n'
@@ -51,6 +55,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert 'to=increment@' in cli('callees','concise','--brief')
     assert 'to=increment@' in cli('callees','bare','--brief')
     assert 'matched_definitions=2;' in cli('context','shared','--brief')
+    assert 'matched_definitions=2;' in cli('context','Worker.work','--brief')
+    assert 'matched_definitions=2;' in cli('context','Worker.work','--brief')
     assert cli('cycle','main.ts').splitlines()[1:] == ['./main.ts','./api.ts','./lib.ts','./main.ts']
     assert cli('deps','consumer.ts').splitlines()[1:] == ['./mix.ts','./left.ts','./right.ts']
     assert cli('dependents','left.ts').splitlines()[1:] == ['./mix.ts','./consumer.ts']
