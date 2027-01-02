@@ -78,6 +78,43 @@ pub fn xsite_at(v: Vec<Site>, i: u64) -> Site {
     o.unwrap_or(Site { name: "", sname: "", off: 0u32, kind: 0u8, flags: 0u8, sym: bloodcg.model.NONE, ns: 0u32 })
 }
 
+// Accept a bare parameter or a single parenthesized parameter list.
+fn direct_arrow_head(text: str) -> bool {
+    let head = std.text.trim(text)
+    if head.len() == 0u64 { return false }
+    if head.byte(0u64) != 40u8 {
+        let i = 0u64
+        while i < head.len() {
+            if !is_ident_byte(head.byte(i)) { return false }
+            i = i + 1u64
+        }
+        return true
+    }
+    let depth = 0u64
+    let i = 0u64
+    while i < head.len() {
+        let c = head.byte(i)
+        if c == 40u8 { depth = depth + 1u64 }
+        if c == 41u8 {
+            depth = depth - 1u64
+            if depth == 0u64 { return i + 1u64 == head.len() }
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+// Expression-bodied arrows never enter the brace stack. Attribute sites after
+// the arrow to its binding, while retaining ownership of nested declarations.
+fn own_arrow_sites(mut sites: Vec<Site>, first: u64, parent: u32, owner: u32) {
+    if first == 0u64 { return }
+    let i = first - 1u64
+    while i < sites.len() {
+        if sites[i].sym == parent { sites[i].sym = owner }
+        i = i + 1u64
+    }
+}
+
 pub fn ximp_at(v: Vec<Imp>, i: u64) -> Imp {
     let o = v.get_cloned(i)
     o.unwrap_or(Imp { imported: "", local: "", source: "", reexport: false, off: 0u32 })
@@ -548,6 +585,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
     let pd_paren_done: bool = false
     let pd_saw_eq: bool = false
     let pd_eq_at: u32 = 0u32
+    let pd_arrow_sites: u64 = 0u64
     let ns_skip: bool = false
     let ns_take: bool = false
     let ns_buf: str = ""
@@ -711,6 +749,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                     pd_seen_paren = false
                     pd_paren_done = false
                     pd_saw_eq = false
+                    pd_arrow_sites = 0u64
                     sig_paren = 0u32
                     expr_paren = 0u32
                     pd_eq_at = 0u32
@@ -875,6 +914,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                     pd_seen_paren = false
                     pd_paren_done = false
                     pd_saw_eq = false
+                    pd_arrow_sites = 0u64
                     sig_paren = 0u32
                     expr_paren = 0u32
                     pd_eq_at = 0u32
@@ -1048,6 +1088,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                             pd_seen_paren = false
                             pd_paren_done = false
                             pd_saw_eq = false
+                            pd_arrow_sites = 0u64
                             sig_paren = 0u32
                             expr_paren = 0u32
                             pd_eq_at = 0u32
@@ -1389,6 +1430,8 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                         }
                         if expr_paren > 0u32 { expr_paren = expr_paren - 1u32 }
                         if paren > 0u32 { paren = paren - 1u32 }
+                    } else if c == 44u8 && paren == 0u32 && bracket == 0u32 && angle == 0u32 && pd_arrow_sites != 0u64 {
+                        pd_arrow_sites = 0u64
                     } else if c == 59u8 {
                         if pd_on && !in_gen && paren == 0u32 && bracket == 0u32 {
                             // A `;` ends the declaration. A Blood service member
@@ -1403,6 +1446,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                                 out.syms[pd_idx.to_u64()].body_start = bstart
                                 out.syms[pd_idx.to_u64()].end = at.to_u32()
                             } else if pd_name.len() > 0u64 {
+                                own_arrow_sites(mut out.sites, pd_arrow_sites, enc_sym, out.syms.len().to_u32())
                                 out.syms.push(Sym {
                                     name: pd_name.clone(),
                                     parent: enc_sym,
@@ -1451,7 +1495,15 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
                             pd_saw_eq = true
                         }
                         type_ctx = false
-                        if nbx == 62u8 { k = k + 1u64 }
+                        if nbx == 62u8 {
+                            if pd_on && pd_saw_eq && pd_arrow_sites == 0u64 && paren == 0u32 &&
+                                bracket == 0u32 && lang != bloodcg.model.LANG_BLOOD &&
+                                (pd_kind == D_CONST || pd_kind == D_LET) &&
+                                direct_arrow_head(text[pd_eq_at.to_u64() + 1u64..at]) {
+                                pd_arrow_sites = out.sites.len() + 1u64
+                            }
+                            k = k + 1u64
+                        }
                     } else if c == 58u8 {
                         if pd_on && !pd_done && !in_gen { pd_done = true }
                         if pd_on && pd_paren_done && decl_is_fn(pd_kind) && paren == 0u32 && bracket == 0u32 {
@@ -1526,6 +1578,7 @@ pub fn scan(text: str, lang: u8, lang_name: str, want_sites: bool) -> Out {
             if pd_idx != bloodcg.model.NONE {
                 out.syms[pd_idx.to_u64()].end = stop.to_u32()
             } else if pd_name.len() > 0u64 {
+                own_arrow_sites(mut out.sites, pd_arrow_sites, enc_sym, out.syms.len().to_u32())
                 out.syms.push(Sym {
                     name: pd_name.clone(),
                     parent: enc_sym,

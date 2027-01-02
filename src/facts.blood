@@ -1,7 +1,7 @@
 namespace bloodcg.facts
 
 // Bump this when the scanner or cached record layout changes.
-const SCHEMA: u32 = 1u32
+const SCHEMA: u32 = 2u32
 const MAX_FACT_BYTES: u64 = 16777216u64
 
 pub struct Scan {

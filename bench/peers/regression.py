@@ -19,6 +19,10 @@ with tempfile.TemporaryDirectory() as tmp:
         'left.ts': 'export function shared(){return 1;}\n',
         'right.ts': 'export function shared(){return 2;}\n',
         'mix.ts': 'export * from "./left.js";\nexport * from "./right.js";\n',
+        'arrows.ts': ('function increment(value: number) { return value + 1; }\n'
+                      'export const concise = (value: number) => increment(value);\n'
+                      'export const bare = value => increment(value)\n'
+                      'export const plain = increment(0);\n'),
         'consumer.ts': 'import {shared} from "./mix.js";\n',
         'entry.ts': 'import {buildConfig} from "./utils/build/config.js";\n'
                     'import {keyValue} from "./third_party/keyboard.js";\n'
@@ -41,6 +45,12 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'from=verifyPaths@' in cli('callers', symbol, '--brief', cwd=cwd)
         for symbol in ('generatedBuildOutput', 'generatedThirdPartyOutput'):
             assert f'not found: {symbol}' in cli('find', symbol, '--brief', cwd=cwd)
+    arrow_callers = cli('callers','increment','--brief')
+    assert 'from=concise@' in arrow_callers and 'from=bare@' in arrow_callers, arrow_callers
+    assert 'from=plain@' not in arrow_callers and 'total=3 ' in arrow_callers, arrow_callers
+    assert 'to=increment@' in cli('callees','concise','--brief')
+    assert 'to=increment@' in cli('callees','bare','--brief')
+    assert 'matched_definitions=2;' in cli('context','shared','--brief')
     assert cli('cycle','main.ts').splitlines()[1:] == ['./main.ts','./api.ts','./lib.ts','./main.ts']
     assert cli('deps','consumer.ts').splitlines()[1:] == ['./mix.ts','./left.ts','./right.ts']
     assert cli('dependents','left.ts').splitlines()[1:] == ['./mix.ts','./consumer.ts']

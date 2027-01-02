@@ -61,6 +61,12 @@ BloodCG had a **12.00× median cold-build speedup** across 27 matched repositori
 
 BloodCG built its index in **6.62 ms** versus **246.50 ms** for CodeGraph 1.6.0 on a 100-file JavaScript fixture. Both found all 192 expected caller pairs with zero extras. See the [real repository benchmarks, including test-free re-indexing, both Codebase Memory MCP modes, and warm queries](https://skyvis-my.github.io/bloodcg/#benchmarks), the [full benchmark report and alternatives](https://skyvis-my.github.io/bloodcg/benchmark-report.html), the [peer methodology](bench/peers/README.md), [interactive query benchmarks](https://skyvis-my.github.io/bloodcg/results.html), and [SpannerCG comparison](https://skyvis-my.github.io/bloodcg/benchmarks/).
 
+### bctx comparison
+
+On pinned Zod, Excalidraw, and Playwright snapshots, BloodCG built fresh indexes **1.9–2.9× faster** than bctx 0.1.0 with default settings. bctx applied a one-file comment edit **1.4–2.3× faster** than BloodCG with its extraction cache enabled.
+
+Across 36 targets, BloodCG scored **70.1% caller-symbol F1 and 59.2% callee-symbol F1**. bctx scored **25.9% and 51.1%**, with higher callee recall. BloodCG returned the exact definition file and start line for **34/36** targets and bctx for **32/36**. See the [performance and accuracy report](https://skyvis-my.github.io/bloodcg/benchmarks/bctx.html) for the compiler baseline, response checks, and per-repository samples.
+
 ## Updating an index
 
 The current source indexes files under `build/` and `third_party/` when repository ignore rules allow them. Rebuild an older index with `bloodcg index .` after upgrading to pick up newly eligible files.

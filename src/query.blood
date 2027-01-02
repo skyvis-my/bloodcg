@@ -49,6 +49,7 @@ pub struct Page {
     pub touched: u64
     pub stale: u64
     pub other_kinds: u64
+    pub target_count: u64
     pub cand_total: u64
     pub unresolved: u64
     pub unresolved_shown: u64
@@ -549,6 +550,9 @@ fn envelope(s: bloodcg.store.Store, op: str, name: str, kinds: str, p: Page, bri
         std.text.push_u64(mut out, p.other_kinds)
         out.push(" (not shown; pass kinds=all to include them)\n")
     }
+    if p.target_count > 1u64 {
+        out.push("matched_definitions=${p.target_count}; use a qualified name or a definition lookup to distinguish them\n")
+    }
     if p.cand_total > bloodcg.model.MAX_CANDIDATES {
         out.push("ambiguous: ")
         std.text.push_u64(mut out, p.cand_total)
@@ -620,6 +624,7 @@ fn max_page(total: u64, other_kinds: u64, cand_total: u64, unresolved: u64, page
         touched: touched_max,
         stale: touched_max,
         other_kinds: other_kinds,
+        target_count: if cand_total > 0u64 { cur_a_max } else { 0u64 },
         cand_total: cand_total,
         unresolved: unresolved,
         unresolved_shown: shown,
@@ -656,6 +661,7 @@ fn refusal(s: bloodcg.store.Store, e: Echo, prose: str) -> str {
         touched: 0u64,
         stale: 0u64,
         other_kinds: 0u64,
+        target_count: 0u64,
         cand_total: 0u64,
         unresolved: 0u64,
         unresolved_shown: 0u64,
@@ -1137,6 +1143,7 @@ pub fn run(s: bloodcg.store.Store, o: Opts) -> str needs { std.sys.Fs } {
         touched: touched.len(),
         stale: stale,
         other_kinds: other_kinds,
+        target_count: targets.len(),
         cand_total: cand_total,
         unresolved: unresolved,
         unresolved_shown: unresolved_shown,
@@ -1232,6 +1239,7 @@ pub fn names(s: bloodcg.store.Store, prefix: str, limit: u64, budget_tokens: u64
         touched: 0u64,
         stale: 0u64,
         other_kinds: 0u64,
+        target_count: 0u64,
         cand_total: 0u64,
         unresolved: 0u64,
         unresolved_shown: 0u64,

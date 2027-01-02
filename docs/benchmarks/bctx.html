@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BloodCG and bctx index performance, call graph accuracy, and response checks on Zod, Excalidraw, and Playwright.">
+  <title>BloodCG vs bctx benchmarks</title>
+  <link rel="stylesheet" href="../site.css">
+  <style>
+    .report-title { font-size: clamp(2.1rem, 6vw, 4rem); }
+    .report { padding-block: 2rem 4rem; }
+    .report section { margin-block: 2.5rem; }
+    .report p { max-width: 75ch; }
+    .scroll { overflow-x: auto; margin-block: 1rem; }
+    .scroll table { min-width: 34rem; }
+    .scroll caption { text-align: left; font-weight: 600; padding-block: .5rem; }
+    .scroll th, .scroll td { padding-inline: .6rem; text-align: right; }
+    .scroll th:first-child { text-align: left; }
+  </style>
+</head>
+<body>
+  <header class="wrap masthead"><a href="../">BloodCG</a><nav aria-label="Benchmark sections"><a href="#performance">Performance</a> · <a href="#accuracy">Accuracy</a> · <a href="bctx-results.json">Data</a></nav></header>
+  <main class="wrap report">
+    <h1 class="report-title">BloodCG vs bctx</h1>
+    <p>Index performance and call graph agreement on pinned Zod, Excalidraw, and Playwright snapshots. BloodCG <code>1c7084e</code> was built in release mode with Blood 0.0.30 and compared with the published <a href="https://github.com/saadel/bctx/releases/tag/v0.1.0">bctx v0.1.0</a> binary. The runs used a 24 GiB Apple M4 Pro on macOS 27.3.1.</p>
+
+    <section id="performance">
+      <h2>Index performance</h2>
+      <p>BloodCG built default indexes 1.9–2.9× faster. With the extraction cache enabled, BloodCG built 1.08–1.64× faster. bctx handled a one-file comment edit 1.4–2.3× faster.</p>
+      <div class="scroll" role="region" aria-label="Fresh index build and on-disk size" tabindex="0"><table>
+      <caption>Fresh index build and on-disk size</caption>
+      <thead><tr><td></td><th scope="colgroup" colspan="3">Build (ms)</th><th scope="colgroup" colspan="3">Size (MB)</th></tr><tr><th scope="col">Repository</th><th scope="col">Default</th><th scope="col">Cached</th><th scope="col">bctx</th><th scope="col">Default</th><th scope="col">Cached</th><th scope="col">bctx</th></tr></thead>
+      <tbody><tr><th scope="row"><a href="https://github.com/colinhacks/zod/tree/5a99d217c8632356dc8eebb9ba9cfc2259fcc936">Zod</a></th><td>139</td><td>312</td><td>357</td><td>1.5</td><td>6.4</td><td>2.8</td></tr>
+<tr><th scope="row"><a href="https://github.com/excalidraw/excalidraw/tree/65d0ecd9010eb5aaba3e504ca7c5bf851e36489e">Excalidraw</a></th><td>292</td><td>523</td><td>562</td><td>2.5</td><td>13.4</td><td>5.1</td></tr>
+<tr><th scope="row"><a href="https://github.com/microsoft/playwright/tree/3190f0199405ed336b1b60598e0d419ce9e75e69">Playwright</a></th><td>565</td><td>1,011</td><td>1,660</td><td>5.4</td><td>27.4</td><td>14.2</td></tr></tbody>
+    </table></div>
+      <div class="scroll" role="region" aria-label="Median CLI wall time (ms), BloodCG / bctx" tabindex="0"><table>
+      <caption>Median CLI wall time (ms), BloodCG / bctx</caption>
+      <thead><tr><th scope="col">Repository</th><th scope="col">Unchanged</th><th scope="col">One comment edit</th><th scope="col">Context query</th></tr></thead>
+      <tbody><tr><th scope="row"><a href="https://github.com/colinhacks/zod/tree/5a99d217c8632356dc8eebb9ba9cfc2259fcc936">Zod</a></th><td>52.4 / 25.7</td><td>56.9 / 41.1</td><td>2.9 / 23.9</td></tr>
+<tr><th scope="row"><a href="https://github.com/excalidraw/excalidraw/tree/65d0ecd9010eb5aaba3e504ca7c5bf851e36489e">Excalidraw</a></th><td>103.4 / 34.0</td><td>106.1 / 46.9</td><td>2.8 / 25.2</td></tr>
+<tr><th scope="row"><a href="https://github.com/microsoft/playwright/tree/3190f0199405ed336b1b60598e0d419ce9e75e69">Playwright</a></th><td>171.0 / 92.1</td><td>184.3 / 104.7</td><td>2.9 / 35.0</td></tr></tbody>
+    </table></div>
+      <p>Each indexing workload used five runs on the same tracked snapshots. Both tools applied their own file-discovery rules. Update timings use BloodCG <code>sync</code> with a seeded <code>--keep-facts</code> cache and bctx <code>index</code> against its existing database. Fresh builds start with an empty index path and include CLI startup. “Cached” means building the extraction cache from scratch and includes its on-disk cost.</p>
+      <p>Query medians use 15 CLI runs per repository and a 500-token budget. BloodCG <code>context</code> and bctx <code>slice</code> return different content. The targets were <code>finalizeIssues</code>, <code>parsePath</code>, and <code>assert</code>.</p>
+    </section>
+
+    <section id="accuracy">
+      <h2>Caller, callee, and response accuracy</h2>
+      <div class="scroll" role="region" aria-label="Micro-averaged agreement against the TypeScript baseline" tabindex="0"><table>
+      <caption>Micro-averaged agreement against the TypeScript baseline</caption>
+      <thead><tr><td></td><th scope="colgroup" colspan="3">BloodCG</th><th scope="colgroup" colspan="3">bctx</th></tr><tr><th scope="col">Match</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th></tr></thead>
+      <tbody><tr><th scope="row">Caller symbols</th><td>69.7%</td><td>70.5%</td><td>70.1%</td><td>38.0%</td><td>19.7%</td><td>25.9%</td></tr>
+<tr><th scope="row">Caller files</th><td>84.3%</td><td>90.7%</td><td>87.3%</td><td>66.2%</td><td>44.9%</td><td>53.5%</td></tr>
+<tr><th scope="row">Callee symbols</th><td>84.7%</td><td>45.5%</td><td>59.2%</td><td>50.7%</td><td>51.5%</td><td>51.1%</td></tr></tbody>
+    </table></div>
+      <div class="scroll" role="region" aria-label="Response checks across 36 targets" tabindex="0"><table>
+      <caption>Response checks across 36 targets</caption>
+      <thead><tr><th scope="col">Check</th><th scope="col">BloodCG</th><th scope="col">bctx</th></tr></thead>
+      <tbody><tr><th scope="row">Exact definition file and start line</th><td>34 / 36</td><td>32 / 36</td></tr>
+<tr><th scope="row">Exact definition and both grounded edge sets</th><td>10 / 36</td><td>4 / 36</td></tr></tbody>
+    </table></div>
+      <p>The TypeScript 5.9.3 baseline uses available root path aliases and statically resolved calls between named in-repo declarations. Each repository contributed the timing target and 11 eligible symbols selected by a deterministic hash. Pair scoring deduplicates call sites by caller or callee symbol and file. Caller-file scoring collapses symbols within a file. BloodCG paginates to completion and bctx uses a large response budget for this audit. The score excludes 48 bctx callee names without file locations and does not measure runtime dispatch.</p>
+      <p>Playwright’s <code>assert</code> accounted for 90 of 193 expected caller pairs. BloodCG recovered 75 and bctx returned zero. Excluding this target, caller-symbol F1 was 58.9% for BloodCG and 37.4% for bctx.</p>
+      <p>All 910 numbered source lines rendered by bctx matched the files at the stated lines. On the controlled fixture, both tools found all seven unique definition locations and reported a missing symbol. BloodCG <code>def</code> returned two definitions for a duplicate name and bctx <code>slice</code> returned one without flagging the duplicate. At a 20-token budget, BloodCG reported omitted edge rows and bctx showed a truncated source snippet.</p>
+    </section>
+
+    <section id="follow-up">
+      <h2>Changes prompted by the comparison</h2>
+      <p>BloodCG now attributes calls in supported expression-bodied arrows to the arrow binding. On the controlled fixture, caller-symbol F1 rose from 83.3% to 100% and callee-symbol F1 rose from 80.0% to 90.9%. The 36-target aggregate stayed the same. Queries also report when they match more than one indexed definition.</p>
+      <p><a href="bctx-results.json">Timing samples, pinned commits, and per-target accuracy data</a></p>
+    </section>
+  </main>
+</body>
+</html>
