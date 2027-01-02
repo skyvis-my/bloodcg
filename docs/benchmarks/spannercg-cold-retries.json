@@ -1,0 +1,93 @@
+[
+  {
+    "rank": 1,
+    "repository": "morluto/rea",
+    "commit": "ec47190da03da0f7022cb23c2f8bcf3c95c120a9",
+    "bloodcg_original_cold_s": 3.902314,
+    "status": "complete",
+    "elapsed_s": 42.332,
+    "spannercg_cold_s": 42.332,
+    "spannercg_index_bytes": 914092032,
+    "spannercg_files": 10671,
+    "cpu_s": 143.63,
+    "peak_rss_bytes": 5004148736
+  },
+  {
+    "rank": 5,
+    "repository": "deepseek-ai/deepseek-harness",
+    "commit": "361c7c02f1cdfd9afb63042cbbdf7f909d127754",
+    "bloodcg_original_cold_s": 6.919943,
+    "status": "complete",
+    "elapsed_s": 76.45,
+    "spannercg_cold_s": 76.45,
+    "spannercg_index_bytes": 1117077504,
+    "spannercg_files": 13851,
+    "cpu_s": 182.93,
+    "peak_rss_bytes": 4484907008
+  },
+  {
+    "rank": 8,
+    "repository": "n8n-io/n8n",
+    "commit": "ade13be03ae00ef828c1ed346e982c5fd3c46d03",
+    "bloodcg_original_cold_s": 9.002836,
+    "status": "complete",
+    "elapsed_s": 166.466,
+    "spannercg_cold_s": 166.466,
+    "spannercg_index_bytes": 2444193792,
+    "spannercg_files": 32743,
+    "cpu_s": 559.59,
+    "peak_rss_bytes": 6613614592
+  },
+  {
+    "rank": 10,
+    "repository": "microsoft/vscode",
+    "commit": "3d82c900b387d9694f7bdc6ebda7218fb334b910",
+    "bloodcg_original_cold_s": 11.643497,
+    "status": "complete",
+    "elapsed_s": 136.182,
+    "spannercg_cold_s": 136.182,
+    "spannercg_index_bytes": 2354327552,
+    "spannercg_files": 16905,
+    "cpu_s": 422.26,
+    "peak_rss_bytes": 7339278336
+  },
+  {
+    "rank": 19,
+    "repository": "paperclipai/paperclip",
+    "commit": "c676fcb9c835f88a50d088588f4a3a5a3a264065",
+    "bloodcg_original_cold_s": 10.099123,
+    "status": "complete",
+    "elapsed_s": 108.312,
+    "spannercg_cold_s": 108.312,
+    "spannercg_index_bytes": 1999196160,
+    "spannercg_files": 16801,
+    "cpu_s": 302.46999999999997,
+    "peak_rss_bytes": 6289899520
+  },
+  {
+    "rank": 22,
+    "repository": "pingdotgg/t3code",
+    "commit": "70f738f6faaecdb6c99dad3bed944f08fbf0e8d0",
+    "bloodcg_original_cold_s": 4.673059,
+    "status": "complete",
+    "elapsed_s": 402.642,
+    "spannercg_cold_s": 402.642,
+    "spannercg_index_bytes": 2558828544,
+    "spannercg_files": 35346,
+    "cpu_s": 1206.74,
+    "peak_rss_bytes": 6294634496
+  },
+  {
+    "rank": 25,
+    "repository": "nexu-io/open-design",
+    "commit": "f7894f75dc31e4600f70f4becfbf7a6ce4147381",
+    "bloodcg_original_cold_s": 2.714852,
+    "status": "complete",
+    "elapsed_s": 233.729,
+    "spannercg_cold_s": 233.729,
+    "spannercg_index_bytes": 623161344,
+    "spannercg_files": 5821,
+    "cpu_s": 304.15,
+    "peak_rss_bytes": 4825268224
+  }
+]

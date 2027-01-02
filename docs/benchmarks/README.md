@@ -44,3 +44,19 @@ The benchmark excludes checkout expansion above 512 MiB and stops timed stages a
 | 30 | ant-design/ant-design | Complete | 0.456 / 3.927 s | 0.320 / 0.505 s | 0.325 / 1.380 s |
 
 Median paired disk ratio: 30.26× for the live index alone, 6.17× with the BloodCG fact cache. Compared with the baseline image size, the writer explicitly patched a median of 12.1% after the import edit and 96.8% after the declaration edit.
+
+## SpannerCG cold-build retries
+
+Seven cold builds that hit the original time or free-space limit were rerun sequentially on the same pinned commits and fixture. The retries used local SpannerCG 0.1.19, a 420-second cold-build timeout and a 1 GiB free-space guard. All seven completed. The original paired-update medians are unchanged.
+
+| Repository | Retry wall time | Peak RSS | Index size |
+|---|---:|---:|---:|
+| morluto/rea | 42.33 s | 4.66 GiB | 0.914 GB |
+| deepseek-ai/deepseek-harness | 76.45 s | 4.18 GiB | 1.117 GB |
+| n8n-io/n8n | 166.47 s | 6.16 GiB | 2.444 GB |
+| microsoft/vscode | 136.18 s | 6.84 GiB | 2.354 GB |
+| paperclipai/paperclip | 108.31 s | 5.86 GiB | 1.999 GB |
+| pingdotgg/t3code | 402.64 s | 5.86 GiB | 2.559 GB |
+| nexu-io/open-design | 233.73 s | 4.49 GiB | 0.623 GB |
+
+[Raw retry data](spannercg-cold-retries.json) · [Runner](../../bench/spannercg_cold_retries.py)
