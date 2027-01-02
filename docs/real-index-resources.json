@@ -1,0 +1,461 @@
+{
+  "excalidraw": {
+    "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+    "tools": {
+      "BloodCG": {
+        "runs": [
+          {
+            "wall_ms": 310.0,
+            "peak_sampled_rss_bytes": 16072704,
+            "user_cpu_s": 0.27,
+            "system_cpu_s": 0.03,
+            "index_bytes": 2504600,
+            "index_allocated_bytes": 2506752
+          },
+          {
+            "wall_ms": 320.0,
+            "peak_sampled_rss_bytes": 20709376,
+            "user_cpu_s": 0.28,
+            "system_cpu_s": 0.03,
+            "index_bytes": 2504600,
+            "index_allocated_bytes": 2506752
+          },
+          {
+            "wall_ms": 320.0,
+            "peak_sampled_rss_bytes": 18874368,
+            "user_cpu_s": 0.28,
+            "system_cpu_s": 0.03,
+            "index_bytes": 2504600,
+            "index_allocated_bytes": 2506752
+          }
+        ],
+        "median": {
+          "wall_ms": 320.0,
+          "peak_sampled_rss_bytes": 18874368,
+          "user_cpu_s": 0.28,
+          "system_cpu_s": 0.03,
+          "index_bytes": 2504600,
+          "index_allocated_bytes": 2506752
+        },
+        "indexed_files_trial_3": 844
+      },
+      "CodeGraph": {
+        "runs": [
+          {
+            "wall_ms": 5050.0,
+            "peak_sampled_rss_bytes": 1427161088,
+            "user_cpu_s": 14.99,
+            "system_cpu_s": 1.42,
+            "index_bytes": 74526722,
+            "index_allocated_bytes": 84873216
+          },
+          {
+            "wall_ms": 5020.0,
+            "peak_sampled_rss_bytes": 1393557504,
+            "user_cpu_s": 15.6,
+            "system_cpu_s": 1.54,
+            "index_bytes": 74526722,
+            "index_allocated_bytes": 84873216
+          },
+          {
+            "wall_ms": 5080.0,
+            "peak_sampled_rss_bytes": 1383071744,
+            "user_cpu_s": 15.92,
+            "system_cpu_s": 1.57,
+            "index_bytes": 74526722,
+            "index_allocated_bytes": 84873216
+          }
+        ],
+        "median": {
+          "wall_ms": 5050.0,
+          "peak_sampled_rss_bytes": 1393557504,
+          "user_cpu_s": 15.6,
+          "system_cpu_s": 1.54,
+          "index_bytes": 74526722,
+          "index_allocated_bytes": 84873216
+        },
+        "indexed_files_trial_3": 878
+      },
+      "GitNexus": {
+        "runs": [
+          {
+            "wall_ms": 22650.0,
+            "peak_sampled_rss_bytes": 2828730368,
+            "user_cpu_s": 53.9,
+            "system_cpu_s": 6.62,
+            "index_bytes": 310684318,
+            "index_allocated_bytes": 322334720
+          },
+          {
+            "wall_ms": 21100.0,
+            "peak_sampled_rss_bytes": 2553200640,
+            "user_cpu_s": 52.33,
+            "system_cpu_s": 5.74,
+            "index_bytes": 310659290,
+            "index_allocated_bytes": 321970176
+          },
+          {
+            "wall_ms": 22470.0,
+            "peak_sampled_rss_bytes": 2769780736,
+            "user_cpu_s": 55.2,
+            "system_cpu_s": 6.09,
+            "index_bytes": 310604703,
+            "index_allocated_bytes": 321839104
+          }
+        ],
+        "median": {
+          "wall_ms": 22470.0,
+          "peak_sampled_rss_bytes": 2769780736,
+          "user_cpu_s": 53.9,
+          "system_cpu_s": 6.09,
+          "index_bytes": 310659290,
+          "index_allocated_bytes": 321970176
+        },
+        "indexed_files_trial_3": 1090
+      },
+      "Codebase Memory MCP": {
+        "runs": [
+          {
+            "wall_ms": 1460.0,
+            "peak_sampled_rss_bytes": 170098688,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 27322385,
+            "index_allocated_bytes": 27365376
+          },
+          {
+            "wall_ms": 1430.0,
+            "peak_sampled_rss_bytes": 164986880,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 29353628,
+            "index_allocated_bytes": 30310400
+          },
+          {
+            "wall_ms": 1460.0,
+            "peak_sampled_rss_bytes": 160808960,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 27453457,
+            "index_allocated_bytes": 27496448
+          }
+        ],
+        "median": {
+          "wall_ms": 1460.0,
+          "peak_sampled_rss_bytes": 164986880,
+          "user_cpu_s": null,
+          "system_cpu_s": null,
+          "index_bytes": 27453457,
+          "index_allocated_bytes": 27496448
+        },
+        "indexed_files_trial_3": 771
+      }
+    }
+  },
+  "zod": {
+    "commit": "5a99d217c8632356dc8eebb9ba9cfc2259fcc936",
+    "tools": {
+      "BloodCG": {
+        "runs": [
+          {
+            "wall_ms": 150.0,
+            "peak_sampled_rss_bytes": 9928704,
+            "user_cpu_s": 0.12,
+            "system_cpu_s": 0.02,
+            "index_bytes": 1451457,
+            "index_allocated_bytes": 1454080
+          },
+          {
+            "wall_ms": 140.0,
+            "peak_sampled_rss_bytes": 9977856,
+            "user_cpu_s": 0.12,
+            "system_cpu_s": 0.01,
+            "index_bytes": 1451457,
+            "index_allocated_bytes": 1454080
+          },
+          {
+            "wall_ms": 150.0,
+            "peak_sampled_rss_bytes": 10289152,
+            "user_cpu_s": 0.12,
+            "system_cpu_s": 0.02,
+            "index_bytes": 1451457,
+            "index_allocated_bytes": 1454080
+          }
+        ],
+        "median": {
+          "wall_ms": 150.0,
+          "peak_sampled_rss_bytes": 9977856,
+          "user_cpu_s": 0.12,
+          "system_cpu_s": 0.02,
+          "index_bytes": 1451457,
+          "index_allocated_bytes": 1454080
+        },
+        "indexed_files_trial_3": 549
+      },
+      "CodeGraph": {
+        "runs": [
+          {
+            "wall_ms": 2860.0,
+            "peak_sampled_rss_bytes": 874414080,
+            "user_cpu_s": 7.21,
+            "system_cpu_s": 0.87,
+            "index_bytes": 47755266,
+            "index_allocated_bytes": 48488448
+          },
+          {
+            "wall_ms": 3380.0,
+            "peak_sampled_rss_bytes": 857014272,
+            "user_cpu_s": 7.78,
+            "system_cpu_s": 1.07,
+            "index_bytes": 47755266,
+            "index_allocated_bytes": 48488448
+          },
+          {
+            "wall_ms": 2750.0,
+            "peak_sampled_rss_bytes": 857325568,
+            "user_cpu_s": 7.47,
+            "system_cpu_s": 0.86,
+            "index_bytes": 47755266,
+            "index_allocated_bytes": 48488448
+          }
+        ],
+        "median": {
+          "wall_ms": 2860.0,
+          "peak_sampled_rss_bytes": 857325568,
+          "user_cpu_s": 7.47,
+          "system_cpu_s": 0.87,
+          "index_bytes": 47755266,
+          "index_allocated_bytes": 48488448
+        },
+        "indexed_files_trial_3": 563
+      },
+      "GitNexus": {
+        "runs": [
+          {
+            "wall_ms": 19210.0,
+            "peak_sampled_rss_bytes": 2763014144,
+            "user_cpu_s": 30.24,
+            "system_cpu_s": 4.89,
+            "index_bytes": 195939234,
+            "index_allocated_bytes": 208588800
+          },
+          {
+            "wall_ms": 21130.0,
+            "peak_sampled_rss_bytes": 1911652352,
+            "user_cpu_s": 30.18,
+            "system_cpu_s": 4.71,
+            "index_bytes": 195945628,
+            "index_allocated_bytes": 208879616
+          },
+          {
+            "wall_ms": 20130.0,
+            "peak_sampled_rss_bytes": 2081718272,
+            "user_cpu_s": 29.63,
+            "system_cpu_s": 4.05,
+            "index_bytes": 195932373,
+            "index_allocated_bytes": 208183296
+          }
+        ],
+        "median": {
+          "wall_ms": 20130.0,
+          "peak_sampled_rss_bytes": 2081718272,
+          "user_cpu_s": 30.18,
+          "system_cpu_s": 4.71,
+          "index_bytes": 195939234,
+          "index_allocated_bytes": 208588800
+        },
+        "indexed_files_trial_3": 633
+      },
+      "Codebase Memory MCP": {
+        "runs": [
+          {
+            "wall_ms": 940.0,
+            "peak_sampled_rss_bytes": 100499456,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 13833640,
+            "index_allocated_bytes": 13840384
+          },
+          {
+            "wall_ms": 1000.0,
+            "peak_sampled_rss_bytes": 111230976,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 13899176,
+            "index_allocated_bytes": 13905920
+          },
+          {
+            "wall_ms": 940.0,
+            "peak_sampled_rss_bytes": 101515264,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 13899176,
+            "index_allocated_bytes": 13905920
+          }
+        ],
+        "median": {
+          "wall_ms": 940.0,
+          "peak_sampled_rss_bytes": 101515264,
+          "user_cpu_s": null,
+          "system_cpu_s": null,
+          "index_bytes": 13899176,
+          "index_allocated_bytes": 13905920
+        },
+        "indexed_files_trial_3": 253
+      }
+    }
+  },
+  "playwright": {
+    "commit": "3190f0199405ed336b1b60598e0d419ce9e75e69",
+    "tools": {
+      "BloodCG": {
+        "runs": [
+          {
+            "wall_ms": 650.0,
+            "peak_sampled_rss_bytes": 26247168,
+            "user_cpu_s": 0.56,
+            "system_cpu_s": 0.07,
+            "index_bytes": 5279576,
+            "index_allocated_bytes": 5279744
+          },
+          {
+            "wall_ms": 600.0,
+            "peak_sampled_rss_bytes": 22233088,
+            "user_cpu_s": 0.53,
+            "system_cpu_s": 0.06,
+            "index_bytes": 5279576,
+            "index_allocated_bytes": 5279744
+          },
+          {
+            "wall_ms": 600.0,
+            "peak_sampled_rss_bytes": 21446656,
+            "user_cpu_s": 0.53,
+            "system_cpu_s": 0.05,
+            "index_bytes": 5279576,
+            "index_allocated_bytes": 5279744
+          }
+        ],
+        "median": {
+          "wall_ms": 600.0,
+          "peak_sampled_rss_bytes": 22233088,
+          "user_cpu_s": 0.53,
+          "system_cpu_s": 0.06,
+          "index_bytes": 5279576,
+          "index_allocated_bytes": 5279744
+        },
+        "indexed_files_trial_3": 1564
+      },
+      "CodeGraph": {
+        "runs": [
+          {
+            "wall_ms": 12280.0,
+            "peak_sampled_rss_bytes": 2756706304,
+            "user_cpu_s": 35.62,
+            "system_cpu_s": 3.11,
+            "index_bytes": 218136578,
+            "index_allocated_bytes": 225837056
+          },
+          {
+            "wall_ms": 9850.0,
+            "peak_sampled_rss_bytes": 2828550144,
+            "user_cpu_s": 35.08,
+            "system_cpu_s": 2.92,
+            "index_bytes": 218136578,
+            "index_allocated_bytes": 225837056
+          },
+          {
+            "wall_ms": 9610.0,
+            "peak_sampled_rss_bytes": 2888728576,
+            "user_cpu_s": 34.32,
+            "system_cpu_s": 2.78,
+            "index_bytes": 218136578,
+            "index_allocated_bytes": 225837056
+          }
+        ],
+        "median": {
+          "wall_ms": 9850.0,
+          "peak_sampled_rss_bytes": 2828550144,
+          "user_cpu_s": 35.08,
+          "system_cpu_s": 2.92,
+          "index_bytes": 218136578,
+          "index_allocated_bytes": 225837056
+        },
+        "indexed_files_trial_3": 1704
+      },
+      "GitNexus": {
+        "runs": [
+          {
+            "wall_ms": 36330.0,
+            "peak_sampled_rss_bytes": 4732993536,
+            "user_cpu_s": 124.0,
+            "system_cpu_s": 9.27,
+            "index_bytes": 602471685,
+            "index_allocated_bytes": 610799616
+          },
+          {
+            "wall_ms": 34280.0,
+            "peak_sampled_rss_bytes": 5403770880,
+            "user_cpu_s": 124.32,
+            "system_cpu_s": 9.27,
+            "index_bytes": 602168524,
+            "index_allocated_bytes": 610951168
+          },
+          {
+            "wall_ms": 34750.0,
+            "peak_sampled_rss_bytes": 5593448448,
+            "user_cpu_s": 124.94,
+            "system_cpu_s": 8.93,
+            "index_bytes": 602500942,
+            "index_allocated_bytes": 611647488
+          }
+        ],
+        "median": {
+          "wall_ms": 34750.0,
+          "peak_sampled_rss_bytes": 5403770880,
+          "user_cpu_s": 124.32,
+          "system_cpu_s": 9.27,
+          "index_bytes": 602471685,
+          "index_allocated_bytes": 610951168
+        },
+        "indexed_files_trial_3": 2490
+      },
+      "Codebase Memory MCP": {
+        "runs": [
+          {
+            "wall_ms": 2260.0,
+            "peak_sampled_rss_bytes": 238387200,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 52690596,
+            "index_allocated_bytes": 52707328
+          },
+          {
+            "wall_ms": 1700.0,
+            "peak_sampled_rss_bytes": 233488384,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 52690596,
+            "index_allocated_bytes": 52731904
+          },
+          {
+            "wall_ms": 1700.0,
+            "peak_sampled_rss_bytes": 233816064,
+            "user_cpu_s": null,
+            "system_cpu_s": null,
+            "index_bytes": 52600208,
+            "index_allocated_bytes": 52641792
+          }
+        ],
+        "median": {
+          "wall_ms": 1700.0,
+          "peak_sampled_rss_bytes": 233816064,
+          "user_cpu_s": null,
+          "system_cpu_s": null,
+          "index_bytes": 52690596,
+          "index_allocated_bytes": 52707328
+        },
+        "indexed_files_trial_3": 1145
+      }
+    }
+  }
+}

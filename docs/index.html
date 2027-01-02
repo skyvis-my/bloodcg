@@ -76,7 +76,24 @@
       </figure>
     </section>
     <section class="bench" id="benchmarks" aria-labelledby="benchmarks-title">
-      <h2 id="benchmarks-title">Same calls. Less time to index.</h2>
+      <h2 id="benchmarks-title">Benchmarks on real code</h2>
+      <p>Across 60 sampled functions in Excalidraw, Playwright, and Zod, we measured caller accuracy alongside indexing time, peak RAM, disk, and query cost.</p>
+      <div class="table-scroll repository-table" tabindex="0" role="region" aria-label="Caller-file recall across three pinned repositories">
+        <table>
+          <caption>Caller-file recall across three pinned repositories</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Pairs found</th><th scope="col">Test paths</th><th scope="col">Other paths</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BloodCG</th><td>170 / 203</td><td>100 / 107</td><td>70 / 96</td></tr>
+            <tr><th scope="row">Codebase Memory MCP</th><td>75 / 203</td><td>0 / 107</td><td>75 / 96</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>203 / 203</td><td>107 / 107</td><td>96 / 96</td></tr>
+            <tr><th scope="row">GitNexus</th><td>108 / 203</td><td>16 / 107</td><td>92 / 96</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The test-path split shows how default file selection affects coverage. One Excalidraw test helper alone accounts for 87 expected caller files.</p>
+      <p>On Excalidraw, cold indexing took 0.32 s for BloodCG, 1.46 s for Codebase Memory MCP, 5.05 s for CodeGraph, and 22.47 s for GitNexus. Each tool uses its own file selection and stores different graph data.</p>
+      <p><a href="real-repository-benchmarks.html">See per-repository results, resource use, and raw trials</a></p>
+      <h3>Original CodeGraph fixture</h3>
       <p>BloodCG built its index in 6.62 ms versus 246.50 ms for CodeGraph 1.6.0 on a 100-file JavaScript fixture. Both found all 192 expected caller pairs with zero extras.</p>
       <figure class="comparison">
         <figcaption>Median index build time across five runs. Shorter is faster.</figcaption>
@@ -92,6 +109,7 @@
         </div>
       </figure>
       <p class="benchmark-links">
+        <a href="real-repository-benchmarks.html">Real repository caller accuracy and resources</a>
         <a href="benchmark-report.html">Full benchmark report and alternatives</a>
         <a href="results.html">Interactive query benchmarks</a>
         <a href="benchmarks/">SpannerCG cold-build comparison</a>

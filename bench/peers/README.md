@@ -101,3 +101,32 @@ python3 bench/peers/cold_index.py "$work/bloodcg" "$work/node_modules/.bin/codeg
 ```
 
 [Published trials](https://skyvis-my.github.io/bloodcg/cold-index-results.json)
+
+## Real repository comparison
+
+The [real repository report](https://skyvis-my.github.io/bloodcg/real-repository-benchmarks.html) compares BloodCG with Codebase Memory MCP 0.13.0, CodeGraph 1.6.7 and GitNexus 1.6.12. It retains a third cold index for each repository and tool and queries a deterministic sample of 20 targets per repository. The TypeScript 5.9.3 oracle labels cross-file bare calls through named relative imports and unused named imports. Unverified extra files remain separate from the explicit controls.
+
+Use a scratch directory on macOS and the exact revisions in the published [resource data](https://skyvis-my.github.io/bloodcg/real-index-resources.json). Create clean checkouts named `excalidraw`, `playwright`, and `zod`. The timed stage uses each indexer's default file selection for the chosen mode. Codebase Memory MCP runs in fast mode without semantic indexing, in a fresh isolated cache. Close other Codebase Memory MCP sessions first, since it permits only one active cache root per account.
+
+```sh
+work=$(mktemp -d)
+blood build -o "$work/bloodcg"
+npm install --prefix "$work" typescript@5.9.3 gitnexus@1.6.12 @colbymchenry/codegraph@1.6.7
+gh release download v0.13.0 -R DeusData/codebase-memory-mcp -D "$work" \
+  -p checksums.txt -p codebase-memory-mcp-darwin-arm64.tar.gz
+(cd "$work" && awk '$2 == "codebase-memory-mcp-darwin-arm64.tar.gz"' checksums.txt | shasum -a 256 -c && tar -xzf codebase-memory-mcp-darwin-arm64.tar.gz)
+
+# Set checkouts to the directory containing the three clean pinned checkouts.
+python3 bench/peers/real_index.py "$work/run" "$work/bloodcg" \
+  "$work/node_modules/.bin/codegraph" "$work/node_modules/.bin/gitnexus" \
+  "$work/codebase-memory-mcp" "$checkouts/excalidraw" "$checkouts/playwright" "$checkouts/zod"
+for repo in excalidraw playwright zod; do
+  NODE_PATH="$work/node_modules" node bench/peers/caller_oracle.cjs \
+    "$checkouts/$repo" > "$work/$repo-oracle.json"
+done
+python3 bench/peers/score_callers.py "$work/run" "$work" "$work/bloodcg" \
+  "$work/node_modules/.bin/codegraph" "$work/node_modules/.bin/gitnexus" \
+  "$work/codebase-memory-mcp" excalidraw playwright zod
+```
+
+The runner preserves stdout and stderr outside the indexed checkouts. Resource measurements sample resident memory with `ps`. The detached Codebase Memory MCP daemon and worker are included by executable path, so use a dedicated binary copy. The cold-run CPU measurement from `time -l` does not cover that daemon tree and is omitted for this tool. The accuracy runner records elapsed CLI time and raw stdout size for each target.

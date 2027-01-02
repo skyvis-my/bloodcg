@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BloodCG, Codebase Memory MCP, CodeGraph and GitNexus compared on three pinned real repositories.">
+  <title>BloodCG real repository benchmarks</title>
+  <link rel="canonical" href="https://skyvis-my.github.io/bloodcg/real-repository-benchmarks.html">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body id="top">
+  <header class="wrap masthead">
+    <a class="brand" href="./"><img src="icon.svg" width="30" height="30" alt="">BloodCG</a>
+    <nav aria-label="Main">
+      <a href="#accuracy">Accuracy</a>
+      <a href="#resources">Resources</a>
+      <a href="#method">Method</a>
+    </nav>
+  </header>
+  <main class="wrap report">
+    <header class="report-intro">
+      <h1>Four code graphs on real repositories</h1>
+      <p>BloodCG, Codebase Memory MCP, CodeGraph, and GitNexus on pinned Excalidraw, Playwright, and Zod checkouts.</p>
+    </header>
+    <section class="bench" id="accuracy">
+      <h2>Caller accuracy and query cost</h2>
+      <p>The TypeScript compiler identified which files directly call each sampled function through a named relative import. We compared each tool’s reported caller files with those expected pairs.</p>
+      <div class="table-scroll repository-table" tabindex="0" role="region" aria-label="Excalidraw · 814 TypeScript files in oracle">
+        <table>
+          <caption>Excalidraw · 814 TypeScript files in oracle</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Caller pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Median query (ms)</th><th scope="col">Median stdout (bytes)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BloodCG</th><td>120 / 129</td><td>90.0%</td><td>0 / 3</td><td>34</td><td>3.05</td><td>660</td></tr>
+            <tr><th scope="row">Codebase Memory MCP</th><td>32 / 129</td><td>65.5%</td><td>0 / 3</td><td>27</td><td>1,686.16</td><td>204</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>129 / 129</td><td>100.0%</td><td>0 / 3</td><td>64</td><td>113.95</td><td>9,748</td></tr>
+            <tr><th scope="row">GitNexus</th><td>36 / 129</td><td>76.2%</td><td>0 / 3</td><td>55</td><td>231.03</td><td>168</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-scroll repository-table" tabindex="0" role="region" aria-label="Playwright · 1,387 TypeScript files in oracle">
+        <table>
+          <caption>Playwright · 1,387 TypeScript files in oracle</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Caller pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Median query (ms)</th><th scope="col">Median stdout (bytes)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BloodCG</th><td>31 / 37</td><td>80.0%</td><td>None sampled</td><td>2</td><td>4.53</td><td>516</td></tr>
+            <tr><th scope="row">Codebase Memory MCP</th><td>19 / 37</td><td>45.0%</td><td>None sampled</td><td>2</td><td>1,686.91</td><td>212</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>37 / 37</td><td>100.0%</td><td>None sampled</td><td>3</td><td>121.25</td><td>5,480</td></tr>
+            <tr><th scope="row">GitNexus</th><td>36 / 37</td><td>95.0%</td><td>None sampled</td><td>2</td><td>234.59</td><td>158</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-scroll repository-table" tabindex="0" role="region" aria-label="Zod · 544 TypeScript files in oracle">
+        <table>
+          <caption>Zod · 544 TypeScript files in oracle</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Caller pairs found</th><th scope="col">Mean target recall</th><th scope="col">Unused import errors</th><th scope="col">Unverified extras</th><th scope="col">Median query (ms)</th><th scope="col">Median stdout (bytes)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BloodCG</th><td>19 / 37</td><td>75.0%</td><td>None sampled</td><td>1</td><td>3.08</td><td>533</td></tr>
+            <tr><th scope="row">Codebase Memory MCP</th><td>24 / 37</td><td>62.0%</td><td>None sampled</td><td>6</td><td>1,686.24</td><td>212</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>37 / 37</td><td>100.0%</td><td>None sampled</td><td>93</td><td>107.03</td><td>5,240</td></tr>
+            <tr><th scope="row">GitNexus</th><td>36 / 37</td><td>95.0%</td><td>None sampled</td><td>69</td><td>221.39</td><td>139</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Mean target recall weights each function equally. Pair counts give more weight to widely called functions, such as Excalidraw’s <code>renderApp</code> with 87 expected caller files, all in test paths. The homepage splits pooled recall by test/spec file and directory names.</p>
+      <p>Unused named imports are explicit negative controls. Extra caller files outside the compiler test’s scope are listed as unverified. They can include valid calls through other mechanisms, so the study does not estimate overall precision.</p>
+      <p>Query time is end-to-end CLI latency per sampled target on the retained index, including startup and pagination. Output size is raw stdout. Codebase Memory MCP used its one-shot CLI without a persistent daemon. The commands use different formats and can return different amounts of context.</p>
+    </section>
+    <section class="bench" id="resources">
+      <h2>Cold indexing resources</h2>
+      <p>Three fresh indexes per tool and repository, in shuffled tool order. Time, memory, CPU, and disk figures are medians. Indexed file counts come from the third trial and reflect each tool’s own file selection. Codebase Memory MCP used fast mode, which excludes tests and other paths under its own file selection rules.</p>
+      <div class="table-scroll repository-table" tabindex="0" role="region" aria-label="Excalidraw">
+        <table>
+          <caption>Excalidraw</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Indexed files</th><th scope="col">Wall (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Logical disk (MiB)</th><th scope="col">Allocated disk (MiB)</th><th scope="col">User CPU (s)</th><th scope="col">System CPU (s)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BloodCG</th><td>844</td><td>0.320<meter min="0" max="22470.0" value="320.0" aria-hidden="true"></meter></td><td>18.00</td><td>2.39</td><td>2.39</td><td>0.28</td><td>0.03</td></tr>
+            <tr><th scope="row">Codebase Memory MCP</th><td>771</td><td>1.460<meter min="0" max="22470.0" value="1460.0" aria-hidden="true"></meter></td><td>157.34</td><td>26.18</td><td>26.22</td><td>Unavailable</td><td>Unavailable</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>878</td><td>5.050<meter min="0" max="22470.0" value="5050.0" aria-hidden="true"></meter></td><td>1,329.00</td><td>71.07</td><td>80.94</td><td>15.60</td><td>1.54</td></tr>
+            <tr><th scope="row">GitNexus</th><td>1,090</td><td>22.470<meter min="0" max="22470.0" value="22470.0" aria-hidden="true"></meter></td><td>2,641.47</td><td>296.27</td><td>307.05</td><td>53.90</td><td>6.09</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Checkout: <a href="https://github.com/excalidraw/excalidraw/tree/65d0ecd9010eb5aaba3e504ca7c5bf851e36489e">65d0ecd9010e</a></p>
+      <div class="table-scroll repository-table" tabindex="0" role="region" aria-label="Playwright">
+        <table>
+          <caption>Playwright</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Indexed files</th><th scope="col">Wall (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Logical disk (MiB)</th><th scope="col">Allocated disk (MiB)</th><th scope="col">User CPU (s)</th><th scope="col">System CPU (s)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BloodCG</th><td>1,564</td><td>0.600<meter min="0" max="34750.0" value="600.0" aria-hidden="true"></meter></td><td>21.20</td><td>5.03</td><td>5.04</td><td>0.53</td><td>0.06</td></tr>
+            <tr><th scope="row">Codebase Memory MCP</th><td>1,145</td><td>1.700<meter min="0" max="34750.0" value="1700.0" aria-hidden="true"></meter></td><td>222.98</td><td>50.25</td><td>50.27</td><td>Unavailable</td><td>Unavailable</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>1,704</td><td>9.850<meter min="0" max="34750.0" value="9850.0" aria-hidden="true"></meter></td><td>2,697.52</td><td>208.03</td><td>215.38</td><td>35.08</td><td>2.92</td></tr>
+            <tr><th scope="row">GitNexus</th><td>2,490</td><td>34.750<meter min="0" max="34750.0" value="34750.0" aria-hidden="true"></meter></td><td>5,153.44</td><td>574.56</td><td>582.65</td><td>124.32</td><td>9.27</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Checkout: <a href="https://github.com/microsoft/playwright/tree/3190f0199405ed336b1b60598e0d419ce9e75e69">3190f0199405</a></p>
+      <div class="table-scroll repository-table" tabindex="0" role="region" aria-label="Zod">
+        <table>
+          <caption>Zod</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Indexed files</th><th scope="col">Wall (s)</th><th scope="col">Peak RSS (MiB)</th><th scope="col">Logical disk (MiB)</th><th scope="col">Allocated disk (MiB)</th><th scope="col">User CPU (s)</th><th scope="col">System CPU (s)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BloodCG</th><td>549</td><td>0.150<meter min="0" max="20130.0" value="150.0" aria-hidden="true"></meter></td><td>9.52</td><td>1.38</td><td>1.39</td><td>0.12</td><td>0.02</td></tr>
+            <tr><th scope="row">Codebase Memory MCP</th><td>253</td><td>0.940<meter min="0" max="20130.0" value="940.0" aria-hidden="true"></meter></td><td>96.81</td><td>13.26</td><td>13.26</td><td>Unavailable</td><td>Unavailable</td></tr>
+            <tr><th scope="row">CodeGraph</th><td>563</td><td>2.860<meter min="0" max="20130.0" value="2860.0" aria-hidden="true"></meter></td><td>817.61</td><td>45.54</td><td>46.24</td><td>7.47</td><td>0.87</td></tr>
+            <tr><th scope="row">GitNexus</th><td>633</td><td>20.130<meter min="0" max="20130.0" value="20130.0" aria-hidden="true"></meter></td><td>1,985.28</td><td>186.86</td><td>198.93</td><td>30.18</td><td>4.71</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Checkout: <a href="https://github.com/colinhacks/zod/tree/5a99d217c8632356dc8eebb9ba9cfc2259fcc936">5a99d217c863</a></p>
+      <p>Memory is the peak sampled sum of resident memory across processes, including the Codebase Memory MCP daemon and worker. Shared pages may be counted more than once. Disk reports logical and allocated index bytes after each command exited. For Codebase Memory MCP, those totals cover the isolated cache directory, including auxiliary state.</p>
+      <p>CPU time includes user and system time reported by macOS for the timed command. Codebase Memory MCP’s detached daemon and worker are outside that accounting, so its CPU cells are marked unavailable.</p>
+    </section>
+    <section class="bench" id="method">
+      <h2>Reproduce the comparison</h2>
+      <p>Apple M4 Pro, 24 GB RAM, macOS arm64, Node 26.15.1, and TypeScript 5.9.3. BloodCG was built with Blood 0.0.30. Peer versions are Codebase Memory MCP 0.13.0, CodeGraph 1.6.7, and GitNexus 1.6.12.</p>
+      <p>Each repository contributes 20 deterministically selected targets. The sample includes eligible targets with renamed imports and unused-import controls before selecting the remaining targets. Tests remain in the compiler oracle, so a tool’s default filtering can lower recall.</p>
+      <p>The oracle uses tracked TypeScript sources with a common compiler configuration and no installed project dependencies. It excludes dynamic dispatch, same-file caller pairs, and any target outside the sampled direct-call scope.</p>
+      <p class="benchmark-links">
+        <a href="real-index-resources.json">Raw cold-index trials</a>
+        <a href="real-caller-score.json">Per-target accuracy and query results</a>
+        <a href="https://github.com/skyvis-my/bloodcg/tree/main/bench/peers#real-repository-comparison">Reproduction commands</a>
+        <a href="benchmark-report.html">All BloodCG benchmark studies</a>
+      </p>
+    </section>
+  </main>
+  <footer class="wrap footer"><a class="brand" href="./">BloodCG</a><a href="#top">Back to top</a></footer>
+</body>
+</html>

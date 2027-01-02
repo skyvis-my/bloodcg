@@ -142,3 +142,9 @@ a:active { text-decoration-thickness: 2px; }
 .report .benchmark-details { gap: 2rem; }
 .report .cold-table td { white-space: nowrap; }
 .report .cold-table meter { display: block; width: 100%; }
+
+.report .repository-table { margin-bottom: 2rem; }
+.report .repository-table caption { font-size: 1rem; font-weight: 600; }
+.report .repository-table :is(th, td) { padding: .5rem; }
+.report .repository-table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.report .repository-table meter { display: block; min-width: 4rem; }
